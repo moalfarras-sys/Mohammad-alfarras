@@ -270,8 +270,8 @@ export function InstallOnTv({
       title: t2(locale, "Type the code", "اكتب الرمز"),
       body: t2(
         locale,
-        `Type the code below in Downloader and press Go — or type the short link. The ${productName} APK downloads and Android offers to install it. If it asks, allow Downloader to install unknown apps.`,
-        `اكتب الرمز أدناه في Downloader واضغط Go، أو اكتب الرابط القصير. يُنزَّل ملف ${productName} ويعرض أندرويد تثبيته. إن طُلب منك، اسمح لـ Downloader بتثبيت التطبيقات غير المعروفة.`,
+        `Type the code below in Downloader and press Go to open the official page, then choose Download APK for ${productName}. To start the download directly, type the short link instead. If Android asks, allow Downloader to install unknown apps.`,
+        `اكتب الرمز أدناه في Downloader واضغط Go لفتح الصفحة الرسمية، ثم اختر تنزيل APK الخاص بـ ${productName}. لبدء التنزيل مباشرةً، اكتب الرابط القصير بدلًا من الرمز. إن طلب أندرويد، اسمح لـ Downloader بتثبيت التطبيقات غير المعروفة.`,
       ),
     },
     {

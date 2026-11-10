@@ -136,7 +136,7 @@ export const seoData = {
     },
     apps: {
       title: "Apps & Products",
-      description: "Explore MoPlayer Classic, MoPlayer Pro, PC releases, activation, official downloads, support, and product updates.",
+      description: "Discover MoPlayer for Android TV and Windows, Al-Hasakah Guide on Google Play, and MoOS. Find official downloads, activation and support.",
       image: "/images/moplayer-pro-hero.webp",
       keywords: [
         "MoPlayer",
@@ -151,6 +151,8 @@ export const seoData = {
         "Windows media player",
         "app activation",
         "official downloads",
+        "Al-Hasakah Guide",
+        "MoOS",
         "media player apps",
       ],
     },
@@ -291,7 +293,7 @@ export const seoData = {
     },
     apps: {
       title: "التطبيقات والمنتجات",
-      description: "استكشف MoPlayer Classic وMoPlayer Pro وإصدارات الكمبيوتر والتفعيل والتنزيلات الرسمية والدعم والتحديثات.",
+      description: "اكتشف MoPlayer لأندرويد وويندوز، ودليل الحسكة على Google Play، ونظام MoOS. روابط التنزيل الرسمية والتفعيل والدعم في مكان واحد.",
       image: "/images/moplayer-pro-hero.webp",
       keywords: [
         "MoPlayer",
@@ -306,6 +308,8 @@ export const seoData = {
         "مشغل ويندوز",
         "تفعيل التطبيق",
         "تنزيلات رسمية",
+        "دليل الحسكة",
+        "MoOS",
         "تطبيقات مشغل وسائط",
       ],
     },

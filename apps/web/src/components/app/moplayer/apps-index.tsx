@@ -11,7 +11,7 @@ const copy = {
   en: {
     eyebrow: "Apps",
     title: ["Apps for your TV,", "phone and desktop."],
-    lead: "MoPlayer for TVs, phones and Windows, Al-Hasakah Guide for local services, and MoOS for the desktop. Every download on these pages is the official build, with its real version and size.",
+    lead: "MoPlayer for TVs, phones and Windows, Al-Hasakah Guide for local services, and MoOS for the desktop. Official downloads and store links in one place.",
     moplayerEyebrow: "MoPlayer",
     moplayerTitle: "A free player for your own Xtream or M3U source.",
     moplayerLead: "Player only — no channels included. Activate any edition with a QR code from your phone.",
@@ -31,7 +31,7 @@ const copy = {
   ar: {
     eyebrow: "التطبيقات",
     title: ["تطبيقات لتلفزيونك،", "وهاتفك وحاسوبك."],
-    lead: "MoPlayer للتلفزيون والهاتف وويندوز، ودليل الحسكة للخدمات المحلية، و MoOS لسطح المكتب. كل تنزيل في هذه الصفحات هو النسخة الرسمية، برقم إصدارها وحجمها الحقيقيين.",
+    lead: "MoPlayer للتلفزيون والهاتف وويندوز، ودليل الحسكة للخدمات المحلية، و MoOS لسطح المكتب. روابط التنزيل الرسمية والمتاجر في مكان واحد.",
     moplayerEyebrow: "MoPlayer",
     moplayerTitle: "مشغّل مجاني لمصدر Xtream أو M3U الخاص بك.",
     moplayerLead: "مشغّل فقط، بلا قنوات مضمّنة. فعّل أي نسخة برمز QR من هاتفك.",

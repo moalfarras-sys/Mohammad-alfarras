@@ -28,3 +28,13 @@ No generated mock app UI, artificial reviews or download counts were added. The 
 Guidance: https://nextjs.org/docs/app/api-reference/components/image, https://motion.dev/docs/react-scroll-animations, https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion. Retained Next.js 16.4.5 and the installed framer-motion version.
 
 Final local validation: `npm run verify:production` passed (web: 118 unit tests, admin: 11 tests; typechecks, lints, builds, dashboard and both Android verification gates). All 32 browser tests passed on the final production build. The additional Arabic/English mobile journey from Work → current Al-Hasakah case → in-page app section → exact Play store URL also passed.
+
+## Reduced-motion hydration repair
+
+The initial showcase deployment `dpl_89zDYTCa232NFrFqiCDpoWYaAsMr` (commit `84f17c43`) exposed an existing Work counter hydration mismatch during the final reduced-motion production check: the server rendered `0`, while the first client render immediately chose the final count (`7`). The app section images, store URL and layout passed; the shared CountUp render was the mismatch source.
+
+CountUp now always renders its stored initial display, and applies the reduced-motion preference after mount through a zero-duration update. Normal counting still animates on entry; reduced-motion counters update instantly. Added Arabic/English browser regression coverage for nonzero counters and no hydration/page errors, exercised in both desktop/mobile projects.
+
+React diagnostic: https://react.dev/errors/418. Existing Motion single-value API retained: https://motion.dev/docs/animate. No hydration-warning suppression was used.
+
+Repair validation: full `verify:production` passed; 36 browser tests passed against the corrected production build, including the four new locale/viewport reduced-motion cases. A direct development-browser reproduction now shows counts `7`/`2` with no page errors.

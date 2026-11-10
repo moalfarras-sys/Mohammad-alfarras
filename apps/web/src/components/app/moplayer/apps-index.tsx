@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Tv } from "lucide-react";
+import { ArrowRight, MapPin, Tv } from "lucide-react";
 
 import { FamilyGrid, familyCards, type PcFacts } from "./family";
 import { cx, Page, Section, SectionHead, styles } from "./parts";
@@ -11,13 +11,17 @@ const copy = {
   en: {
     eyebrow: "Apps",
     title: ["Apps for your TV,", "phone and desktop."],
-    lead: "MoPlayer for TVs, phones and Windows, and MoOS for the desktop. Every download on these pages is the official build, with its real version and size.",
+    lead: "MoPlayer for TVs, phones and Windows, Al-Hasakah Guide for local services, and MoOS for the desktop. Every download on these pages is the official build, with its real version and size.",
     moplayerEyebrow: "MoPlayer",
     moplayerTitle: "A free player for your own Xtream or M3U source.",
     moplayerLead: "Player only — no channels included. Activate any edition with a QR code from your phone.",
     hub: "MoPlayer overview",
     tvTitle: "Installing on a TV?",
     tvBody: "Open moalfarras.space/tv in the Downloader app to get either Android app in one click.",
+    hasakahEyebrow: "Android · Google Play",
+    hasakahTitle: "Al-Hasakah Guide",
+    hasakahBody: "Find restaurants, shops, doctors and services across Al-Hasakah Governorate. Search by city or category, explore the map, and contact businesses from your phone.",
+    hasakahCta: "Get it on Google Play",
     moosEyebrow: "MoOS",
     moosTitle: "A personal desktop OS, Arabic-native.",
     moosBody: "Built on Fedora Atomic and KDE Plasma 6 with signed atomic updates. Install it with one command.",
@@ -27,13 +31,17 @@ const copy = {
   ar: {
     eyebrow: "التطبيقات",
     title: ["تطبيقات لتلفزيونك،", "وهاتفك وحاسوبك."],
-    lead: "MoPlayer للتلفزيون والهاتف وويندوز، و MoOS لسطح المكتب. كل تنزيل في هذه الصفحات هو النسخة الرسمية، برقم إصدارها وحجمها الحقيقيين.",
+    lead: "MoPlayer للتلفزيون والهاتف وويندوز، ودليل الحسكة للخدمات المحلية، و MoOS لسطح المكتب. كل تنزيل في هذه الصفحات هو النسخة الرسمية، برقم إصدارها وحجمها الحقيقيين.",
     moplayerEyebrow: "MoPlayer",
     moplayerTitle: "مشغّل مجاني لمصدر Xtream أو M3U الخاص بك.",
     moplayerLead: "مشغّل فقط، بلا قنوات مضمّنة. فعّل أي نسخة برمز QR من هاتفك.",
     hub: "نظرة عامة على MoPlayer",
     tvTitle: "تثبّت على تلفزيون؟",
     tvBody: "افتح moalfarras.space/tv في تطبيق Downloader لتحصل على أيٍّ من تطبيقي أندرويد بضغطة واحدة.",
+    hasakahEyebrow: "أندرويد · Google Play",
+    hasakahTitle: "دليل الحسكة",
+    hasakahBody: "دليلك للمطاعم والمحلات والأطباء والخدمات في محافظة الحسكة. ابحث حسب المدينة أو الفئة، واستكشف الخريطة وتواصل مع الأنشطة من هاتفك.",
+    hasakahCta: "حمّل التطبيق من Google Play",
     moosEyebrow: "MoOS",
     moosTitle: "نظام تشغيل شخصي لسطح المكتب، عربي أصيل.",
     moosBody: "مبني على Fedora Atomic و KDE Plasma 6 مع تحديثات ذرّية موقّعة. ثبّته بأمر واحد.",
@@ -78,6 +86,21 @@ export function AppsIndexPage({ locale, classic, pro, pc }: { locale: Lang; clas
             <span className="block text-sm text-white/65">{t.tvBody}</span>
           </span>
         </a>
+      </Section>
+
+      <Section id="alhasakah" labelledBy="alhasakah-title" className="!pt-0">
+        <article className={cx(styles.familyCard, "p-7 md:p-10")}>
+          <span className={styles.iconTile}>
+            <MapPin className="h-6 w-6" aria-hidden />
+          </span>
+          <p className={cx(styles.eyebrow, "mt-6")}>{t.hasakahEyebrow}</p>
+          <h2 id="alhasakah-title" className="mt-4 text-3xl font-extrabold tracking-tight">{t.hasakahTitle}</h2>
+          <p className="mt-3 max-w-2xl text-[15px] leading-7 text-white/70">{t.hasakahBody}</p>
+          <a href="https://play.google.com/store/apps/details?id=net.alhasakah.app" className={cx(styles.btn, styles.btnPrimary, "mt-6")}>
+            {t.hasakahCta}
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+          </a>
+        </article>
       </Section>
 
       <Section id="moos" labelledBy="moos-title" className="!pt-0">

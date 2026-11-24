@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { buildSiteModel } from "@/components/site/site-model";
 import { CaseV3 } from "@/components/v3/pages/case-v3";
 import { normalizePublicImagePath } from "@/lib/asset-url";
@@ -33,7 +34,6 @@ export async function generateMetadata({
   const project = model.projects.find((entry) => entry.slug === slug);
   if (!project) return {};
 
-  const baseUrl = "https://moalfarras.space";
   const path = `/${locale}/work/${slug}`;
   const title = `${project.title} | ${locale === "ar" ? "الأعمال" : "Work"}`;
   const socialTitle = `${title} | Mohammad Alfarras`;
@@ -48,22 +48,22 @@ export async function generateMetadata({
   const normalizedImage = normalizePublicImagePath(project.image);
   const socialImage = /^https?:\/\//i.test(normalizedImage)
     ? normalizedImage
-    : `${baseUrl}${normalizedImage.startsWith("/") ? normalizedImage : `/${normalizedImage}`}`;
+    : `${SITE_URL}${normalizedImage.startsWith("/") ? normalizedImage : `/${normalizedImage}`}`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `${baseUrl}${path}`,
+      canonical: `${SITE_URL}${path}`,
       languages: {
-        ar: `${baseUrl}/ar/work/${slug}`,
-        en: `${baseUrl}/en/work/${slug}`,
-        "x-default": `${baseUrl}/ar/work/${slug}`,
+        ar: `${SITE_URL}/ar/work/${slug}`,
+        en: `${SITE_URL}/en/work/${slug}`,
+        "x-default": `${SITE_URL}/ar/work/${slug}`,
       },
     },
     openGraph: {
       type: "article",
-      url: `${baseUrl}${path}`,
+      url: `${SITE_URL}${path}`,
       title: socialTitle,
       description,
       images: [

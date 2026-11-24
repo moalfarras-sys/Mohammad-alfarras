@@ -30,3 +30,15 @@ it("keeps the fallback supported minimum when only a release exists", async () =
 it("rejects invalid configured minimum versions", async () => {
   state.value = { minimumVersionCode: "invalid" }; expect((await config()).minimumVersionCode).toBe(50);
 });
+
+it("moves saved public links to the new domain while preserving external links", async () => {
+  state.value = {
+    supportUrl: "https://www.moalfarras.space/en/support?product=moplayer2#contact",
+    privacyUrl: "https://moalfarras.space/privacy",
+    campaignWidgets: { promoUrl: "https://example.org/promo", announcement: true },
+  };
+  const c = await config();
+  expect(c.supportUrl).toBe("https://moalfarras.de/en/support?product=moplayer2#contact");
+  expect(c.privacyUrl).toBe("https://moalfarras.de/privacy");
+  expect(c.campaignWidgets).toEqual({ promoUrl: "https://example.org/promo", announcement: true });
+});

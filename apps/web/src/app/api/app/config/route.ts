@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { SITE_URL } from "@/content/site";
 import { readAppEcosystem } from "@/lib/app-ecosystem";
 import { releaseAssetDownloadUrl, selectReleaseAsset } from "@/lib/release-asset-selection";
 import { createSupabaseDataClient, hasSupabasePublicEnv } from "@/lib/supabase/client";
@@ -31,8 +32,8 @@ const fallbackConfigs = {
       checksumSha256: classicRelease.asset.checksumSha256,
       releaseNotes: classicRelease.updateNotes,
     },
-    supportUrl: "https://moalfarras.space/en/contact",
-    privacyUrl: "https://moalfarras.space/privacy",
+    supportUrl: `${SITE_URL}/en/contact`,
+    privacyUrl: `${SITE_URL}/privacy`,
   },
   moplayer2: {
     enabled: true,
@@ -72,7 +73,7 @@ const fallbackConfigs = {
       announcement: true,
       promoTitle: "MoPlayer Pro live season",
       promoMessage: "Weather, football, posters, and premium TV surfaces are controlled from Admin.",
-      promoUrl: "https://moalfarras.space/en/apps/moplayer2",
+      promoUrl: `${SITE_URL}/en/apps/moplayer2`,
     },
     widgets: { weather: true, football: true, weatherCity: "Berlin", footballMaxMatches: 8 },
     update: {
@@ -94,8 +95,8 @@ const fallbackConfigs = {
     },
     weatherBackgroundMode: "city_daily",
     weatherBackgroundUrl: "",
-    supportUrl: "https://moalfarras.space/en/support",
-    privacyUrl: "https://moalfarras.space/privacy",
+    supportUrl: `${SITE_URL}/en/support`,
+    privacyUrl: `${SITE_URL}/privacy`,
   },
 } as const;
 
@@ -120,8 +121,8 @@ const legacyFallbackConfig = {
     checksumSha256: classicRelease.asset.checksumSha256,
     releaseNotes: classicRelease.updateNotes,
   },
-  supportUrl: "https://moalfarras.space/en/contact",
-  privacyUrl: "https://moalfarras.space/privacy",
+  supportUrl: `${SITE_URL}/en/contact`,
+  privacyUrl: `${SITE_URL}/privacy`,
 };
 
 function updateFallback(config: object): Record<string, unknown> {
@@ -165,6 +166,11 @@ function releaseUpdate(product: string, fallbackConfig: object, latestRelease: L
       releaseNotes: latestRelease.release_notes ?? undefined,
     },
   };
+}
+
+function migratePublicLink(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  return value.replace(/^https?:\/\/(?:www\.)?moalfarras\.space(?=[/?#]|$)/i, SITE_URL);
 }
 
 export async function GET(request: Request) {
@@ -229,6 +235,13 @@ export async function GET(request: Request) {
         }
       : {}),
   };
+  // Saved app settings can still point to the previous public website.
+  config.supportUrl = migratePublicLink(config.supportUrl);
+  config.privacyUrl = migratePublicLink(config.privacyUrl);
+  const campaignWidgets = config.campaignWidgets;
+  if (campaignWidgets && typeof campaignWidgets === "object" && "promoUrl" in campaignWidgets) {
+    config.campaignWidgets = { ...campaignWidgets, promoUrl: migratePublicLink(campaignWidgets.promoUrl) };
+  }
   if (String(config.backgroundUrl ?? "") === "/images/moplayer-tv-banner.png") {
     config.backgroundUrl = "/images/moplayer-tv-banner-final.png";
   }

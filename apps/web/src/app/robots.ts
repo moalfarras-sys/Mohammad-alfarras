@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { SITE_URL } from "@/content/site";
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -7,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin", "/admin/", "/api/", "/downloads/", "/draft/", "/*/draft/"],
     },
-    sitemap: "https://moalfarras.space/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

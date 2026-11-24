@@ -94,16 +94,16 @@ test.describe("search indexing signals", () => {
     expect(response.ok()).toBe(true);
 
     const body = await response.text();
-    expect(body).toContain("<loc>https://moalfarras.space/en</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/en/ai</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/ar/ai</loc>");
-    expect(body).toContain("<loc>https://moalfarras.space/en/apps/moplayer2</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/app</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/privacy</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/support</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/en/ai</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/ar/ai</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en/apps/moplayer2</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/app</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/privacy</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/support</loc>");
 
     const homeEntry = body.match(
-      /<url>\s*<loc>https:\/\/moalfarras\.space\/en<\/loc>[\s\S]*?<\/url>/,
+      /<url>\s*<loc>https:\/\/moalfarras\.de\/en<\/loc>[\s\S]*?<\/url>/,
     )?.[0];
     expect(homeEntry).toBeTruthy();
     expect(homeEntry).toContain("<lastmod>2026-09-28T00:00:00.000Z</lastmod>");
@@ -116,13 +116,13 @@ test.describe("search indexing signals", () => {
     // The site is Arabic-first: x-default always points at the /ar variant.
     const body = await response.text();
     expect(body).toMatch(
-      /<link rel="canonical" href="https:\/\/moalfarras\.space\/ar\/about"/i,
+      /<link rel="canonical" href="https:\/\/moalfarras\.de\/ar\/about"/i,
     );
     expect(body).toMatch(
-      /<link rel="alternate" hreflang="x-default" href="https:\/\/moalfarras\.space\/ar\/about"/i,
+      /<link rel="alternate" hreflang="x-default" href="https:\/\/moalfarras\.de\/ar\/about"/i,
     );
     expect(body).toMatch(
-      /<link rel="alternate" hreflang="en" href="https:\/\/moalfarras\.space\/en\/about"/i,
+      /<link rel="alternate" hreflang="en" href="https:\/\/moalfarras\.de\/en\/about"/i,
     );
   });
 

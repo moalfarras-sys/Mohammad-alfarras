@@ -10,7 +10,7 @@ import {
 
 export { siteIdentity, socialLinks };
 
-export const SITE_URL = "https://moalfarras.space";
+export const SITE_URL = "https://moalfarras.de";
 
 /**
  * Google Search Console verification token.

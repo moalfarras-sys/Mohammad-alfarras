@@ -111,7 +111,7 @@ export default async function CvPrintPage({ params }: { params: Promise<{ locale
 
   const email = model.contact.emailAddress || "Mohammad.Alfarras@gmail.com";
   const phone = "+49 176 23419358";
-  const site = "moalfarras.space";
+  const site = "moalfarras.de";
 
   const L = {
     summary: tr("نبذة مهنية", "Profile", "Profil"),

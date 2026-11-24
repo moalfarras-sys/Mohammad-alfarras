@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoPlayerProPage } from "@/components/app/moplayer/pro-page";
 import { proShots } from "@/components/app/moplayer/shots";
 import { readAppEcosystem } from "@/lib/app-ecosystem";
@@ -18,8 +19,6 @@ import {
 import type { Locale } from "@/types/cms";
 import { isManagedAppSlug, managedApps } from "@moalfarras/shared/app-products";
 import { androidRequirementLabel } from "@moalfarras/shared/app-releases";
-
-const SITE_URL = "https://moalfarras.space";
 
 const productMetadata = {
   moplayer2: {

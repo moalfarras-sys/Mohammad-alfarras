@@ -130,9 +130,9 @@ export const seoData = {
     },
     privacy: {
       title: "Privacy",
-      description: "How moalfarras.space handles contact requests, support messages, product data, downloads, and related services.",
+      description: "How moalfarras.de handles contact requests, support messages, product data, downloads, and related services.",
       image: "/images/logo.png",
-      keywords: ["privacy policy", "data handling", "moalfarras.space", "data protection"],
+      keywords: ["privacy policy", "data handling", "moalfarras.de", "data protection"],
     },
     apps: {
       title: "Apps & Products",
@@ -287,9 +287,9 @@ export const seoData = {
     },
     privacy: {
       title: "الخصوصية",
-      description: "كيفية تعامل moalfarras.space مع طلبات التواصل ورسائل الدعم وبيانات المنتجات والتنزيلات والخدمات المرتبطة.",
+      description: "كيفية تعامل moalfarras.de مع طلبات التواصل ورسائل الدعم وبيانات المنتجات والتنزيلات والخدمات المرتبطة.",
       image: "/images/logo.png",
-      keywords: ["سياسة الخصوصية", "معالجة البيانات", "moalfarras.space", "حماية البيانات"],
+      keywords: ["سياسة الخصوصية", "معالجة البيانات", "moalfarras.de", "حماية البيانات"],
     },
     apps: {
       title: "التطبيقات والمنتجات",

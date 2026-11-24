@@ -67,7 +67,7 @@ const copy = {
     qr: {
       eyebrow: "QR activation",
       title: "Add your source from your phone, not the remote.",
-      body: "The TV shows a QR code and a short device code. Scan it, enter your Xtream or M3U details at moalfarras.space/activate, and the TV continues on its own.",
+      body: "The TV shows a QR code and a short device code. Scan it, enter your Xtream or M3U details at moalfarras.de/activate, and the TV continues on its own.",
       bullets: [
         "The code expires after 15 minutes; no MAC address is used",
         "Your source reaches the TV once and is not kept on the website",
@@ -144,7 +144,7 @@ const copy = {
     qr: {
       eyebrow: "التفعيل عبر QR",
       title: "أضف مصدرك من هاتفك، لا بالريموت.",
-      body: "يعرض التلفزيون رمز QR ورمز جهاز قصيراً. امسحه، وأدخل بيانات Xtream أو M3U عبر moalfarras.space/activate، ويكمل التلفزيون وحده.",
+      body: "يعرض التلفزيون رمز QR ورمز جهاز قصيراً. امسحه، وأدخل بيانات Xtream أو M3U عبر moalfarras.de/activate، ويكمل التلفزيون وحده.",
       bullets: [
         "تنتهي صلاحية الرمز بعد 15 دقيقة، ولا يُستخدم عنوان MAC",
         "يصل مصدرك إلى التلفزيون مرة واحدة ولا يُحفظ على الموقع",

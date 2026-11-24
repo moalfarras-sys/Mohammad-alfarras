@@ -131,26 +131,26 @@ export async function GET(request: Request) {
     direction: "rtl",
     eyebrow: "تقرير الموقع",
     title: `تقرير كل ${PERIOD_DAYS} أيام`,
-    intro: "ملخّص أداء موقع moalfarras.space والتطبيقات خلال الفترة الأخيرة.",
+    intro: "ملخّص أداء موقع moalfarras.de والتطبيقات خلال الفترة الأخيرة.",
     rows,
     body: leadLines || "لا توجد رسائل أو طلبات جديدة في هذه الفترة.",
     tone: "info",
   });
-  const text = `تقرير كل ${PERIOD_DAYS} أيام — moalfarras.space\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nالرسائل:\n${leadLines || "لا جديد."}`;
+  const text = `تقرير كل ${PERIOD_DAYS} أيام — moalfarras.de\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nالرسائل:\n${leadLines || "لا جديد."}`;
 
   const to = ownerInbox();
   let sent = false;
   if (to) {
     sent = await sendTransactionalMail({
       to,
-      subject: `تقرير موقع moalfarras.space — كل ${PERIOD_DAYS} أيام`,
+      subject: `تقرير موقع moalfarras.de — كل ${PERIOD_DAYS} أيام`,
       text,
       html,
     });
   }
 
   await saveInboxReport({
-    title: `10-day moalfarras.space report`,
+    title: `10-day moalfarras.de report`,
     body: text,
     payload: {
       period_days: PERIOD_DAYS,

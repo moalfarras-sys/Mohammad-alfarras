@@ -117,8 +117,8 @@ export function legalPageContent(slug: LegalPageSlug, locale: Locale, setting: L
       slug,
       title: isAr ? "البيانات القانونية" : "Impressum",
       description: isAr
-        ? "معلومات المسؤول عن تشغيل moalfarras.space وقنوات التواصل الرسمية."
-        : "Legal operator information and official contact channels for moalfarras.space.",
+        ? "معلومات المسؤول عن تشغيل moalfarras.de وقنوات التواصل الرسمية."
+        : "Legal operator information and official contact channels for moalfarras.de.",
       updated,
       sections: [
         {
@@ -215,8 +215,8 @@ export function legalPageContent(slug: LegalPageSlug, locale: Locale, setting: L
         title: isAr ? "التحميل الرسمي" : "Official downloads",
         body: [
           isAr
-            ? "استخدم روابط moalfarras.space الرسمية فقط. عند توفر checksum أو بيانات إصدار، راجعها قبل تثبيت الملف خاصة عند التحميل الجانبي على Android TV."
-            : "Use only the official moalfarras.space download routes. When checksums or release details are available, review them before installing, especially for Android TV sideloading.",
+            ? "استخدم روابط moalfarras.de الرسمية فقط. عند توفر checksum أو بيانات إصدار، راجعها قبل تثبيت الملف خاصة عند التحميل الجانبي على Android TV."
+            : "Use only the official moalfarras.de download routes. When checksums or release details are available, review them before installing, especially for Android TV sideloading.",
         ],
       },
       {

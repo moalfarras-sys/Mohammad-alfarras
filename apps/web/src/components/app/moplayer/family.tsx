@@ -212,7 +212,7 @@ export function DualTvInstall({ classic, pro, locale }: { classic: ReleaseFacts;
               <p className="mt-6 text-sm text-white/60">
                 {isAr ? "صفحة واحدة للتلفزيون فيها التطبيقان:" : "One TV page with both apps:"}{" "}
                 <a href={tvInstallPagePath} className={cx(styles.focusRing, styles.code, "rounded px-1 font-bold text-white hover:underline")} dir="ltr">
-                  moalfarras.space/tv
+                  moalfarras.de/tv
                 </a>
               </p>
             </div>

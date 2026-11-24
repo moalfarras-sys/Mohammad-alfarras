@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/content/site";
 import { NextResponse } from "next/server";
 
 import { readBoundedJson } from "@/lib/automation-security";
@@ -41,7 +42,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     generatedAt: new Date().toISOString(),
-    webUrl: process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space",
+    webUrl: SITE_URL,
     adminUrl: process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space",
     supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
     assistant: Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),

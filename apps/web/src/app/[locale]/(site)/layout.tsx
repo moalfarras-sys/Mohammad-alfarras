@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 
+import { SITE_URL } from "@/content/site";
 import { CookieBanner } from "@/components/layout/cookie-banner";
 import { LazySiteAssistant } from "@/components/layout/lazy-site-assistant";
 import { LocaleDocumentSync } from "@/components/layout/locale-document-sync";
@@ -73,7 +74,6 @@ export default async function SiteLayout({
   }
   const siteTheme = getSiteSetting<SiteThemeSetting>(snapshot, "site_theme", {});
   const copy = siteCopy(locale);
-  const siteUrl = "https://moalfarras.space";
   const navLinks = getNavigation(locale);
   // Live unconditionally: every legal page carries its own text, and the CMS
   // flag that used to gate them no longer has a database behind it.
@@ -87,9 +87,9 @@ export default async function SiteLayout({
   const personJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
-    "@id": `${siteUrl}/#person`,
+    "@id": `${SITE_URL}/#person`,
     alternateName: copy.brandName,
-    mainEntityOfPage: `${siteUrl}/${locale}`,
+    mainEntityOfPage: `${SITE_URL}/${locale}`,
     jobTitle:
       locale === "ar"
         ? "\u0645\u0637\u0648\u0631 \u0648\u064a\u0628 \u0648\u0645\u0635\u0645\u0645 \u0648\u0635\u0627\u0646\u0639 \u0645\u062d\u062a\u0648\u0649 \u062a\u0642\u0646\u064a"
@@ -176,7 +176,7 @@ function MaintenanceScreen({ locale, logoSrc, message }: { locale: "ar" | "en"; 
         <img src={logoSrc} alt="Moalfarras" width={72} height={72} style={{ width: 72, height: 72, objectFit: "contain", margin: "0 auto 24px" }} />
         <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 14px", letterSpacing: "-0.02em" }}>{title}</h1>
         <p style={{ fontSize: 16, lineHeight: 1.8, color: "#aebbd8", margin: 0 }}>{body}</p>
-        <p style={{ marginTop: 28, fontSize: 13, color: "#7587a8" }}>moalfarras.space</p>
+        <p style={{ marginTop: 28, fontSize: 13, color: "#7587a8" }}>moalfarras.de</p>
       </div>
     </div>
   );

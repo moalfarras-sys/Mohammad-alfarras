@@ -3,7 +3,7 @@ import type { Localized } from "./site";
 export const privacyCopy = {
   en: {
     eyebrow: "Privacy",
-    title: "Privacy policy for MoPlayer, MoPlayer Pro and moalfarras.space.",
+    title: "Privacy policy for MoPlayer, MoPlayer Pro and moalfarras.de.",
     updated: "Last reviewed: November 7, 2026",
     intro:
       "This policy covers the MoPlayer Classic and MoPlayer Pro Android/Android TV apps, the Moalfarras website, activation, downloads and support. Privacy contact: Mohammad Alfarras, mohammad.alfarras@gmail.com.",
@@ -43,7 +43,7 @@ export const privacyCopy = {
   },
   ar: {
     eyebrow: "الخصوصية",
-    title: "سياسة خصوصية MoPlayer وMoPlayer Pro وموقع moalfarras.space.",
+    title: "سياسة خصوصية MoPlayer وMoPlayer Pro وموقع moalfarras.de.",
     updated: "آخر مراجعة: 7 نوفمبر 2026",
     intro:
       "تغطي هذه السياسة تطبيقي MoPlayer كلاسيك وMoPlayer Pro على Android وAndroid TV، وموقع Moalfarras والتفعيل والتنزيل والدعم. مسؤول التواصل بشأن الخصوصية: محمد الفراس، mohammad.alfarras@gmail.com.",

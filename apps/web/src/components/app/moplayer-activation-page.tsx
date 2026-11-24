@@ -81,7 +81,7 @@ const copy = {
     doneBody: "{product} imported your source and is ready to watch. You can close this page.",
     sendAgain: "Send again",
     startOver: "Start again with a new code",
-    secure: "Secure: your source is encrypted and delivered only to your paired device via moalfarras.space.",
+    secure: "Secure: your source is encrypted and delivered only to your paired device via moalfarras.de.",
     needHelp: "Need help?",
     support: "Open support",
     // Statuses [title, helper]
@@ -162,7 +162,7 @@ const copy = {
     doneBody: "استورد {product} مصدرك وأصبح جاهزاً للمشاهدة. يمكنك إغلاق هذه الصفحة.",
     sendAgain: "أرسل مرة أخرى",
     startOver: "ابدأ من جديد بكود جديد",
-    secure: "آمن: يُرسَل مصدرك مشفّراً إلى جهازك المرتبط فقط عبر moalfarras.space.",
+    secure: "آمن: يُرسَل مصدرك مشفّراً إلى جهازك المرتبط فقط عبر moalfarras.de.",
     needHelp: "تحتاج مساعدة؟",
     support: "افتح الدعم",
     // Statuses [title, helper]

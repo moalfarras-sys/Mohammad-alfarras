@@ -1,26 +1,26 @@
 {
-  "url": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261014.1046/x86_64/moos-offline.iso",
-  "sizeBytes": 5830410240,
-  "sha256": "37053a88ae313f994875794055035d53134206a88eb44fb160b39fef3bb04821",
+  "url": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261201.1216/x86_64/moos-offline.iso",
+  "sizeBytes": 6230310912,
+  "sha256": "8031ae96a54672907d7a181829a6a541ae4d07f3f5e7674997de5b0f0feaa439",
   "http": 200,
   "rangeHttp": 206,
   "anonymous": true,
   "fullHashVerified": true,
   "schema": 1,
-  "checkedAt": "2026-10-14T17:58:53.011587+00:00",
+  "checkedAt": "2026-12-02T11:08:17.891384+00:00",
   "signatureVerified": true,
   "scope": "Delivery only; match the ISO's successful boot/install and promotion proofs before publication.",
-  "sourceRevision": "1b947c21e6b3846f8eeaa73e2b75a6221dd172ac",
-  "imageDigest": "sha256:d10ceea0353908ac1aecbea3c847ed02e1de3e69b05901733bc3d4a6d411fdab",
-  "version": "44.20261014.1046",
-  "buildRun": 38494227738,
+  "sourceRevision": "82c90c8953155ded63d8ec27bd77ceb523c4a522",
+  "imageDigest": "sha256:b68cd06c80aa069107a962aba9f3999ece4918eb1d17e784bf746b2a9404ff0f",
+  "version": "44.20261201.1216",
+  "buildRun": 46761407709,
   "diskRuns": [
-    38499628341,
-    38499631679,
-    38499635277
+    46786434370,
+    46786441000,
+    46786446877
   ],
-  "isoRun": 38499638470,
-  "promotionRun": 38503482331,
+  "isoRun": 46786453704,
+  "promotionRun": 46809265398,
   "sidecarsVerified": true,
-  "sidecarsVerifiedAt": "2026-10-14T17:59:44.215283+00:00"
+  "sidecarsVerifiedAt": "2026-12-02T11:02:26.504681+00:00"
 }

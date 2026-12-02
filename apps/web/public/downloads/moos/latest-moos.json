@@ -4,8 +4,8 @@
   "base": "MoOS Atomic (bootc / OSTree) \u00b7 KDE Plasma 6 (Wayland)",
   "shell": "MoOS UI \u2014 Liquid Glass",
   "repoUrl": "https://github.com/moalfarras-sys/moos-image",
-  "signingKeyUrl": "https://raw.githubusercontent.com/moalfarras-sys/moos-image/1b947c21e6b3846f8eeaa73e2b75a6221dd172ac/cosign.pub",
-  "releaseDate": "2026-10-14",
+  "signingKeyUrl": "https://raw.githubusercontent.com/moalfarras-sys/moos-image/82c90c8953155ded63d8ec27bd77ceb523c4a522/cosign.pub",
+  "releaseDate": "2026-12-02",
   "editions": [
     {
       "id": "desktop",
@@ -14,7 +14,7 @@
       "recommended": true,
       "installer": "/downloads/moos/moos-install.sh",
       "summary": "The public desktop edition \u2014 signed, atomic, always current. For Intel, AMD and Nouveau machines.",
-      "version": "44.20261014.1046"
+      "version": "44.20261201.1216"
     },
     {
       "id": "nvidia",
@@ -24,7 +24,7 @@
       "installer": "/downloads/moos/moos-install.sh",
       "installerArgs": "--nvidia",
       "summary": "The same desktop with the open NVIDIA driver layered in, for modern NVIDIA GPUs.",
-      "version": "44.20261014.1046"
+      "version": "44.20261201.1216"
     },
     {
       "id": "cloud",
@@ -33,13 +33,13 @@
       "recommended": false,
       "installer": "/downloads/moos/moos-cloud-install.sh",
       "summary": "The x86-64 cloud edition: SSH-first and a browser-accessible desktop on compatible cloud hosts.",
-      "version": "44.20261014.1046"
+      "version": "44.20261201.1216"
     },
     {
       "id": "arm",
       "name": "MoOS ARM",
       "image": "ghcr.io/moalfarras-sys/moos-arm:latest",
-      "version": "44.20261014.775",
+      "version": "44.20261201.1145",
       "recommended": false,
       "guideUrl": "https://github.com/moalfarras-sys/moos-image/blob/main/docs/MOOS_ARM_ORACLE.md",
       "summary": "Native ARM64 for Oracle A1 and supported virtual machines. Separate QCOW2/UTM images; not the x86 ISO."
@@ -47,16 +47,16 @@
   ],
   "iso": {
     "available": true,
-    "url": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261014.1046/x86_64/moos-offline.iso",
-    "signatureUrl": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261014.1046/x86_64/moos-offline.iso.sig",
-    "checksumUrl": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261014.1046/x86_64/moos-offline.iso.sha256",
-    "sizeBytes": 5830410240,
-    "sha256": "37053a88ae313f994875794055035d53134206a88eb44fb160b39fef3bb04821",
-    "version": "44.20261014.1046",
+    "url": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261201.1216/x86_64/moos-offline.iso",
+    "signatureUrl": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261201.1216/x86_64/moos-offline.iso.sig",
+    "checksumUrl": "https://moos-downloads.moalfarras-moos.workers.dev/releases/44.20261201.1216/x86_64/moos-offline.iso.sha256",
+    "sizeBytes": 6230310912,
+    "sha256": "8031ae96a54672907d7a181829a6a541ae4d07f3f5e7674997de5b0f0feaa439",
+    "version": "44.20261201.1216",
     "architecture": "x86_64",
-    "sourceRevision": "1b947c21e6b3846f8eeaa73e2b75a6221dd172ac",
-    "imageDigest": "sha256:d10ceea0353908ac1aecbea3c847ed02e1de3e69b05901733bc3d4a6d411fdab",
-    "deliveryVerifiedAt": "2026-10-14T17:58:53.011587+00:00",
+    "sourceRevision": "82c90c8953155ded63d8ec27bd77ceb523c4a522",
+    "imageDigest": "sha256:b68cd06c80aa069107a962aba9f3999ece4918eb1d17e784bf746b2a9404ff0f",
+    "deliveryVerifiedAt": "2026-12-02T11:08:17.891384+00:00",
     "proofUrl": "/downloads/moos/delivery-proof.json",
     "notes": "Signed generic x86-64 UEFI desktop ISO. Final CI boot/offline installation and promotion passed; full anonymous download, SHA-256 and byte-range delivery verified. NVIDIA/cloud are separate signed image editions; ARM uses separate QCOW2/UTM artifacts. Physical device qualification is ongoing."
   },

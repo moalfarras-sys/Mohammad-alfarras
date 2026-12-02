@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from './worker.mjs';
 
-const size = 5830410240;
-const path = '/releases/44.20261014.1046/x86_64/moos-offline.iso';
+const size = 6230310912;
+const path = '/releases/44.20261201.1216/x86_64/moos-offline.iso';
 const etag = '"qualified-object"';
 const uploaded = new Date('2026-10-08T10:00:00Z');
 
-function rig({ missing = false, wrongSize = false, changed = false, wrongRange = false, objectSize = size, publishedVersion = "44.20261014.1046" } = {}) {
+function rig({ missing = false, wrongSize = false, changed = false, wrongRange = false, objectSize = size, publishedVersion = "44.20261201.1216" } = {}) {
   const calls = [];
   const info = { size: wrongSize ? 99 : objectSize, httpEtag: etag, uploaded };
   const env = { PUBLISHED_ISO_VERSION: publishedVersion, MOOS_RELEASES: {
@@ -66,6 +66,20 @@ test('retired immutable paths return 410 without silently redirecting or reading
     assert.equal(result.response.headers.get('Location'), null);
     assert.match(result.response.headers.get('Link'), /latest-version/);
     assert.equal(result.calls.length, 0);
+  }
+});
+
+test('the 1046 immutable URL and sidecars remain available after 1216 publication', async () => {
+  const previous = '/releases/44.20261014.1046/x86_64/moos-offline.iso';
+  const previousSize = 5830410240;
+  const ranged = await request({ Range: 'bytes=4294967296-4294967311' }, 'GET', { objectSize: previousSize }, previous);
+  assert.equal(ranged.response.status, 206);
+  assert.equal(ranged.response.headers.get('Content-Range'), `bytes 4294967296-4294967311/${previousSize}`);
+  assert.equal(ranged.calls[0][1], previous.slice(1));
+  for (const [suffix, objectSize] of [['.sig', 96], ['.sha256', 83]]) {
+    const { response } = await request({}, 'HEAD', { objectSize }, previous + suffix);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Content-Length'), String(objectSize));
   }
 });
 

@@ -76,6 +76,11 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
   const desktopImage = editions.find((e) => e.id === "desktop")?.image ?? "ghcr.io/moalfarras-sys/moos:latest";
   const isoReady = Boolean(release?.iso.available && release.iso.url && !release.maintenance);
   const isoSha = release?.iso.sha256;
+  const isoVersion = release?.iso.version;
+  const isoBytes = release?.iso.sizeBytes;
+  const isoSize = isoBytes ? new Intl.NumberFormat(locale, {
+    style: "unit", unit: "gigabyte", maximumFractionDigits: 2,
+  }).format(isoBytes / 1e9) : null;
   const maintenance = Boolean(release?.maintenance);
   const releaseDate = formatDate(locale, release?.releaseDate);
   const mira = isAr ? ASSISTANT.ar : ASSISTANT.en;
@@ -89,6 +94,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           " تعيش داخل النظام.",
         specs: ["MoOS Atomic · bootc", "KDE Plasma 6 · Wayland", "موقّع بـ cosign", "x86_64 · ARM64", "تحميل مجاني · تراخيص بحسب المكوّن"],
         ctaIso: "حمّل ISO",
+        isoVersionLabel: "الإصدار",
         ctaInstaller: "ثبّته من Linux",
         ctaFilm: "شاهد الفيلم",
         ctaRepo: "المصدر على GitHub",
@@ -202,6 +208,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         sub: `MoOS is a desktop operating system with MoOS UI and KDE Plasma 6: a truly Arabic interface, signed updates you can roll back, Linux apps with Android and Windows when you need them, and an AI assistant called ${mira} living inside the system.`,
         specs: ["MoOS Atomic · bootc", "KDE Plasma 6 · Wayland", "cosign-signed", "x86_64 · ARM64", "Free download · component-specific licences"],
         ctaIso: "Download ISO",
+        isoVersionLabel: "Version",
         ctaInstaller: "Install from Linux",
         ctaFilm: "Watch the film",
         ctaRepo: "Source on GitHub",
@@ -691,6 +698,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
               {isoReady ? (
                 <>
                   <p>{t.isoBody}</p>
+                  {isoVersion ? (
+                    <p className="mo3-release">
+                      <span>{t.isoVersionLabel}</span>
+                      <strong><bdi dir="ltr">{isoVersion}</bdi></strong>
+                      {isoSize ? <bdi>{isoSize}</bdi> : null}
+                    </p>
+                  ) : null}
                   <a href={isoHref} className="st-btn st-btn--primary">
                     <Download size={16} aria-hidden />
                     {t.ctaIso}

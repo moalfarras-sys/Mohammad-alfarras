@@ -6,6 +6,7 @@ const base = process.env.MOOS_REVIEW_URL || 'http://127.0.0.1:19410';
 const origin = new URL(base);
 if (!['127.0.0.1', 'moos-site.moalfarras-moos.workers.dev'].includes(origin.hostname)) throw new Error('Review only the owned local or public MoOS host');
 const directory = process.env.MOOS_REVIEW_OUTPUT || path.resolve('cloudflare/moos-site/.build/review');
+const release = JSON.parse(await readFile(path.resolve('public/downloads/moos/latest-moos.json'), 'utf8'));
 await mkdir(directory, { recursive: true });
 const options = { headless: true, chromiumSandbox: true };
 if (process.env.MOOS_BROWSER_PATH) options.executablePath = process.env.MOOS_BROWSER_PATH;
@@ -38,6 +39,7 @@ try {
       imageCount: document.images.length,
       fontStatus: document.fonts.status,
       downloadLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('moos-offline.iso')),
+      isoVersion: document.querySelector('.mo3-iso .mo3-release strong')?.textContent,
       commands: [...document.querySelectorAll('code')].map((code) => code.textContent),
       installationLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('/downloads/moos/installation.html#')),
     }));
@@ -45,7 +47,9 @@ try {
     if (state.lang !== locale || state.dir !== (locale === 'ar' ? 'rtl' : 'ltr') || state.contentWidth > width || state.missingImages.length || errors.length || failures.length || unexpected.length) {
       throw new Error(JSON.stringify({ locale, width, state, errors, failures, unexpected }));
     }
-    if (!state.downloadLinks.some((url) => url.endsWith('.iso')) || !state.downloadLinks.some((url) => url.endsWith('.sig')) || !state.downloadLinks.some((url) => url.endsWith('.sha256'))) throw new Error('Missing direct verification downloads');
+    const isoLinks = [release.iso.url, release.iso.signatureUrl, release.iso.checksumUrl];
+    if (state.isoVersion !== release.iso.version || !isoLinks.every((url) => state.downloadLinks.includes(url)) ||
+        state.downloadLinks.some((url) => !isoLinks.includes(url))) throw new Error('ISO version or direct verification links disagree with the release');
     if (state.commands.some((command) => /bootc switch|system-reinstall-bootc/.test(command)) ||
         !['nvidia', 'cloud', 'arm'].every((id) => state.installationLinks.some((url) => url.endsWith(`#${id}`)))) throw new Error('Unqualified conversion command or missing edition guidance');
     await page.evaluate(() => window.scrollTo(0, 0));

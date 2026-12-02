@@ -50,8 +50,9 @@ try {
     const isoLinks = [release.iso.url, release.iso.signatureUrl, release.iso.checksumUrl];
     if (state.isoVersion !== release.iso.version || !isoLinks.every((url) => state.downloadLinks.includes(url)) ||
         state.downloadLinks.some((url) => !isoLinks.includes(url))) throw new Error('ISO version or direct verification links disagree with the release');
+    const guideSections = locale === 'ar' ? ['nvidia', 'cloud', 'arm', 'desktop'] : ['nvidia', 'cloud-en', 'arm-en', 'desktop-en'];
     if (state.commands.some((command) => /bootc switch|system-reinstall-bootc/.test(command)) ||
-        !['nvidia', 'cloud', 'arm'].every((id) => state.installationLinks.some((url) => url.endsWith(`#${id}`)))) throw new Error('Unqualified conversion command or missing edition guidance');
+        !guideSections.every((id) => state.installationLinks.some((url) => url.endsWith(`#${id}`)))) throw new Error('Unqualified conversion command or missing edition guidance');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(directory, `${locale}-${width}.png`), fullPage: width === 390 });
     await page.keyboard.press('Tab');
@@ -76,11 +77,12 @@ try {
   const guideResponse = await guide.goto(`${base}/downloads/moos/installation.html#nvidia`);
   const guideState = await guide.evaluate(() => ({
     width: innerWidth, contentWidth: document.documentElement.scrollWidth,
-    sections: ['desktop', 'nvidia', 'cloud', 'arm', 'update'].every((id) => !!document.getElementById(id)),
+    sections: ['desktop', 'desktop-en', 'nvidia', 'cloud', 'cloud-en', 'arm', 'arm-en', 'remote', 'remote-en', 'update'].every((id) => !!document.getElementById(id)),
+    sectionLinks: [...document.querySelectorAll('a[href^="#"]')].every((link) => document.getElementById(link.hash.slice(1))),
     english: document.querySelectorAll('[lang="en"]').length,
     update: [...document.querySelectorAll('code')].some((code) => code.textContent === 'moai-do update'),
   }));
-  if (guideResponse.status() !== 200 || guideState.contentWidth > guideState.width || !guideState.sections || guideState.english < 5 || !guideState.update || guideErrors.length) throw new Error('Bilingual installation guide failed');
+  if (guideResponse.status() !== 200 || guideState.contentWidth > guideState.width || !guideState.sections || !guideState.sectionLinks || guideState.english < 5 || !guideState.update || guideErrors.length) throw new Error('Bilingual installation guide failed');
   await guide.screenshot({ path: path.join(directory, 'installation-390.png'), fullPage: true });
   await guideContext.close();
   // Actual Worker policy, response headers and immutable script bytes.

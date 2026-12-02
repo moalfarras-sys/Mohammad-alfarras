@@ -198,9 +198,9 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         editionCopy: {
           desktop: { name: "MoOS للمكتب", summary: "للكمبيوتر بمعالجات Intel و AMD والكروت المفتوحة." },
           nvidia: { name: "MoOS · NVIDIA", summary: "نفس النسخة مع سوّاقة NVIDIA المفتوحة مدمجة." },
-          cloud: { name: "MoOS Cloud", summary: "للخوادم x86-64: SSH أولاً، بلا طبقة ألعاب، وسطح المكتب من المتصفح." },
-          arm: { name: "MoOS ARM", summary: "نسخة ARM64 أصلية لـOracle A1 والأجهزة الافتراضية المدعومة، بصور QCOW2/UTM منفصلة عن ISO x86." },
-        } as Record<string, { name: string; summary: string }>,
+          cloud: { name: "MoOS Cloud", summary: "تشغيل وتحديث خادم x86-64 يعمل عليه MoOS Cloud، والوصول إلى سطح المكتب عبر المتصفح.", guide: "دليل خادم Cloud" },
+          arm: { name: "MoOS ARM", summary: "ابدأ بخادم Oracle A1 جديد. استورد قرص ARM64 واتصل به عبر SSH أو المتصفح.", guide: "خطوات التثبيت على Oracle" },
+        } as Record<string, { name: string; summary: string; guide?: string }>,
       }
     : {
         badge: isoReady ? "Signed release · ISO download available" : "Release candidate · actively developed",
@@ -312,14 +312,17 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         editionCopy: {
           desktop: { name: "MoOS Desktop", summary: "For Intel, AMD and open-driver machines." },
           nvidia: { name: "MoOS · NVIDIA", summary: "The same desktop with the open NVIDIA driver built in." },
-          cloud: { name: "MoOS Cloud", summary: "For x86-64 cloud machines: SSH-first, no games layer, the desktop in your browser." },
-          arm: { name: "MoOS ARM", summary: "Native ARM64 for Oracle A1 and supported virtual machines, using QCOW2/UTM artifacts separate from the x86 ISO." },
-        } as Record<string, { name: string; summary: string }>,
+          cloud: { name: "MoOS Cloud", summary: "Run and update an existing x86-64 MoOS Cloud server and access its desktop from your browser.", guide: "Cloud server guide" },
+          arm: { name: "MoOS ARM", summary: "Start a new Oracle A1 server. Import the ARM64 disk and connect over SSH or in a browser.", guide: "Install on Oracle" },
+        } as Record<string, { name: string; summary: string; guide?: string }>,
       };
 
   // Download links stay plain <a>: a next/link would prefetch the download API and
   // inflate the counter without a real click.
-  const installationGuide = (id: string) => `${staticDownloadOrigin ?? ""}/downloads/moos/installation.html#${id}`;
+  const installationGuide = (id: string) => {
+    const section = !isAr && ["desktop", "arm", "cloud"].includes(id) ? `${id}-en` : id;
+    return `${staticDownloadOrigin ?? ""}/downloads/moos/installation.html#${section}`;
+  };
   const isoHref = staticDownloadOrigin && release?.iso.url ? release.iso.url : "/api/os/download?type=iso";
   const signatureHref = staticDownloadOrigin ? release?.iso.signatureUrl : `${isoHref}&asset=signature`;
   const checksumHref = staticDownloadOrigin ? release?.iso.checksumUrl : `${isoHref}&asset=checksum`;
@@ -666,14 +669,20 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
                       {t.download}
                     </span>
                   ) : edition.id === "desktop" && isoReady ? (
-                    <a href={isoHref} className={`st-btn ${edition.recommended ? "st-btn--primary" : "st-btn--ghost"}`}>
-                      <Download size={16} aria-hidden />
-                      {t.ctaIso}
-                    </a>
+                    <>
+                      <a href={isoHref} className={`st-btn ${edition.recommended ? "st-btn--primary" : "st-btn--ghost"}`}>
+                        <Download size={16} aria-hidden />
+                        {t.ctaIso}
+                      </a>
+                      <a href={installationGuide("desktop")} className="st-btn st-btn--ghost">
+                        <ArrowUpRight size={16} aria-hidden />
+                        {isAr ? "دليل التثبيت بالصور" : "Illustrated installation guide"}
+                      </a>
+                    </>
                   ) : (
                     <a href={installationGuide(edition.id)} className="st-btn st-btn--ghost">
                       <ArrowUpRight size={16} aria-hidden />
-                      {t.guide}
+                      {copy?.guide ?? t.guide}
                     </a>
                   )}
                 </article>

@@ -7,6 +7,7 @@ const origin = new URL(base);
 if (!['127.0.0.1', 'moos-site.moalfarras-moos.workers.dev'].includes(origin.hostname)) throw new Error('Review only the owned local or public MoOS host');
 const directory = process.env.MOOS_REVIEW_OUTPUT || path.resolve('cloudflare/moos-site/.build/review');
 const release = JSON.parse(await readFile(path.resolve('public/downloads/moos/latest-moos.json'), 'utf8'));
+const themeCatalog = JSON.parse(await readFile(path.resolve('src/content/moos-themes.json'), 'utf8'));
 await mkdir(directory, { recursive: true });
 const options = { headless: true, chromiumSandbox: true };
 if (process.env.MOOS_BROWSER_PATH) options.executablePath = process.env.MOOS_BROWSER_PATH;
@@ -42,6 +43,7 @@ try {
       isoVersion: document.querySelector('.mo3-iso .mo3-release strong')?.textContent,
       commands: [...document.querySelectorAll('code')].map((code) => code.textContent),
       installationLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('/downloads/moos/installation.html#')),
+      themeCards: Object.fromEntries([...document.querySelectorAll('#themes [data-theme-id]')].map((item) => [item.dataset.themeId, item.querySelector('figcaption')?.textContent])),
     }));
     const unexpected = requests.filter((url) => ![origin.hostname, 'i.ytimg.com'].includes(new URL(url).hostname));
     if (state.lang !== locale || state.dir !== (locale === 'ar' ? 'rtl' : 'ltr') || state.contentWidth > width || state.missingImages.length || errors.length || failures.length || unexpected.length) {
@@ -51,6 +53,8 @@ try {
     if (state.isoVersion !== release.iso.version || !isoLinks.every((url) => state.downloadLinks.includes(url)) ||
         state.downloadLinks.some((url) => !isoLinks.includes(url))) throw new Error('ISO version or direct verification links disagree with the release');
     const guideSections = locale === 'ar' ? ['nvidia', 'cloud', 'arm', 'desktop'] : ['nvidia', 'cloud-en', 'arm-en', 'desktop-en'];
+    if (Object.keys(state.themeCards).length !== themeCatalog.themes.length ||
+        themeCatalog.themes.some((theme) => state.themeCards[theme.id] !== theme[locale])) throw new Error('Public themes disagree with the official names');
     if (state.commands.some((command) => /bootc switch|system-reinstall-bootc/.test(command)) ||
         !guideSections.every((id) => state.installationLinks.some((url) => url.endsWith(`#${id}`)))) throw new Error('Unqualified conversion command or missing edition guidance');
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -79,10 +83,13 @@ try {
     width: innerWidth, contentWidth: document.documentElement.scrollWidth,
     sections: ['desktop', 'desktop-en', 'nvidia', 'cloud', 'cloud-en', 'arm', 'arm-en', 'remote', 'remote-en', 'update'].every((id) => !!document.getElementById(id)),
     sectionLinks: [...document.querySelectorAll('a[href^="#"]')].every((link) => document.getElementById(link.hash.slice(1))),
+    picker: ['desktop', 'arm', 'cloud'].every((id) => !!document.querySelector(`.mo3-guide-picker a[href="#${id}"]`)),
+    sharedStyle: [...document.querySelectorAll('link[rel="stylesheet"]')].some((link) => /\/assets\/site-[0-9a-f]{16}\.css$/.test(link.href)),
     english: document.querySelectorAll('[lang="en"]').length,
     update: [...document.querySelectorAll('code')].some((code) => code.textContent === 'moai-do update'),
   }));
-  if (guideResponse.status() !== 200 || guideState.contentWidth > guideState.width || !guideState.sections || !guideState.sectionLinks || guideState.english < 5 || !guideState.update || guideErrors.length) throw new Error('Bilingual installation guide failed');
+  if (guideResponse.status() !== 200 || guideState.contentWidth > guideState.width || !guideState.sections || !guideState.sectionLinks ||
+      !guideState.picker || !guideState.sharedStyle || guideState.english < 5 || !guideState.update || guideErrors.length) throw new Error('Bilingual installation guide failed');
   await guide.screenshot({ path: path.join(directory, 'installation-390.png'), fullPage: true });
   await guideContext.close();
   // Actual Worker policy, response headers and immutable script bytes.

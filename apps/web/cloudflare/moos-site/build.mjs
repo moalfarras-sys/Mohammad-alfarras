@@ -54,7 +54,12 @@ await writeFile(path.join(out, 'assets', scriptName), script);
 const files = ['src/app/globals.css', 'src/styles/studio.css', 'src/styles/v3-motion.css', 'src/styles/v3-moos.css'];
 const css = (await Promise.all(files.map((name) => readFile(path.join(web, name), 'utf8')))).join('\n') + '\n' + await readFile(path.join(here, 'static.css'), 'utf8');
 const compiled = await postcss([tailwind({ base: web }), autoprefixer()]).process(css, { from: path.join(web, 'src/app/globals.css'), to: path.join(out, 'assets/site.css') });
+const cssName = `site-${hash(compiled.css).slice(0, 16)}.css`;
 await writeFile(path.join(out, 'assets/site.css'), compiled.css);
+await writeFile(path.join(out, 'assets', cssName), compiled.css);
+const installGuide = path.join(out, 'downloads/moos/installation.html');
+const installGuideHtml = await readFile(installGuide, 'utf8');
+await writeFile(installGuide, installGuideHtml.replace('href="/assets/site.css"', `href="/assets/${cssName}"`));
 
 // Fetch the existing website's font families at build time. Visitors contact only
 // this static host for fonts; no Google stylesheet, optimizer or runtime fetch.
@@ -89,7 +94,7 @@ for (const locale of ['ar', 'en']) {
   const data = { locale, release, siteOrigin };
   const title = locale === 'ar' ? 'MoOS — نظام تشغيل عربي للكمبيوتر' : 'MoOS — Arabic-first desktop operating system';
   const description = locale === 'ar' ? 'تعرّف إلى MoOS وميرا، وحمّل الإصدار الموقّع مع بصمته وإثبات تثبيته. مشروع قيد التطوير واختبار الأجهزة.' : 'Explore MoOS and Mira. Download the signed release with its checksum and installation proof. Hardware qualification is ongoing.';
-  const html = `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${siteOrigin}/${locale}/"><link rel="alternate" hreflang="ar" href="${siteOrigin}/ar/"><link rel="alternate" hreflang="en" href="${siteOrigin}/en/"><link rel="icon" href="/images/moos/moos-logo.png"><link rel="stylesheet" href="/assets/fonts.css"><link rel="stylesheet" href="/assets/site.css"><noscript><style>[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important}</style></noscript></head><body><div id="moos-root">${render(data)}</div><script id="moos-page-data" type="application/json">${json(data)}</script><script type="module" src="/assets/${scriptName}"></script></body></html>`;
+  const html = `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${siteOrigin}/${locale}/"><link rel="alternate" hreflang="ar" href="${siteOrigin}/ar/"><link rel="alternate" hreflang="en" href="${siteOrigin}/en/"><link rel="icon" href="/images/moos/moos-logo.png"><link rel="stylesheet" href="/assets/fonts.css"><link rel="stylesheet" href="/assets/${cssName}"><noscript><style>[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important}</style></noscript></head><body><div id="moos-root">${render(data)}</div><script id="moos-page-data" type="application/json">${json(data)}</script><script type="module" src="/assets/${scriptName}"></script></body></html>`;
   await mkdir(path.join(out, locale), { recursive: true });
   await writeFile(path.join(out, locale, 'index.html'), html);
 }

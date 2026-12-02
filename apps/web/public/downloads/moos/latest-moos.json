@@ -41,7 +41,7 @@
       "image": "ghcr.io/moalfarras-sys/moos-arm:latest",
       "version": "44.20261201.1145",
       "recommended": false,
-      "guideUrl": "https://github.com/moalfarras-sys/moos-image/blob/main/docs/MOOS_ARM_ORACLE.md",
+      "guideUrl": "https://github.com/moalfarras-sys/moos-image/blob/refs/heads/main/docs/MOOS_ARM_ORACLE.md",
       "summary": "Native ARM64 for Oracle A1 and supported virtual machines. Separate QCOW2/UTM images; not the x86 ISO."
     }
   ],

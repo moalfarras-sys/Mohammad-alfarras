@@ -299,11 +299,9 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
 
   // Download links stay plain <a>: a next/link would prefetch the download API and
   // inflate the counter without a real click.
-  const guideUrl = `${staticDownloadOrigin ?? ""}/downloads/moos/installation.html`;
-  const installationGuide = (id: string) => {
-    const section = !isAr && ["desktop", "arm", "cloud"].includes(id) ? `${id}-en` : id;
-    return `${guideUrl}#${section}`;
-  };
+  const guideOrigin = staticDownloadOrigin ?? "https://moos-site.moalfarras-moos.workers.dev";
+  const guideUrl = `${guideOrigin}/downloads/moos/${isAr ? "installation" : "installation-en"}`;
+  const installationGuide = (id: string) => `${guideUrl}#${id}`;
   const isoHref = staticDownloadOrigin && release?.iso.url ? release.iso.url : "/api/os/download?type=iso";
   const signatureHref = staticDownloadOrigin ? release?.iso.signatureUrl : `${isoHref}&asset=signature`;
   const checksumHref = staticDownloadOrigin ? release?.iso.checksumUrl : `${isoHref}&asset=checksum`;
@@ -342,7 +340,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
                     <Download size={18} aria-hidden />
                     {primaryLabel}
                   </a>
-                  <a href={isAr ? guideUrl : installationGuide("desktop")} className="st-btn st-btn--ghost st-btn--lg">
+                  <a href={guideUrl} className="st-btn st-btn--ghost st-btn--lg">
                     <ArrowUpRight size={17} aria-hidden />
                     {t.guide}
                   </a>

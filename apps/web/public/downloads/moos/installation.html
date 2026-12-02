@@ -4,37 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>دليل تثبيت MoOS | الكمبيوتر والسحابة</title>
-  <meta name="description" content="جرّب MoOS من USB، أو جهّز خادم Oracle A1. خطوات عربية وإنجليزية مع روابط التنزيل ولقطات المثبّت.">
+  <meta name="description" content="جرّب MoOS من USB، أو جهّز خادم Oracle A1. اختر طريقة التثبيت واتبع الخطوات بالصور.">
+  <link rel="canonical" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation">
+  <link rel="alternate" hreflang="ar" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation">
+  <link rel="alternate" hreflang="en" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation-en">
   <link rel="icon" href="/images/moos/moos-logo.png">
   <link rel="stylesheet" href="/assets/fonts.css">
   <link rel="stylesheet" href="/assets/site.css">
+  <script defer src="/assets/installer-language.js"></script>
 </head>
 <body class="liquid-site mo3 mo3-guide" dir="rtl">
-<a class="moos-skip" href="#main">تخطّ إلى المحتوى</a>
+<a class="moos-skip" href="#choose-setup">تخطّ إلى المحتوى</a>
 <header class="st-container">
   <div class="mo3-guide-bar">
     <a class="moos-static-brand" href="/ar/" aria-label="صفحة MoOS">
       <img src="/images/moos/moos-logo.png" alt="" width="32" height="32">MoOS
     </a>
-    <a href="#desktop-en" lang="en">English instructions</a>
+    <a href="/downloads/moos/installation-en" lang="en" hreflang="en">English</a>
   </div>
   <div class="mo3-guide-hero">
-    <div>
+    <div class="mo3-guide-intro">
       <h1 class="mo3-title">ابدأ مع <span class="v3-accent">MoOS</span></h1>
-      <p class="mo3-body">جرّبه من USB، أو شغّله على خادمك. اختر المكان الذي تريد التثبيت عليه.</p>
+      <p class="mo3-body">جرّبه من USB أو شغّله على خادمك. اختر المكان الذي تريد تثبيته عليه.</p>
     </div>
-    <img src="/images/moos/install/usb-cover.webp" alt="" width="1280" height="720" fetchpriority="high">
+    <nav id="choose-setup" class="mo3-guide-picker" aria-label="خيارات التثبيت" tabindex="-1">
+      <a href="#desktop"><strong>جرّبه على الكمبيوتر</strong><span>USB لأجهزة <bdi>Intel / AMD</bdi></span></a>
+      <a href="#arm"><strong>أنشئ خادم Oracle A1</strong><span>تثبيت جديد · ARM64</span></a>
+      <a href="#cloud"><strong>حدّث MoOS Cloud</strong><span>خادم موجود · x86‑64</span></a>
+    </nav>
+    <img class="mo3-guide-cover" src="/images/moos/install/usb-cover.webp" alt="" width="1280" height="720" fetchpriority="high">
   </div>
-  <nav class="mo3-guide-picker" aria-label="اختر جهاز التثبيت">
-    <a href="#desktop"><strong>على الكمبيوتر</strong><span>USB لأجهزة <bdi>Intel / AMD</bdi></span></a>
-    <a href="#arm"><strong>Oracle A1</strong><span>خادم جديد · ARM64</span></a>
-    <a href="#cloud"><strong>MoOS Cloud</strong><span>تحديث خادم موجود · x86‑64</span></a>
-  </nav>
 </header>
 <main id="main" tabindex="-1" class="st-container mo3-guide-paths">
   <section id="desktop">
     <h2>التثبيت من USB</h2>
-    <a class="section-link" href="#desktop-en" lang="en">English steps</a>
+    <p class="mo3-guide-legacy" id="desktop-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#desktop">Go to the English instructions</a></p>
+    <ul class="mo3-guide-needs" aria-label="ما تحتاجه"><li><bdi>Intel / AMD x86‑64</bdi></li><li>UEFI</li><li><bdi>USB بسعة 16 GB</bdi></li></ul>
     <div class="actions">
       <a class="primary-action st-btn st-btn--primary" href="/api/os/download?type=iso">حمّل ISO الموقّع</a>
       <a href="/api/os/download?type=iso&amp;asset=checksum">SHA-256</a>
@@ -57,151 +62,123 @@
       <li><strong>سجّل الدخول.</strong> أزل USB عند ظهور الطلب، ثم أعد التشغيل وسجّل الدخول.</li>
     </ol>
     <p class="section-link">اختُبر تثبيت هذا الـISO دون شبكة، ثم الإقلاع من القرص المثبّت. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46786453704">نتيجة اختبار التثبيت</a>.</p>
-    <div id="desktop-en" class="language" lang="en" dir="ltr">
-      <h3>Install MoOS on an Intel or AMD PC</h3>
-      <div class="actions">
-        <a class="primary-action st-btn st-btn--primary" href="/api/os/download?type=iso">Download the signed ISO</a>
-        <a href="/api/os/download?type=iso&amp;asset=checksum">SHA-256</a>
-        <a href="/api/os/download?type=iso&amp;asset=signature">Signature file</a>
-      </div>
-      <ol>
-        <li><strong>Prepare a USB drive.</strong> Verify the desktop ISO’s checksum and signature. Back up the 16 GB USB drive before flashing it with <a href="https://etcher.balena.io/">balenaEtcher</a>.</li>
-        <li><strong>Boot and try MoOS.</strong> Choose the USB entry in your UEFI boot menu. Select a language and click <bdi>Try MoOS first</bdi> to test your hardware. Open <bdi>Install MoOS</bdi> from the live desktop when ready.
-          <figure>
-            <a href="/images/moos/install/desktop-welcome-en.webp"><img src="/images/moos/install/desktop-welcome-en.webp" alt="MoOS Setup welcome screen with the Try MoOS first button" width="800" height="800" loading="lazy" decoding="async"></a>
-            <figcaption>MoOS 1216 installer welcome screen.</figcaption>
-          </figure>
-        </li>
-        <li><strong>Choose a disk and account.</strong> Back up your files and check the target by name and size. Select <bdi>Keep my current system</bdi> and choose a separate blank drive to keep your current system. Installation erases the selected drive. Create your account, review the summary and hold to confirm.
-          <figure>
-            <a href="/images/moos/install/desktop-storage-en.webp"><img src="/images/moos/install/desktop-storage-en.webp" alt="MoOS Setup showing the entire-drive and separate-drive installation options" width="1280" height="800" loading="lazy" decoding="async"></a>
-            <figcaption>Entire-drive and separate-drive installation options.</figcaption>
-          </figure>
-        </li>
-        <li><strong>Sign in.</strong> Remove the USB when prompted. Restart and sign in to complete MoOS setup.</li>
-      </ol>
-      <p class="section-link"><a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46786453704">Offline installation and first-boot results</a>.</p>
-    </div>
+    <a class="section-link mo3-guide-back" href="#choose-setup">اختر طريقة تثبيت أخرى</a>
   </section>
   <section id="arm">
-    <h2>تثبيت MoOS ARM على Oracle A1</h2>
-    <a class="section-link" href="#arm-en" lang="en">English steps</a>
-    <figure>
-      <img src="/images/moos/install/arm-cloud-cover.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
-    </figure>
-    <ol>
-      <li><strong>نزّل قرص ARM.</strong> افتح <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529#artifacts">ملفات إصدار 1159</a> بعد تسجيل الدخول إلى GitHub. نزّل <code>moos-arm-qcow2</code> وفكّ ZIP. من طرفية Linux أو WSL تحقّق من البصمة وفكّ ضغط القرص:
-        <pre dir="ltr"><code>sha256sum -c SHA256SUMS &amp;&amp;
-  zstd -d moos-arm-*.qcow2.zst</code></pre>
-        إذا انتهت صلاحية الملف، افتح <a href="https://github.com/moalfarras-sys/moos-image/actions/workflows/build-arm.yml?query=branch%3Amain+is%3Asuccess">تشغيلات ARM الناجحة</a> واختر تشغيلًا نجحت فيه خطوة <bdi>Promote boot-proven ARM image</bdi>.
-      </li>
-      <li><strong>استورد القرص في Oracle.</strong> ارفع <code>.qcow2</code> إلى <bdi>Object Storage</bdi> ثم افتح <bdi>Compute → Custom Images → Import image</bdi>. اختر <bdi>Linux، QCOW2، Paravirtualized</bdi>. بعد الاستيراد تحقّق من <code>UEFI_64</code> ومن توافق الصورة مع <code>VM.Standard.A1.Flex</code>.</li>
-      <li><strong>أنشئ الخادم.</strong> في <bdi>Create instance</bdi> اختر صورة MoOS من <bdi>My images</bdi> واختر <code>VM.Standard.A1.Flex</code>. ابدأ مثلًا بـ<strong>1 OCPU و6 GB RAM وقرص إقلاع 50 GB</strong> ضمن موارد حسابك. أضف مفتاح SSH العام، وفعّل عنوان IPv4 عامًا إذا كنت ستتصل من الإنترنت. اسمح باتصال <bdi>TCP 22</bdi> من عنوانك في قواعد شبكة الخادم. إذا أردت تشغيل سطح المكتب، <a href="#arm-password">اضبط كلمة مرور الإدارة أولًا</a>.</li>
-      <li><strong>اتصل.</strong> بعد اكتمال أول إقلاع، افتح طرفية جهازك واتصل باسم المستخدم <code>moos</code>. استبدل <code>PRIVATE_KEY</code> بمسار المفتاح الخاص عندك و<code>SERVER_IP</code> بعنوان الخادم:
-        <pre dir="ltr"><code>ssh -i "PRIVATE_KEY" moos@SERVER_IP</code></pre>
-        ابدأ العمل عبر SSH، أو اتبع <a href="#remote">خطوات فتح سطح المكتب في المتصفح</a>.
-      </li>
-    </ol>
-    <details id="arm-password">
-      <summary>إعداد كلمة مرور الإدارة لأوامر sudo</summary>
-      <p>على جهازك شغّل <code>openssl passwd -6</code> في طرفية تدعم OpenSSL وأدخل كلمة مرور جديدة عند الطلب. انسخ البصمة الناتجة بدل <code>PASTE_HASH_HERE</code> في هذا النص، ثم ضعه في <bdi>Initialization script</bdi> أثناء إنشاء الخادم. استخدم المفتاح لدخول SSH وكلمة المرور لمصادقة الإدارة.</p>
-      <pre dir="ltr"><code>#cloud-config
-chpasswd:
-  expire: false
-  users:
-    - {name: moos, password: "PASTE_HASH_HERE", type: hash}
-ssh_pwauth: false</code></pre>
-    </details>
-    <details>
-      <summary>إذا تعذّر إنشاء الخادم أو الوصول إليه</summary>
-      <p>عند ظهور <bdi>Out of host capacity</bdi> جرّب نطاق توافر آخر ضمن منطقتك أو أعد المحاولة لاحقًا. إذا ظهر الخادم <bdi>Running</bdi> وبقي SSH غير متاح، افحص <bdi>Console connection</bdi> وتحقّق من UEFI وعنوان الخادم ومفتاح SSH وقاعدة المنفذ 22. راجع <a href="https://github.com/moalfarras-sys/moos-image/blob/refs/heads/main/docs/MOOS_ARM_ORACLE.md">دليل MoOS لـOracle</a> أو <a href="https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/custom-images-import.htm">خطوات الاستيراد في لوحة Oracle</a>.</p>
-    </details>
-    <p>قبل الإنشاء، راجع أهلية <a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm">Always Free</a> وتكلفة التخزين والصور المخصّصة في حساب Oracle.</p>
-    <details>
-      <summary>شاهد إقلاع نسخة ARM المختبَرة / View the ARM boot capture</summary>
-      <figure>
-        <a href="/images/moos/install/arm-test-boot.webp"><img src="/images/moos/install/arm-test-boot.webp" alt="شاشة تسجيل الدخول الفعلية لنسخة MoOS ARM في اختبار الإقلاع" width="640" height="480" loading="lazy" decoding="async"></a>
-        <figcaption>لقطة فعلية من اختبار إقلاع قرص ARM 1159 · Actual ARM boot test capture. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529">نتيجة الاختبار / Test results</a>.</figcaption>
-      </figure>
-    </details>
-    <div id="arm-en" class="language" lang="en" dir="ltr">
-      <h3>Install MoOS ARM on Oracle A1</h3>
-      <ol>
-        <li><strong>Download the disk.</strong> Sign in to GitHub and open the <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529#artifacts">tested 44.20261202.1159 build</a>. Under Artifacts, select <code>moos-arm-qcow2</code>. Extract the ZIP, then use a Linux or WSL terminal with <code>zstd</code> in that directory:
+    <div class="mo3-guide-section-head">
+      <div>
+        <h2>ثبّت MoOS على Oracle A1</h2>
+        <p>أنشئ خادمًا جديدًا في Oracle، ثم اتصل به من جهازك. تحتاج حسابًا في Oracle Cloud وحسابًا في GitHub لتنزيل القرص.</p>
+        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529/artifacts/15597405063">نزّل قرص MoOS ARM</a>
+        <p class="mo3-guide-note">إصدار <bdi>44.20261202.1159</bdi> · نحو <bdi>2.9 GB</bdi> · سجّل دخولك إلى GitHub أولًا</p>
+      </div>
+      <img src="/images/moos/install/cloud-disk-cover.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+    </div>
+    <p class="mo3-guide-legacy" id="arm-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#arm">Go to the English instructions</a></p>
+    <ol class="mo3-guide-steps">
+      <li>
+        <h3>فكّ ضغط القرص</h3>
+        <p>استخرج محتويات ملف <bdi>ZIP</bdi>. فكّ ضغط الملف الذي ينتهي بـ<code>.qcow2.zst</code> لتحصل على ملف <code>.qcow2</code>. على ويندوز يمكنك اختيار <bdi>Extract Here</bdi> في <a href="https://www.7-zip.org/">7‑Zip</a>. ارفع الملف الذي ينتهي بـ<code>.qcow2</code> في الخطوة التالية.</p>
+        <details>
+          <summary>الفكّ والتحقق على Linux أو WSL</summary>
+          <p>افتح الطرفية في المجلد المستخرَج وشغّل:</p>
           <pre dir="ltr"><code>sha256sum -c SHA256SUMS &amp;&amp;
   zstd -d moos-arm-*.qcow2.zst</code></pre>
-          If the artifact has expired, use the <a href="https://github.com/moalfarras-sys/moos-image/actions/workflows/build-arm.yml?query=branch%3Amain+is%3Asuccess">successful ARM runs</a> and choose one with a successful <bdi>Promote boot-proven ARM image</bdi> job.
-        </li>
-        <li><strong>Import the disk.</strong> Upload the extracted <code>.qcow2</code> to a bucket in Oracle Object Storage. In <bdi>Compute → Custom Images → Import image</bdi>, select that bucket and object, then choose Linux, QCOW2 and Paravirtualized. Once available, verify <code>UEFI_64</code> in <bdi>Edit image capabilities</bdi> and select <code>VM.Standard.A1.Flex</code> as a compatible shape.</li>
-        <li><strong>Create the server.</strong> Select the custom image from <bdi>My images</bdi>, choose <code>VM.Standard.A1.Flex</code> and start with 1 OCPU, 6 GB RAM and a 50 GB boot volume if your account permits. Add your SSH public key. If connecting over the internet, assign a public IPv4 address and allow TCP port 22 from your IP. For browser desktop setup, <a href="#arm-password-en">set an administration password first</a>.</li>
-        <li><strong>Connect.</strong> After first boot, use your private key path and the server IP:
-          <pre dir="ltr"><code>ssh -i "PRIVATE_KEY" moos@SERVER_IP</code></pre>
-          Use SSH or continue to the <a href="#remote-en">browser desktop steps</a>.
-        </li>
-      </ol>
-      <details id="arm-password-en">
-        <summary>Set an administration password for sudo</summary>
-        <p>Run <code>openssl passwd -6</code> on your computer and enter a new password at the prompt. Replace <code>PASTE_HASH_HERE</code> with the resulting hash. Enter this configuration as the server's <bdi>Initialization script</bdi> when creating the instance. Use the SSH key to sign in and the password for administration.</p>
-        <pre dir="ltr"><code>#cloud-config
+        </details>
+      </li>
+      <li>
+        <h3>أضف القرص إلى Oracle</h3>
+        <p>افتح <a href="https://cloud.oracle.com/">لوحة Oracle Cloud</a>. ابحث عن <bdi>Buckets</bdi>، أنشئ حاوية في <bdi>Object Storage</bdi>، ثم اضغط <bdi>Upload</bdi> واختر ملف <code>.qcow2</code>.</p>
+        <p>ابحث عن <bdi>Custom images</bdi> واضغط <bdi>Import image</bdi>. اختر الحاوية والملف الذي رفعته، ثم استخدم هذه القيم:</p>
+        <dl class="mo3-guide-fields">
+          <div><dt>النظام</dt><dd><bdi>Linux</bdi></dd></div>
+          <div><dt>نوع الملف</dt><dd><bdi>QCOW2</bdi></dd></div>
+          <div><dt>وضع التشغيل</dt><dd><bdi>Paravirtualized</bdi></dd></div>
+        </dl>
+        <p>انتظر ظهور <bdi>Available</bdi>. افتح الصورة واضبط <bdi>Firmware</bdi> على <code>UEFI_64</code> في <bdi>Edit image capabilities</bdi>، ثم تأكد أن <code>VM.Standard.A1.Flex</code> ضمن الأجهزة المتوافقة.</p>
+      </li>
+      <li>
+        <h3>أنشئ خادمك</h3>
+        <p>اذهب إلى <bdi>Instances → Create instance</bdi>. من <bdi>My images</bdi> اختر صورة MoOS، ثم اختر <bdi>Ampere</bdi> و<code>VM.Standard.A1.Flex</code>. يمكنك البدء بـ<bdi>1 OCPU</bdi> و<bdi>6 GB RAM</bdi> وقرص إقلاع <bdi>50 GB</bdi> إذا أتاحها حسابك.</p>
+        <p>فعّل عنوان <bdi>Public IPv4</bdi> على شبكة عامة متصلة بالإنترنت، واسمح بمنفذ <bdi>TCP 22</bdi> من عنوانك. في <bdi>Add SSH keys</bdi> اختر <bdi>Generate a key pair for me</bdi> ثم <bdi>Save Private Key</bdi>. احتفظ بالملف على جهازك.</p>
+        <p class="mo3-guide-note">راجع <a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm">أهلية Always Free</a> وتكلفة التخزين في حسابك قبل الإنشاء.</p>
+        <p>تريد استخدام سطح المكتب في المتصفح؟ <a href="#arm-password">أضف كلمة مرور للإدارة قبل الضغط على Create</a>.</p>
+        <p class="mo3-guide-legacy" id="arm-password-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#arm-password">Set an administration password</a></p>
+        <details>
+          <summary>إعداد كلمة مرور الإدارة لأوامر sudo</summary>
+          <p id="arm-password">على جهازك شغّل <code>openssl passwd -6</code> في طرفية تدعم OpenSSL وأدخل كلمة مرور جديدة عند الطلب. انسخ البصمة الناتجة بدل <code>PASTE_HASH_HERE</code> في هذا النص، ثم ضعه في <bdi>Initialization script</bdi> أثناء إنشاء الخادم. استخدم المفتاح لدخول SSH وكلمة المرور لمصادقة الإدارة.</p>
+          <pre dir="ltr"><code>#cloud-config
 chpasswd:
   expire: false
   users:
-    - {name: moos, password: "PASTE_HASH_HERE", type: hash}
+        - {name: moos, password: "PASTE_HASH_HERE", type: hash}
 ssh_pwauth: false</code></pre>
+        </details>
+      </li>
+      <li>
+        <h3>ادخل إلى MoOS</h3>
+        <p>عندما يظهر <bdi>Running</bdi>، انسخ <bdi>Public IPv4</bdi> من صفحة الخادم. افتح تطبيق الطرفية على جهازك. استبدل <code>KEY_FILE</code> بمسار ملف المفتاح الذي حفظته و<code>SERVER_IP</code> بالعنوان الذي نسخته:</p>
+        <pre dir="ltr"><code>ssh -i "KEY_FILE" moos@SERVER_IP</code></pre>
+        <p>عند فتح جلسة باسم <code>moos</code> صار الخادم جاهزًا. تابع إلى <a href="#remote">فتح سطح المكتب في المتصفح</a> إذا أردت واجهة رسومية.</p>
+      </li>
+    </ol>
+    <div class="mo3-guide-support">
+      <details>
+        <summary>إذا تعذّر التنزيل أو الإقلاع</summary>
+        <p>إذا انتهت صلاحية ملف التنزيل، راجع <a href="https://github.com/moalfarras-sys/moos-image/actions/workflows/build-arm.yml?query=branch%3Amain+is%3Asuccess">تشغيلات ARM</a> واختر إصدارًا اجتاز <bdi>Promote boot-proven ARM image</bdi>. إذا رفضت Oracle إنشاء الخادم بسبب السعة، جرّب نطاق توافر آخر. إذا اشتغل الخادم وتعذّر الاتصال، افحص <code>UEFI_64</code> والعنوان العام وقاعدة المنفذ 22. <a href="https://github.com/moalfarras-sys/moos-image/blob/refs/heads/main/docs/MOOS_ARM_ORACLE.md">دليل Oracle المفصّل</a></p>
       </details>
-      <p>Check <a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm">Always Free eligibility</a> and storage costs before launch. If Oracle runs out of A1 capacity, try another availability domain or retry later. Consult the <a href="https://github.com/moalfarras-sys/moos-image/blob/refs/heads/main/docs/MOOS_ARM_ORACLE.md">detailed MoOS Oracle guide</a> for first-boot recovery.</p>
+      <details>
+        <summary>شاهد شاشة الإقلاع الفعلية</summary>
+        <figure>
+          <a href="/images/moos/install/arm-test-boot.webp"><img src="/images/moos/install/arm-test-boot.webp" alt="شاشة تسجيل الدخول الفعلية بعد إقلاع MoOS ARM في الاختبار" width="640" height="480" loading="lazy" decoding="async"></a>
+          <figcaption>شاشة الدخول في اختبار إقلاع MoOS ARM 1159. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529">نتيجة الاختبار</a></figcaption>
+        </figure>
+      </details>
     </div>
+    <a class="section-link mo3-guide-back" href="#choose-setup">اختر طريقة تثبيت أخرى</a>
   </section>
   <section id="cloud">
-    <h2>MoOS Cloud على خادم x86-64</h2>
-    <a class="section-link" href="#cloud-en" lang="en">English steps</a>
-    <figure>
+    <div class="mo3-guide-section-head">
+      <div>
+        <h2>حدّث خادم MoOS Cloud</h2>
+        <p>هذا المسار لخادم <bdi>x86‑64</bdi> يعمل عليه MoOS Cloud. لخادم جديد، اتبع <a href="#arm">خطوات Oracle A1</a>.</p>
+      </div>
       <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
-    </figure>
-    <p><strong>عندك خادم يعمل عليه MoOS Cloud؟</strong> اتصل به عبر SSH باستخدام حسابك ومفتاحك الحاليين، ثم شغّل في طرفية الخادم:</p>
-    <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
-moai-do check-update</code></pre>
-    <p>يتحقق المحدّث من النسخة الموقّعة ويجهّزها. إذا أظهر الفحص أن التحديث مُجهّز، <a href="#update-ssh">أعد التشغيل وارجع إلى SSH</a>. لتشغيل الواجهة الرسومية اتبع <a href="#remote">خطوات سطح المكتب في المتصفح</a>.</p>
-    <p><strong>تبدأ بخادم فارغ؟</strong> المسار المتاح للخوادم الجديدة هو <a href="#arm">Oracle A1 بنسخة ARM</a>. ملف Cloud ‏x86-64 الموجود في نتائج البناء مخصّص للاختبارات. تثبيت Cloud على خادم VPS جديد يحتاج إلى قرص تثبيت عام، ومزوّد يدعم استيراده والإقلاع بـUEFI وإعداد مفاتيح SSH.</p>
-    <div id="cloud-en" class="language" lang="en" dir="ltr">
-      <h3>MoOS Cloud on an x86-64 VPS</h3>
-      <p><strong>Already running MoOS Cloud?</strong> Sign in over SSH with your existing account and key, then run this on the server:</p>
-      <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
-moai-do check-update</code></pre>
-      <p>After the check reports a staged signed update, <a href="#update-ssh">restart and reconnect over SSH</a>. To use a graphical session, follow the <a href="#remote-en">browser desktop steps</a>.</p>
-      <p><strong>Starting with an empty server?</strong> The public fresh-install route is <a href="#arm-en">MoOS ARM on Oracle A1</a>. A different VPS provider needs custom boot disk import, UEFI and first-boot SSH key setup. The current x86-64 Cloud disk from the build pipeline is a test image. A public installation disk for a new Cloud VPS is still pending.</p>
     </div>
+    <p class="mo3-guide-legacy" id="cloud-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#cloud">Go to the English instructions</a></p>
+    <ol class="mo3-guide-steps">
+      <li><h3>اتصل بخادمك</h3><p>افتح الطرفية وسجّل الدخول عبر SSH بالطريقة التي تستخدمها عادةً.</p></li>
+      <li><h3>جهّز النسخة الموقّعة</h3><p>شغّل الأمرين في جلسة الخادم:</p>
+        <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
+moai-do check-update</code></pre>
+      </li>
+      <li><h3>طبّق التحديث</h3><p>إذا ظهر أن التحديث مُجهّز، <a href="#update-ssh">أعد التشغيل وارجع إلى SSH</a>. لفتح التطبيقات بواجهة رسومية، اتبع <a href="#remote">خطوات سطح المكتب في المتصفح</a>.</p></li>
+    </ol>
+    <a class="section-link mo3-guide-back" href="#choose-setup">اختر طريقة تثبيت أخرى</a>
   </section>
   <section id="remote">
     <h2>سطح المكتب في المتصفح</h2>
+    <p class="mo3-guide-legacy" id="remote-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#remote">Go to the English instructions</a></p>
     <p>نفّذ الأوامر من جلسة SSH. اختر رمزًا لموج من ستة محارف على الأقل، ثم اربط الخادم بشبكتك الخاصة في Tailscale. تشغيل سطح المكتب يفعّل الدخول التلقائي على وحدة تحكّم الخادم.</p>
     <pre dir="ltr"><code>sudo moos-cloud-desktop set-pin "$USER"
 sudo tailscale up
 sudo moos-cloud-desktop on "$USER"</code></pre>
     <p>على هاتفك أو كمبيوترك، سجّل الدخول إلى <a href="https://tailscale.com/download">Tailscale</a> في الشبكة نفسها، ثم افتح عنوان HTTPS الذي يعرضه الأمر الأخير وأدخل رمز Mawj. يكفي إبقاء اتصال سطح المكتب داخل Tailscale.</p>
-    <div id="remote-en" class="language" lang="en" dir="ltr">
-      <h3>Open the desktop in a browser</h3>
-      <p>Run the commands in your SSH session on your own Cloud or Oracle A1 server. Set a Mawj PIN, authorize the server in your private Tailscale network and start the desktop. This enables automatic local console sign-in for your account.</p>
-      <pre dir="ltr"><code>sudo moos-cloud-desktop set-pin "$USER"
-sudo tailscale up
-sudo moos-cloud-desktop on "$USER"</code></pre>
-      <p>Sign in to the same <a href="https://tailscale.com/download">Tailscale</a> network on your phone or computer. Open the HTTPS address printed by the last command and enter your Mawj PIN. Keep desktop access inside that private network.</p>
-    </div>
   </section>
   <section id="nvidia">
     <h2>MoOS · NVIDIA</h2>
     <p>نسخة NVIDIA صورة نظام موقّعة مستقلة. على جهاز MoOS NVIDIA مثبت، استخدم التحديثات أدناه. مسار التثبيت الأول أو التحويل من نظام آخر يحتاج دليلًا وتأهيلًا منفصلين؛ لا تعتبر ISO المكتب مثبّت NVIDIA ولا تستخدم سكربت التحويل القديم.</p>
-    <p lang="en">NVIDIA is a separate signed system image. Update an existing MoOS NVIDIA installation through the updater below. First installation or migration from another OS needs a separately qualified guide; the desktop ISO is not an NVIDIA installer. The retired conversion script does not install it.</p>
   </section>
   <section id="update">
     <h2>تحديث MoOS المثبت</h2>
     <p>افتح إعدادات النظام ← التحديثات، أو شغّل <code>moai-do update</code> في الطرفية. الأداة تجهّز الصورة الرسمية الموقّعة لنسختك. احفظ عملك ثم أعد التشغيل من واجهة الطاقة في MoOS لتطبيقها؛ تبقى النسخة السابقة للتراجع.</p>
-    <p lang="en">Open System Settings → Updates, or run <code>moai-do update</code> in your terminal. The updater stages the official signed image for your edition. Save your work and restart through the MoOS power interface to apply it; the previous deployment remains available for rollback.</p>
-    <h3 id="update-ssh">إعادة تشغيل الخادم عبر SSH / Restart over SSH</h3>
+    <h3 id="update-ssh">إعادة تشغيل الخادم عبر SSH</h3>
     <p>بعد أن يظهر أن التحديث مُجهّز، احفظ عملك ثم أعد التشغيل. تنقطع جلسة SSH مؤقتًا ويمكنك الاتصال مجددًا بعد الإقلاع.</p>
-    <p lang="en">After the update is staged, save your work and restart. Reconnect over SSH once the server is back up.</p>
     <pre dir="ltr"><code>sudo systemctl --check-inhibitors=yes reboot</code></pre>
   </section>
 </main>
+<footer class="st-container mo3-guide-footer">
+  <a href="#update">تحديث النظام</a><a href="#remote">سطح المكتب عن بُعد</a><a href="#nvidia">أجهزة NVIDIA</a>
+</footer>
 </body>
 </html>

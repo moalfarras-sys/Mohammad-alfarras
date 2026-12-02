@@ -57,9 +57,16 @@ const compiled = await postcss([tailwind({ base: web }), autoprefixer()]).proces
 const cssName = `site-${hash(compiled.css).slice(0, 16)}.css`;
 await writeFile(path.join(out, 'assets/site.css'), compiled.css);
 await writeFile(path.join(out, 'assets', cssName), compiled.css);
-const installGuide = path.join(out, 'downloads/moos/installation.html');
-const installGuideHtml = await readFile(installGuide, 'utf8');
-await writeFile(installGuide, installGuideHtml.replace('href="/assets/site.css"', `href="/assets/${cssName}"`));
+const installerLanguage = await readFile(path.join(here, 'installer-language.js'));
+const installerLanguageName = `installer-language-${hash(installerLanguage).slice(0, 16)}.js`;
+await writeFile(path.join(out, 'assets', installerLanguageName), installerLanguage);
+for (const filename of ['installation.html', 'installation-en.html']) {
+  const installGuide = path.join(out, 'downloads/moos', filename);
+  const guideHtml = await readFile(installGuide, 'utf8');
+  await writeFile(installGuide, guideHtml
+    .replace('href="/assets/site.css"', `href="/assets/${cssName}"`)
+    .replace('src="/assets/installer-language.js"', `src="/assets/${installerLanguageName}"`));
+}
 
 // Fetch the existing website's font families at build time. Visitors contact only
 // this static host for fonts; no Google stylesheet, optimizer or runtime fetch.

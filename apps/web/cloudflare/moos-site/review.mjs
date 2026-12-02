@@ -42,7 +42,7 @@ try {
       downloadLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('moos-offline.iso')),
       isoVersion: document.querySelector('.mo3-iso .mo3-release strong')?.textContent,
       commands: [...document.querySelectorAll('code')].map((code) => code.textContent),
-      installationLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('/downloads/moos/installation.html#')),
+      installationLinks: [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((url) => url.includes('/downloads/moos/installation')),
       themeCards: Object.fromEntries([...document.querySelectorAll('#themes [data-theme-id]')].map((item) => [item.dataset.themeId, item.querySelector('figcaption')?.textContent])),
     }));
     const unexpected = requests.filter((url) => ![origin.hostname, 'i.ytimg.com'].includes(new URL(url).hostname));
@@ -52,11 +52,13 @@ try {
     const isoLinks = [release.iso.url, release.iso.signatureUrl, release.iso.checksumUrl];
     if (state.isoVersion !== release.iso.version || !isoLinks.every((url) => state.downloadLinks.includes(url)) ||
         state.downloadLinks.some((url) => !isoLinks.includes(url))) throw new Error('ISO version or direct verification links disagree with the release');
-    const guideSections = locale === 'ar' ? ['nvidia', 'cloud', 'arm', 'desktop'] : ['nvidia', 'cloud-en', 'arm-en', 'desktop-en'];
+    const guidePath = locale === 'ar' ? '/downloads/moos/installation' : '/downloads/moos/installation-en';
+    const guideSections = ['nvidia', 'cloud', 'arm', 'desktop'];
     if (Object.keys(state.themeCards).length !== themeCatalog.themes.length ||
         themeCatalog.themes.some((theme) => state.themeCards[theme.id] !== theme[locale])) throw new Error('Public themes disagree with the official names');
     if (state.commands.some((command) => /bootc switch|system-reinstall-bootc/.test(command)) ||
-        !guideSections.every((id) => state.installationLinks.some((url) => url.endsWith(`#${id}`)))) throw new Error('Unqualified conversion command or missing edition guidance');
+        !state.installationLinks.some((url) => url.endsWith(guidePath)) ||
+        !guideSections.every((id) => state.installationLinks.some((url) => url.endsWith(`${guidePath}#${id}`)))) throw new Error('Unqualified conversion command or missing localized guidance');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(directory, `${locale}-${width}.png`), fullPage: width === 390 });
     await page.keyboard.press('Tab');
@@ -74,23 +76,70 @@ try {
   await page.waitForLoadState('networkidle');
   if (await page.locator('html').getAttribute('lang') !== 'en' || errors.length) throw new Error('Language switch failed');
   await context.close();
-  const guideContext = await browser.newContext({ viewport: { width: 390, height: 900 } });
+  const guideResults = [];
+  for (const locale of ['ar', 'en']) for (const width of [320, 390, 1440]) {
+    const guideContext = await browser.newContext({ viewport: { width, height: 760 }, javaScriptEnabled: false });
+    const guide = await guideContext.newPage();
+    guide.setDefaultTimeout(7500);
+    const failedRequests = [];
+    guide.on('response', (res) => { if (res.status() >= 400) failedRequests.push(res.url()); });
+    const guideUrl = `${base}/downloads/moos/installation${locale === 'en' ? '-en' : ''}`;
+    const response = await guide.goto(guideUrl);
+    const state = await guide.evaluate(() => {
+      const chooser = document.querySelector('.mo3-guide-picker');
+      const cover = document.querySelector('.mo3-guide-cover');
+      return {
+        lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+        width: innerWidth,
+        contentWidth: document.documentElement.scrollWidth,
+        sections: ['desktop', 'arm', 'cloud', 'nvidia', 'remote', 'update'].every((id) => document.getElementById(id)),
+        sectionLinks: [...document.querySelectorAll('a[href^="#"]')].every((link) => document.getElementById(link.hash.slice(1))),
+        visibleChoices: chooser.getBoundingClientRect().bottom <= innerHeight,
+        pickerAboveCover: chooser.getBoundingClientRect().bottom < cover.getBoundingClientRect().top,
+        styles: [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.href),
+      };
+    });
+    if (response.status() !== 200 || state.lang !== locale || state.dir !== (locale === 'ar' ? 'rtl' : 'ltr') ||
+        state.contentWidth > width || !state.sections || !state.sectionLinks || !state.visibleChoices ||
+        (width < 651 && !state.pickerAboveCover) ||
+        !state.styles.some((url) => /\/assets\/site-[0-9a-f]{16}\.css$/.test(url)) || failedRequests.length) {
+      throw new Error(JSON.stringify({ guideUrl, state, failedRequests }));
+    }
+    if (await guide.locator('main > section:visible').count()) throw new Error('Unselected setup instructions are visible');
+    await guide.screenshot({ path: path.join(directory, `installation-${locale}-${width}.png`) });
+    for (const id of ['desktop', 'arm', 'cloud']) {
+      await guide.locator(`#choose-setup a[href="#${id}"]`).click();
+      await guide.waitForURL(`${guideUrl}#${id}`);
+      const visibleSection = guide.locator('main > section:visible');
+      if (await visibleSection.count() !== 1 || await visibleSection.getAttribute('id') !== id) {
+        throw new Error(`The selected ${id} setup must be the only visible section`);
+      }
+      if (id === 'arm') {
+        if (width === 390 || width === 1440) {
+          await guide.screenshot({ path: path.join(directory, `oracle-${locale}-${width}.png`) });
+        }
+        const fields = await guide.locator('.mo3-guide-fields dd').allTextContents();
+        if (fields.join('|') !== 'Linux|QCOW2|Paravirtualized') throw new Error('Oracle import settings changed');
+        await guide.locator('a[href="#arm-password"]').click();
+        await guide.locator('#arm-password').waitFor({ state: 'visible' });
+      }
+      await guide.locator(`#${id} a[href="#choose-setup"]`).click();
+      await guide.waitForURL(`${guideUrl}#choose-setup`);
+    }
+    await guide.locator('.mo3-guide-bar a[hreflang]').click();
+    if (await guide.locator('html').getAttribute('lang') !== (locale === 'ar' ? 'en' : 'ar')) throw new Error('Guide language link failed');
+    guideResults.push({ locale, ...state });
+    await guideContext.close();
+  }
+  const guideContext = await browser.newContext({ viewport: { width: 390, height: 760 } });
   const guide = await guideContext.newPage();
-  const guideErrors = [];
-  guide.on('pageerror', (error) => guideErrors.push(error.message));
-  const guideResponse = await guide.goto(`${base}/downloads/moos/installation.html#nvidia`);
-  const guideState = await guide.evaluate(() => ({
-    width: innerWidth, contentWidth: document.documentElement.scrollWidth,
-    sections: ['desktop', 'desktop-en', 'nvidia', 'cloud', 'cloud-en', 'arm', 'arm-en', 'remote', 'remote-en', 'update'].every((id) => !!document.getElementById(id)),
-    sectionLinks: [...document.querySelectorAll('a[href^="#"]')].every((link) => document.getElementById(link.hash.slice(1))),
-    picker: ['desktop', 'arm', 'cloud'].every((id) => !!document.querySelector(`.mo3-guide-picker a[href="#${id}"]`)),
-    sharedStyle: [...document.querySelectorAll('link[rel="stylesheet"]')].some((link) => /\/assets\/site-[0-9a-f]{16}\.css$/.test(link.href)),
-    english: document.querySelectorAll('[lang="en"]').length,
-    update: [...document.querySelectorAll('code')].some((code) => code.textContent === 'moai-do update'),
-  }));
-  if (guideResponse.status() !== 200 || guideState.contentWidth > guideState.width || !guideState.sections || !guideState.sectionLinks ||
-      !guideState.picker || !guideState.sharedStyle || guideState.english < 5 || !guideState.update || guideErrors.length) throw new Error('Bilingual installation guide failed');
-  await guide.screenshot({ path: path.join(directory, 'installation-390.png'), fullPage: true });
+  const legacyFragments = ['desktop', 'arm', 'arm-password', 'cloud', 'remote'];
+  for (const id of legacyFragments) {
+    await guide.goto(`${base}/downloads/moos/installation.html#${id}-en`);
+    await guide.waitForURL(`${base}/downloads/moos/installation-en#${id}`);
+    await guide.locator(`#${id}`).waitFor({ state: 'visible' });
+  }
   await guideContext.close();
   // Actual Worker policy, response headers and immutable script bytes.
   const head = await fetch(`${base}/api/os/download?type=iso`, { method: 'HEAD', redirect: 'manual' });
@@ -102,7 +151,7 @@ try {
   if (head.status !== 307 || !head.headers.get('location')?.endsWith('moos-offline.iso') || signature.status !== 307 || !signature.headers.get('location')?.endsWith('.sig') || unknown.status !== 400 || post.status !== 405 || script.status !== 200 || !Buffer.from(await script.arrayBuffer()).equals(local)) throw new Error('Actual Worker/script contract failed');
   const receipt = { checkedAt: new Date().toISOString(), base, results, languageClick: true,
     workerHead: head.status, signatureRedirect: signature.status, unknown: unknown.status, post: post.status,
-    scriptBytesMatch: true, noVercelRequests: true, installationGuide: guideState, scope: 'Actual Chromium on the independent static assets and local/real Worker; not other projects, real OS installation or a complete YouTube playback test.' };
+    scriptBytesMatch: true, noVercelRequests: true, installationGuide: guideResults, legacyFragments, scope: 'Actual Chromium on the independent static assets and local/real Worker; not other projects, real OS installation or a complete YouTube playback test.' };
   await writeFile(path.join(directory, 'receipt.json'), JSON.stringify(receipt, null, 2));
-  console.log(JSON.stringify({ checkedAt: receipt.checkedAt, base, views: results.length, noVercelRequests: true, languageClick: true, workerAndScript: 'PASS' }));
+  console.log(JSON.stringify({ checkedAt: receipt.checkedAt, base, views: results.length, guides: guideResults.length, legacyFragments: legacyFragments.length, noVercelRequests: true, languageClick: true, workerAndScript: 'PASS' }));
 } finally { await browser.close(); }

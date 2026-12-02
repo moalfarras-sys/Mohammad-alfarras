@@ -136,6 +136,15 @@ try {
   const guide = await guideContext.newPage();
   const legacyFragments = ['desktop', 'arm', 'arm-password', 'cloud', 'remote'];
   for (const id of legacyFragments) {
+    const url = `${base}/downloads/moos/installation#${id}`;
+    await guide.goto(url);
+    await guide.waitForLoadState('networkidle');
+    if (guide.url() !== url || await guide.locator('html').getAttribute('lang') !== 'ar') {
+      throw new Error(`The Arabic ${id} link changed the language`);
+    }
+    await guide.locator(`#${id}`).waitFor({ state: 'visible' });
+  }
+  for (const id of legacyFragments) {
     await guide.goto(`${base}/downloads/moos/installation.html#${id}-en`);
     await guide.waitForURL(`${base}/downloads/moos/installation-en#${id}`);
     await guide.locator(`#${id}`).waitFor({ state: 'visible' });

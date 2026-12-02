@@ -32,7 +32,8 @@
       "image": "ghcr.io/moalfarras-sys/moos-cloud:latest",
       "recommended": false,
       "installer": "/downloads/moos/moos-cloud-install.sh",
-      "summary": "The x86-64 cloud edition: SSH-first and a browser-accessible desktop on compatible cloud hosts.",
+      "guideUrl": "https://github.com/moalfarras-sys/moos-image/blob/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/docs/MOOS_CLOUD_INSTALL.md",
+      "summary": "The signed x86-64 cloud edition. Install on a blank UEFI disk and connect with your SSH key.",
       "version": "44.20261201.1216"
     },
     {

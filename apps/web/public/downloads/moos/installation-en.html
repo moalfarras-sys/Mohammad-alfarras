@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Install MoOS | Desktop and cloud</title>
-  <meta name="description" content="Try MoOS from a USB drive, set up a new Oracle A1 server, or update your MoOS Cloud server.">
+  <meta name="description" content="Try MoOS from a USB drive, set up a new Oracle A1 server, or install MoOS Cloud on an x86‑64 server.">
   <link rel="canonical" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation-en">
   <link rel="alternate" hreflang="ar" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation">
   <link rel="alternate" hreflang="en" href="https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation-en">
@@ -29,7 +29,7 @@
     <nav id="choose-setup" class="mo3-guide-picker" aria-label="Setup options" tabindex="-1">
       <a href="#desktop"><strong>Try it on a PC</strong><span>USB for Intel or AMD</span></a>
       <a href="#arm"><strong>Set up Oracle A1</strong><span>New server · ARM64</span></a>
-      <a href="#cloud"><strong>Update MoOS Cloud</strong><span>Existing server · x86‑64</span></a>
+      <a href="#cloud"><strong>Install MoOS Cloud</strong><span>New server · x86‑64</span></a>
     </nav>
     <img class="mo3-guide-cover" src="/images/moos/install/usb-cover.webp" alt="" width="1280" height="720" fetchpriority="high">
   </div>
@@ -136,19 +136,41 @@ ssh_pwauth: false</code></pre>
   <section id="cloud">
     <div class="mo3-guide-section-head">
       <div>
-        <h2>Update your MoOS Cloud server</h2>
-        <p>Use this guide on a server already running x86‑64 MoOS Cloud. For a new server, <a href="#arm">follow the Oracle A1 setup</a>.</p>
+        <h2>Install MoOS Cloud on a new server</h2>
+        <p>Start with a blank disk on an x86‑64 VM. The installer verifies MoOS and provisions your key for the first SSH connection.</p>
+        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh">Open the installer</a>
+        <p class="mo3-guide-note">MoOS Cloud 44.20261201.1216 · 32 GiB disk or larger · UEFI boot</p>
       </div>
       <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
     </div>
     <ol class="mo3-guide-steps">
-      <li><h3>Connect to your server</h3><p>Open your terminal and sign in over SSH as usual.</p></li>
-      <li><h3>Prepare the signed update</h3><p>Run both commands in your server session:</p>
-        <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
-moai-do check-update</code></pre>
+      <li>
+        <h3>Prepare a blank disk and SSH key</h3>
+        <p>Boot a separate Linux rescue system in UEFI mode and attach a blank disk your host can boot. The rescue system needs internet access, Podman, <a href="https://docs.sigstore.dev/cosign/system_config/installation/">Cosign</a> and enforcing SELinux.</p>
+        <p>Use an existing Ed25519 key or create one on your computer with <code>ssh-keygen -t ed25519</code>. Copy only the <code>.pub</code> file to the rescue system as <code>moos.pub</code>. Keep the private key on your computer.</p>
       </li>
-      <li><h3>Apply the update</h3><p>When the check shows a staged update, <a href="#update-ssh">restart and reconnect over SSH</a>. For a graphical session, <a href="#remote">open the desktop in a browser</a>.</p></li>
+      <li>
+        <h3>Install MoOS on the blank disk</h3>
+        <p>Run <code>lsblk</code> to identify the new disk by name and size. From the directory containing <code>moos.pub</code>, run the commands below. Replace <code>/dev/vdb</code> with your new disk:</p>
+        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh
+sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
+        <p>Check the disk name and SSH key fingerprint. Then type <code>INSTALL /dev/vdb</code>, using your disk name. The installer refuses a disk that already has partitions or a system and tells you when it is finished.</p>
+      </li>
+      <li>
+        <h3>Boot and connect</h3>
+        <p>In your host’s control panel, exit rescue mode and select the MoOS disk for UEFI boot. Use a network that supplies an address by DHCP and allow TCP port 22 from your IP. Open a terminal on your computer and substitute your private key file and server address:</p>
+        <pre dir="ltr"><code>ssh -i KEY_FILE root@SERVER_IP
+rpm-ostree status</code></pre>
+        <p>Check the installed MoOS version. <a href="https://github.com/moalfarras-sys/moos-image/blob/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/docs/MOOS_CLOUD_INSTALL.md">Hosting requirements and installation test</a></p>
+      </li>
     </ol>
+    <details>
+      <summary>Update an existing MoOS Cloud server</summary>
+      <p>Sign in over SSH and run:</p>
+      <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
+moai-do check-update</code></pre>
+      <p>When the check shows a staged update, <a href="#update-ssh">restart and reconnect over SSH</a>. For a regular desktop account, follow the <a href="#remote">browser desktop steps</a>.</p>
+    </details>
     <a class="section-link mo3-guide-back" href="#choose-setup">Choose another setup</a>
   </section>
   <section id="remote">

@@ -131,6 +131,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "ثلاث صور موقّعة: مكتب، NVIDIA، وخوادم + نسخة ARM64",
           "مثبّت يعمل دون إنترنت ويحمي قرص الـ USB",
           "إقلاع وتثبيت وإعادة تشغيل مجرّبة في بوابة الإصدار",
+          "تثبيت Cloud على قرص فارغ والدخول بمفتاح SSH في اختبار KVM",
           "نسخة ARM64 تدعم مسار التثبيت على Oracle A1",
           `${mira} بمحادثة وصوت وأدوات عبر المزوّد السحابي المهيّأ`,
         ],
@@ -139,7 +140,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "اختبار التثبيت على أجهزة حقيقية متنوعة",
           "اختبار الرجوع بعد تحديث معطوب عمداً",
           `تسهيل إعداد المزوّد والصوت والبيت داخل ${mira}`,
-          "قرص تثبيت عام لخوادم Cloud بمعمارية x86‑64",
+          "صورة Cloud ‏x86‑64 جاهزة للاستيراد في منصات الاستضافة",
         ],
         safeKicker: "تحديثات ذرّية",
         safeTitle: "يتحدّث كصورة *واحدة* — والرجوع جاهز.",
@@ -179,7 +180,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         editionCopy: {
           desktop: { name: "MoOS للمكتب", summary: "تجربة وتثبيت من USB لأجهزة Intel وAMD." },
           nvidia: { name: "MoOS · NVIDIA", summary: "إصدار سطح المكتب ببرنامج تشغيل NVIDIA مدمج." },
-          cloud: { name: "MoOS Cloud", summary: "تشغيل وتحديث خادم x86-64 يعمل عليه MoOS Cloud، والوصول إلى سطح المكتب عبر المتصفح.", guide: "دليل خادم Cloud" },
+          cloud: { name: "MoOS Cloud", summary: "ثبّت النسخة الموقّعة على قرص فارغ في خادم x86-64 يدعم UEFI، ثم اتصل به عبر SSH.", guide: "ثبّت MoOS Cloud" },
           arm: { name: "MoOS ARM", summary: "ابدأ بخادم Oracle A1 جديد. استورد قرص ARM64 واتصل به عبر SSH أو المتصفح.", guide: "خطوات التثبيت على Oracle" },
         } as Record<string, { name: string; summary: string; guide?: string }>,
       }
@@ -244,6 +245,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "Three signed images: desktop, NVIDIA and cloud — plus ARM64",
           "An offline installer that protects the USB stick",
           "Boot, install and reboot proven in the release gate",
+          "Cloud blank-disk install and SSH key login tested on KVM",
           "ARM64 installation path for Oracle A1",
           `${mira} with chat, voice and tools through the configured cloud provider`,
         ],
@@ -252,7 +254,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "Install testing across a range of real hardware",
           "Rollback tested against a deliberately broken update",
           `Simpler provider, voice and home setup inside ${mira}`,
-          "A public installation disk for new x86‑64 Cloud servers",
+          "A ready-to-import x86‑64 Cloud image for hosting platforms",
         ],
         safeKicker: "Atomic updates",
         safeTitle: "Updates arrive as *one* image — rollback stays ready.",
@@ -292,7 +294,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         editionCopy: {
           desktop: { name: "MoOS Desktop", summary: "Try and install from USB on Intel and AMD PCs." },
           nvidia: { name: "MoOS · NVIDIA", summary: "The desktop edition with an integrated NVIDIA driver." },
-          cloud: { name: "MoOS Cloud", summary: "Run and update an existing x86-64 MoOS Cloud server and access its desktop from your browser.", guide: "Cloud server guide" },
+          cloud: { name: "MoOS Cloud", summary: "Install the signed edition on a blank disk in a UEFI x86-64 server, then connect over SSH.", guide: "Install MoOS Cloud" },
           arm: { name: "MoOS ARM", summary: "Start a new Oracle A1 server. Import the ARM64 disk and connect over SSH or in a browser.", guide: "Install on Oracle" },
         } as Record<string, { name: string; summary: string; guide?: string }>,
       };

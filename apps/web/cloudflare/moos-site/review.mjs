@@ -124,6 +124,24 @@ try {
         await guide.locator('a[href="#arm-password"]').click();
         await guide.locator('#arm-password').waitFor({ state: 'visible' });
       }
+      if (id === 'cloud') {
+        const installer = await guide.locator('#cloud a.st-btn--primary').getAttribute('href');
+        const commands = await guide.locator('#cloud ol pre').first().textContent();
+        if (!/^https:\/\/raw\.githubusercontent\.com\/moalfarras-sys\/moos-image\/[0-9a-f]{40}\/scripts\/install-moos-cloud\.sh$/.test(installer) ||
+            !commands?.includes(installer) || !commands.includes('sudo bash install-moos-cloud.sh /dev/vdb moos.pub') ||
+            await guide.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+          throw new Error('Fresh Cloud installation guide has an invalid installer, target, key or layout');
+        }
+        if (width === 390 || width === 1440) {
+          await guide.locator('#cloud .mo3-guide-section-head img').evaluate((image) => image.decode());
+          await guide.screenshot({ path: path.join(directory, `cloud-${locale}-${width}.png`) });
+        }
+        await guide.locator('#cloud details summary').click();
+        const update = guide.locator('#cloud details[open] pre');
+        if (!(await update.isVisible()) || !(await update.textContent()).includes('moos-auto-update.service')) {
+          throw new Error('Cloud existing-server update guidance failed');
+        }
+      }
       await guide.locator(`#${id} a[href="#choose-setup"]`).click();
       await guide.waitForURL(`${guideUrl}#choose-setup`);
     }

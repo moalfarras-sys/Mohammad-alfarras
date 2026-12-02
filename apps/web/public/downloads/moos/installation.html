@@ -30,7 +30,7 @@
     <nav id="choose-setup" class="mo3-guide-picker" aria-label="خيارات التثبيت" tabindex="-1">
       <a href="#desktop"><strong>جرّبه على الكمبيوتر</strong><span>USB لأجهزة <bdi>Intel / AMD</bdi></span></a>
       <a href="#arm"><strong>أنشئ خادم Oracle A1</strong><span>تثبيت جديد · ARM64</span></a>
-      <a href="#cloud"><strong>حدّث MoOS Cloud</strong><span>خادم موجود · x86‑64</span></a>
+      <a href="#cloud"><strong>ثبّت MoOS Cloud</strong><span>خادم جديد · x86‑64</span></a>
     </nav>
     <img class="mo3-guide-cover" src="/images/moos/install/usb-cover.webp" alt="" width="1280" height="720" fetchpriority="high">
   </div>
@@ -140,20 +140,42 @@ ssh_pwauth: false</code></pre>
   <section id="cloud">
     <div class="mo3-guide-section-head">
       <div>
-        <h2>حدّث خادم MoOS Cloud</h2>
-        <p>هذا المسار لخادم <bdi>x86‑64</bdi> يعمل عليه MoOS Cloud. لخادم جديد، اتبع <a href="#arm">خطوات Oracle A1</a>.</p>
+        <h2>ثبّت MoOS Cloud على خادم جديد</h2>
+        <p>ابدأ بقرص فارغ على خادم افتراضي <bdi>x86‑64</bdi>. أداة التثبيت تتحقق من توقيع MoOS وتضع مفتاحك على القرص لتتصل بالخادم بعد أول إقلاع.</p>
+        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh">افتح أداة التثبيت</a>
+        <p class="mo3-guide-note"><bdi>MoOS Cloud 44.20261201.1216</bdi> · قرص <bdi>32 GiB</bdi> على الأقل · إقلاع <bdi>UEFI</bdi></p>
       </div>
       <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
     </div>
     <p class="mo3-guide-legacy" id="cloud-en" lang="en" dir="ltr"><a data-guide-alternate href="/downloads/moos/installation-en#cloud">Go to the English instructions</a></p>
     <ol class="mo3-guide-steps">
-      <li><h3>اتصل بخادمك</h3><p>افتح الطرفية وسجّل الدخول عبر SSH بالطريقة التي تستخدمها عادةً.</p></li>
-      <li><h3>جهّز النسخة الموقّعة</h3><p>شغّل الأمرين في جلسة الخادم:</p>
-        <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
-moai-do check-update</code></pre>
+      <li>
+        <h3>جهّز القرص ومفتاح الدخول</h3>
+        <p>شغّل الخادم من بيئة إنقاذ Linux منفصلة بوضع <bdi>UEFI</bdi>، ثم أرفق قرصًا فارغًا يمكن الإقلاع منه. تحتاج اتصال إنترنت وأداتَي <bdi>Podman</bdi> و<a href="https://docs.sigstore.dev/cosign/system_config/installation/">Cosign</a>، مع <bdi>SELinux</bdi> في وضع <bdi>Enforcing</bdi>.</p>
+        <p>استخدم مفتاح <bdi>Ed25519</bdi> من جهازك أو أنشئه بأمر <code>ssh-keygen -t ed25519</code>. انقل ملف <code>.pub</code> وحده إلى جلسة الإنقاذ واحفظه باسم <code>moos.pub</code>. احتفظ بالمفتاح الخاص على جهازك.</p>
       </li>
-      <li><h3>طبّق التحديث</h3><p>إذا ظهر أن التحديث مُجهّز، <a href="#update-ssh">أعد التشغيل وارجع إلى SSH</a>. لفتح التطبيقات بواجهة رسومية، اتبع <a href="#remote">خطوات سطح المكتب في المتصفح</a>.</p></li>
+      <li>
+        <h3>ثبّت MoOS على القرص الفارغ</h3>
+        <p>اعرض الأقراص بالأمر <code>lsblk</code>. حدّد القرص الجديد بالسعة والاسم. في المثال اسمه <code>/dev/vdb</code>. نفّذ الأمرين من المجلد الذي حفظت فيه <code>moos.pub</code> وعدّل اسم القرص عند الحاجة:</p>
+        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh
+sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
+        <p>راجع اسم القرص وبصمة مفتاحك. عندما تتأكد، اكتب <code>INSTALL /dev/vdb</code> باسم القرص الذي اخترته. الأداة ترفض القرص الذي عليه نظام أو أقسام، وتعرض رسالة عند اكتمال التثبيت.</p>
+      </li>
+      <li>
+        <h3>أقلع واتصل بخادمك</h3>
+        <p>في لوحة الاستضافة اختر قرص MoOS للإقلاع بوضع <bdi>UEFI</bdi>، وأنهِ جلسة الإنقاذ. استخدم شبكة تعطي الخادم عنوانًا عبر <bdi>DHCP</bdi> واسمح باتصال <bdi>TCP 22</bdi> من عنوانك. افتح الطرفية على جهازك واكتب، مع استبدال اسم المفتاح وعنوان الخادم:</p>
+        <pre dir="ltr"><code>ssh -i KEY_FILE root@SERVER_IP
+rpm-ostree status</code></pre>
+        <p>سترى اسم <bdi>MoOS Cloud</bdi> والنسخة المثبّتة. <a href="https://github.com/moalfarras-sys/moos-image/blob/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/docs/MOOS_CLOUD_INSTALL.md">متطلبات الاستضافة ونتيجة اختبار التثبيت</a></p>
+      </li>
     </ol>
+    <details>
+      <summary>عندي خادم MoOS Cloud وأريد تحديثه</summary>
+      <p>اتصل بخادمك عبر SSH وشغّل:</p>
+      <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
+moai-do check-update</code></pre>
+      <p>إذا ظهر أن التحديث مُجهّز، <a href="#update-ssh">أعد التشغيل وارجع إلى SSH</a>. للحسابات العادية، اتبع <a href="#remote">خطوات سطح المكتب في المتصفح</a>.</p>
+    </details>
     <a class="section-link mo3-guide-back" href="#choose-setup">اختر طريقة تثبيت أخرى</a>
   </section>
   <section id="remote">

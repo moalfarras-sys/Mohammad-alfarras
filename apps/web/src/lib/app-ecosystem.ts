@@ -1,4 +1,4 @@
-import { readSiteSetting, upsertSiteSetting } from "@/lib/content/store";
+import { getSiteSetting, readSiteSetting, readSnapshot, upsertSiteSetting } from "@/lib/content/store";
 import { selectReleaseAsset } from "@/lib/release-asset-selection";
 import { hasDatabaseUrl, queryRows } from "@/lib/server-db";
 import { createSupabaseAdminClient, createSupabaseDataClient, hasSupabasePublicEnv } from "@/lib/supabase/client";
@@ -523,6 +523,30 @@ export async function readAppEcosystem(productSlug = "moplayer"): Promise<AppEco
     return readLegacyAppSettings(slug);
   }
 }
+export async function readAppSupportContacts() {
+  const slugs = ["moplayer2", "moplayer"] as const;
+  const result = hasSupabasePublicEnv()
+    ? await createSupabaseDataClient()
+      .from("app_products")
+      .select("slug, support_email, support_whatsapp")
+      .in("slug", [...slugs])
+      .abortSignal(AbortSignal.timeout(2500))
+    : null;
+
+  const contacts = result?.data ?? [];
+  const snapshot = contacts.length < slugs.length ? await readSnapshot() : null;
+  const [pro, classic] = slugs.map((slug) => {
+    const fallback = fallbackFor(slug).product;
+    return contacts.find((product) => product.slug === slug)
+      ?? (snapshot ? getSiteSetting(snapshot, `${slug}_app_product`, fallback) : fallback);
+  });
+
+  return {
+    email: pro.support_email || classic.support_email || fallbackFor("moplayer2").product.support_email,
+    whatsapp: pro.support_whatsapp || classic.support_whatsapp,
+  };
+}
+
 export async function readManagedAppEcosystems(): Promise<AppEcosystemData[]> {
   return Promise.all(managedApps.map((app) => readAppEcosystem(app.slug)));
 }

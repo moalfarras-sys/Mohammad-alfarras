@@ -60,26 +60,12 @@ test('new qualified release resumes beyond 4 GiB and retains both verification f
 });
 
 test('retired immutable paths return 410 without silently redirecting or reading R2', async () => {
-  for (const version of ['44.20261007.1011', '44.20261009.1018', '44.20261010.1022']) for (const suffix of ['', '.sig', '.sha256']) for (const method of ['GET', 'HEAD']) {
+  for (const version of ['44.20261007.1011', '44.20261009.1018', '44.20261010.1022', '44.20261014.1046']) for (const suffix of ['', '.sig', '.sha256']) for (const method of ['GET', 'HEAD']) {
     const result = await request({}, method, {}, `/releases/${version}/x86_64/moos-offline.iso${suffix}`);
     assert.equal(result.response.status, 410);
     assert.equal(result.response.headers.get('Location'), null);
     assert.equal(result.response.headers.get('Link'), '<https://moalfarras.de/ar/moos>; rel="latest-version"');
     assert.equal(result.calls.length, 0);
-  }
-});
-
-test('the 1046 immutable URL and sidecars remain available after 1216 publication', async () => {
-  const previous = '/releases/44.20261014.1046/x86_64/moos-offline.iso';
-  const previousSize = 5830410240;
-  const ranged = await request({ Range: 'bytes=4294967296-4294967311' }, 'GET', { objectSize: previousSize }, previous);
-  assert.equal(ranged.response.status, 206);
-  assert.equal(ranged.response.headers.get('Content-Range'), `bytes 4294967296-4294967311/${previousSize}`);
-  assert.equal(ranged.calls[0][1], previous.slice(1));
-  for (const [suffix, objectSize] of [['.sig', 96], ['.sha256', 83]]) {
-    const { response } = await request({}, 'HEAD', { objectSize }, previous + suffix);
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('Content-Length'), String(objectSize));
   }
 });
 

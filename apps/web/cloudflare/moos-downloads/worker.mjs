@@ -1,9 +1,8 @@
 // Stream only the qualified public release. The R2 bucket and upload credentials
 // remain private; this endpoint has no upload, listing, or arbitrary-object route.
-const retiredPrefixes = ["/releases/44.20261007.1011/x86_64/", "/releases/44.20261009.1018/x86_64/", "/releases/44.20261010.1022/x86_64/"];
+const retiredPrefixes = ["/releases/44.20261007.1011/x86_64/", "/releases/44.20261009.1018/x86_64/", "/releases/44.20261010.1022/x86_64/", "/releases/44.20261014.1046/x86_64/"];
 const previousPrefix = "/releases/44.20261011.1026/x86_64/";
 const release1046Version = "44.20261014.1046";
-const release1046Prefix = `/releases/${release1046Version}/x86_64/`;
 const publicMoosPage = "https://moalfarras.de/ar/moos";
 const currentVersion = "44.20261201.1216";
 const currentPrefix = `/releases/${currentVersion}/x86_64/`;
@@ -14,9 +13,6 @@ const files = new Map([
   [`${previousPrefix}moos-offline.iso`, { size: 5827133440, type: "application/octet-stream", retiresAt: previousRetiresAt }],
   [`${previousPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8", retiresAt: previousRetiresAt }],
   [`${previousPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8", retiresAt: previousRetiresAt }],
-  [`${release1046Prefix}moos-offline.iso`, { size: 5830410240, type: "application/octet-stream" }],
-  [`${release1046Prefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8" }],
-  [`${release1046Prefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8" }],
   [`${currentPrefix}moos-offline.iso`, { size: 6230310912, type: "application/octet-stream" }],
   [`${currentPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8" }],
   [`${currentPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8" }],

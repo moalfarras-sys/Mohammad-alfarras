@@ -4,6 +4,7 @@ const retiredPrefixes = ["/releases/44.20261007.1011/x86_64/", "/releases/44.202
 const previousPrefix = "/releases/44.20261011.1026/x86_64/";
 const release1046Version = "44.20261014.1046";
 const release1046Prefix = `/releases/${release1046Version}/x86_64/`;
+const publicMoosPage = "https://moalfarras.de/ar/moos";
 const currentVersion = "44.20261201.1216";
 const currentPrefix = `/releases/${currentVersion}/x86_64/`;
 // Announced grace window for clients already downloading the previous ISO.
@@ -48,9 +49,9 @@ const worker = {
     // merely because its planned replacement missed the publication deadline.
     const replacementPublished = [release1046Version, currentVersion].includes(env.PUBLISHED_ISO_VERSION);
     if (retired.has(path) || (replacementPublished && file?.retiresAt && Date.now() >= file.retiresAt)) {
-      return new Response(request.method === 'HEAD' ? null : 'This release has been retired. Choose the current verified release at https://moos-site.moalfarras-moos.workers.dev/ar/\n', {
+      return new Response(request.method === 'HEAD' ? null : `This release has been retired. Choose the current verified release at ${publicMoosPage}\n`, {
         status: 410, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300',
-          Link: '<https://moos-site.moalfarras-moos.workers.dev/ar/>; rel="latest-version"', 'X-Content-Type-Options': 'nosniff' },
+          Link: `<${publicMoosPage}>; rel="latest-version"`, 'X-Content-Type-Options': 'nosniff' },
       });
     }
     if (!file) return new Response('Not found', { status: 404 });

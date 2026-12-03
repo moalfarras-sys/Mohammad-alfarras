@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { legacyProjectSlugs } from "./src/content/project-slugs";
 
 const adminAppUrl = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de";
 const moosSiteUrl = "https://moos-site.moalfarras-moos.workers.dev";
@@ -25,6 +26,11 @@ const nextConfig: NextConfig = {
       // Keep them as permanent redirects instead of serving a soft/hard 404.
       { source: "/index.html", destination: "/ar", permanent: true },
       { source: "/:locale(en|ar)/index.html", destination: "/:locale", permanent: true },
+      ...Array.from(legacyProjectSlugs, ([legacy, canonical]) => ({
+        source: `/:locale(en|ar)/work/${legacy}`,
+        destination: `/:locale/work/${canonical}`,
+        permanent: true,
+      })),
       { source: "/:locale(en|ar)/admin", destination: adminAppUrl, permanent: true },
       { source: "/:locale(en|ar)/admin/:path*", destination: `${adminAppUrl}/website`, permanent: true },
       // Friendly Pro aliases -> canonical moplayer2 URL (protects old links and typos).

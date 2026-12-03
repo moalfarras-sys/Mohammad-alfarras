@@ -17,7 +17,7 @@ describe("MoOS installation artifacts", () => {
     expect(script.startsWith("#!/usr/bin/env bash\n")).toBe(true);
     expect(script).not.toContain("\r");
     expect(script).toContain("set -euo pipefail");
-    expect(script).toContain("https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation.html");
+    expect(script).toContain("https://moalfarras.de/downloads/moos/installation");
     expect(script).not.toContain("bootc switch");
     expect(script).not.toContain("system-reinstall-bootc \"");
   });

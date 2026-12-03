@@ -73,7 +73,7 @@ function revalidateAll() {
 async function revalidatePublicCms() {
   const secret = process.env.CMS_REVALIDATE_SECRET || process.env.AUTOMATION_API_KEY || process.env.ADMIN_SESSION_SECRET;
   if (!secret) return;
-  const baseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
   try {
     await fetch(`${baseUrl}/api/admin/revalidate-cms`, {
       method: "POST",
@@ -593,8 +593,8 @@ export async function saveRuntimeConfigAction(formData: FormData) {
             },
           }
         : {}),
-      supportUrl: String(formData.get("supportUrl") ?? "https://moalfarras.space/en/contact"),
-      privacyUrl: String(formData.get("privacyUrl") ?? "https://moalfarras.space/privacy"),
+      supportUrl: String(formData.get("supportUrl") ?? "https://moalfarras.de/en/contact"),
+      privacyUrl: String(formData.get("privacyUrl") ?? "https://moalfarras.de/privacy"),
     },
     productSlug,
   ));
@@ -1439,7 +1439,7 @@ export async function sendUserEmailAction(formData: FormData) {
         eyebrow: "Moalfarras Control Center",
         title: subject,
         body,
-        footer: `Sent by ${admin.email} from admin.moalfarras.space`,
+        footer: `Sent by ${admin.email} from admin.moalfarras.de`,
       }),
     });
     if (messageId) {

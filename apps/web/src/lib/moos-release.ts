@@ -170,3 +170,21 @@ export async function readLatestMoosRelease(): Promise<MoosRelease | null> {
 
   return bundled;
 }
+
+
+// The Worker publishes the release manifest, guides and download endpoint together.
+export async function readPublishedMoosRelease(): Promise<MoosRelease | null> {
+  try {
+    const response = await fetch("https://moos-site.moalfarras-moos.workers.dev/downloads/moos/latest-moos.json", {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (response.ok) {
+      const release = mapMoosRelease(await response.json());
+      if (release) return release;
+    }
+  } catch {
+    // Keep the landing page available during a transient upstream failure.
+  }
+  return readBundledMoosRelease();
+}

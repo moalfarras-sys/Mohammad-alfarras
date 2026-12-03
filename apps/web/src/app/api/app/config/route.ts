@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { SITE_URL } from "@/content/site";
+import { migratePublicLink, SITE_URL } from "@/content/site";
 import { readAppEcosystem } from "@/lib/app-ecosystem";
 import { releaseAssetDownloadUrl, selectReleaseAsset } from "@/lib/release-asset-selection";
 import { createSupabaseDataClient, hasSupabasePublicEnv } from "@/lib/supabase/client";
@@ -166,11 +166,6 @@ function releaseUpdate(product: string, fallbackConfig: object, latestRelease: L
       releaseNotes: latestRelease.release_notes ?? undefined,
     },
   };
-}
-
-function migratePublicLink(value: unknown): unknown {
-  if (typeof value !== "string") return value;
-  return value.replace(/^https?:\/\/(?:www\.)?moalfarras\.space(?=[/?#]|$)/i, SITE_URL);
 }
 
 export async function GET(request: Request) {

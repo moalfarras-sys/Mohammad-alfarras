@@ -27,7 +27,7 @@ function prettyUrl(url: string) {
 }
 
 function MoLink({ href, children }: { href: string; children: ReactNode }) {
-  const internal = href.startsWith("/") || href.startsWith("https://moalfarras.de/") || href.startsWith("https://moalfarras.space/");
+  const internal = href.startsWith("/") || href.startsWith("https://moalfarras.de/") || href.startsWith("https://moalfarras.de/");
   return (
     <a
       className="mo-ai-link"

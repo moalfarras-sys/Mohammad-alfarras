@@ -31,7 +31,7 @@ import { resolveAdminAssetUrl } from "@/lib/asset-url";
 import type { WebsiteCmsData, WebsiteMediaAsset, WebsiteSetting } from "@/lib/website-cms";
 import type { AdminAppData } from "@/types/app-ecosystem";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 type AppEntry = {
   key: "classic" | "pro";

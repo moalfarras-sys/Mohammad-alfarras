@@ -66,7 +66,7 @@ test.describe("legacy public admin redirects", () => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(308);
       expect(response.headers().location).toMatch(
-        /^https:\/\/admin\.moalfarras\.space(?:\/|\/website)?$/,
+        /^https:\/\/admin\.moalfarras\.de(?:\/|\/website)?$/,
       );
     }
   });
@@ -98,6 +98,8 @@ test.describe("search indexing signals", () => {
     expect(body).not.toContain("<loc>https://moalfarras.de/en/ai</loc>");
     expect(body).not.toContain("<loc>https://moalfarras.de/ar/ai</loc>");
     expect(body).toContain("<loc>https://moalfarras.de/en/apps/moplayer2</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en/moos</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/downloads/moos/installation-en</loc>");
     expect(body).not.toContain("<loc>https://moalfarras.de/app</loc>");
     expect(body).not.toContain("<loc>https://moalfarras.de/privacy</loc>");
     expect(body).not.toContain("<loc>https://moalfarras.de/support</loc>");
@@ -135,4 +137,19 @@ test.describe("search indexing signals", () => {
       expect(response.headers().location).toBe(`/${locale}?ai=open`);
     }
   });
+});
+
+
+test("MoOS and both installation guides stay on the public origin", async ({ page }) => {
+  await page.goto("/en");
+  const origin = new URL(page.url()).origin;
+  await page.locator("a.v3h-moos-link").click();
+  await expect(page).toHaveURL(`${origin}/en/moos`);
+  await page.locator('a[href="/downloads/moos/installation-en"]').first().click();
+  await expect(page).toHaveURL(`${origin}/downloads/moos/installation-en`);
+  await expect(page.getByRole("heading", { level: 1, name: "Get started with MoOS" })).toBeVisible();
+  await page.getByRole("link", { name: "العربية", exact: true }).click();
+  await expect(page).toHaveURL(`${origin}/downloads/moos/installation`);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://moalfarras.de/downloads/moos/installation");
 });

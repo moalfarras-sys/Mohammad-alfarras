@@ -113,17 +113,17 @@ dashboard and Android; Windows packaging and Flutter remain explicit extra gates
 6. Inspect:
 
 ```powershell
-npx vercel inspect https://moalfarras.space
-npx vercel inspect https://admin.moalfarras.space
+npx vercel inspect https://moalfarras.de
+npx vercel inspect https://admin.moalfarras.de
 ```
 
 7. Smoke test:
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing https://moalfarras.space/en/apps/moplayer2
-Invoke-WebRequest -UseBasicParsing https://moalfarras.space/en/activate?product=moplayer2
-Invoke-WebRequest -UseBasicParsing https://moalfarras.space/api/app/config?product=moplayer2
-Invoke-WebRequest -UseBasicParsing https://admin.moalfarras.space
+Invoke-WebRequest -UseBasicParsing https://moalfarras.de/en/apps/moplayer2
+Invoke-WebRequest -UseBasicParsing https://moalfarras.de/en/activate?product=moplayer2
+Invoke-WebRequest -UseBasicParsing https://moalfarras.de/api/app/config?product=moplayer2
+Invoke-WebRequest -UseBasicParsing https://admin.moalfarras.de
 ```
 
 ## File Hygiene
@@ -150,15 +150,15 @@ Vercel deploys two separate projects:
 
 | Project | Root | Domain |
 | --- | --- | --- |
-| `mohammad-alfarras` | `apps/web` | `moalfarras.space` |
-| `moalfarras-admin` | `apps/admin` | `admin.moalfarras.space` |
+| `mohammad-alfarras` | `apps/web` | `moalfarras.de` |
+| `moalfarras-admin` | `apps/admin` | `admin.moalfarras.de` |
 
 The root `.vercelignore` intentionally excludes Android source, Gradle output, local secrets, generated folders, and local artifacts from Vercel uploads.
 
 ## Common Pitfalls
 
 - Do not rename `moplayer2` to `moplayer-pro` in code paths or database rows.
-- Do not move admin routes from `admin.moalfarras.space` into the public site unless intentionally merging apps.
+- Do not move admin routes from `admin.moalfarras.de` into the public site unless intentionally merging apps.
 - Do not run `npm audit fix --force`; it can select unsafe major changes or downgrades.
 - Do not use APK split files for public download unless release metadata points to those exact files.
 - Do not assume live IPTV streams are available in the repository; use tests and a provided stream for final playback QA.

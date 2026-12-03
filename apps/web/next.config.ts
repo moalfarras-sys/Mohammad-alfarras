@@ -1,13 +1,24 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
-const adminAppUrl = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space";
+const adminAppUrl = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de";
 const moosSiteUrl = "https://moos-site.moalfarras-moos.workers.dev";
 
 const nextConfig: NextConfig = {
   // Preserve the repository's maintained agent guide during local development.
   agentRules: false,
   transpilePackages: ["@moalfarras/shared"],
+  async rewrites() {
+    // Cloudflare serves the published guides and release files without moving visitors off the site.
+    return {
+      beforeFiles: [
+        { source: "/downloads/moos/:guide(installation|installation-en)", destination: `${moosSiteUrl}/downloads/moos/:guide` },
+        { source: "/downloads/moos/guide-assets/:path*", destination: `${moosSiteUrl}/downloads/moos/guide-assets/:path*` },
+        { source: "/downloads/moos/:asset(latest-moos\\.json|delivery-proof\\.json|moos-install\\.sh|moos-cloud-install\\.sh)", destination: `${moosSiteUrl}/downloads/moos/:asset` },
+        { source: "/api/os/download", destination: `${moosSiteUrl}/api/os/download` },
+      ],
+    };
+  },
   async redirects() {
     return [
       // Retire legacy static-export entrypoints that Google still crawls.
@@ -22,15 +33,10 @@ const nextConfig: NextConfig = {
       // Mo AI is a floating widget, not a page: old /ai URLs land on home with
       // the chat auto-opened (?ai=open is consumed by the widget loader).
       { source: "/:locale(en|ar)/ai", destination: "/:locale?ai=open", permanent: false },
-      // MoOS pages and download routing have an independent static host. These
-      // redirects run before the locale proxy, CMS rendering and visit beacon.
-      // Keep them reversible and preserve download query parameters.
-      { source: "/:locale(en|ar)/apps/moos", destination: `${moosSiteUrl}/:locale/`, permanent: false },
-      { source: "/:locale(en|ar)/moos", destination: `${moosSiteUrl}/:locale/`, permanent: false },
-      { source: "/moos", destination: `${moosSiteUrl}/ar/`, permanent: false },
-      { source: "/api/os/download", destination: `${moosSiteUrl}/api/os/download`, permanent: false },
-      // Old direct release links must share the current host and its localized guide links.
-      { source: "/downloads/moos/:asset(latest-moos\\.json|delivery-proof\\.json|installation\\.html|moos-install\\.sh|moos-cloud-install\\.sh)", destination: `${moosSiteUrl}/downloads/moos/:asset`, permanent: false },
+      { source: "/:locale(en|ar)/apps/moos", destination: "/:locale/moos", permanent: true },
+      { source: "/moos", destination: "/ar/moos", permanent: true },
+      { source: "/downloads/moos/:guide(installation|installation-en).html", destination: "/downloads/moos/:guide", permanent: true },
+      { source: "/downloads/moos/arm", destination: "/downloads/moos/installation#arm", permanent: true },
       // Nested MoPlayer aliases the owner expects to work.
       { source: "/:locale(en|ar)/apps/moplayer/pro", destination: "/:locale/apps/moplayer2", permanent: true },
       { source: "/:locale(en|ar)/apps/moplayer/pc", destination: "/:locale/apps/moplayer-pc", permanent: true },
@@ -83,11 +89,11 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "moalfarras.space",
+        hostname: "moalfarras.de",
       },
       {
         protocol: "https",
-        hostname: "www.moalfarras.space",
+        hostname: "www.moalfarras.de",
       },
       {
         protocol: "https",
@@ -123,7 +129,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              `default-src 'self'; img-src 'self' https://moalfarras.space https://www.moalfarras.space https://alhasakah.net https://qamishli.net https://xubrjnbolomqrgeutcfw.supabase.co https://i.ytimg.com https://img.youtube.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://ckefrnalgnbuaxsuufyx.supabase.co https://media.api-sports.io https://cdn.weatherapi.com data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src ${devScriptDirective}; connect-src 'self' https://ckefrnalgnbuaxsuufyx.supabase.co https://raw.githubusercontent.com ${vercelScriptOrigin}; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';`,
+              `default-src 'self'; img-src 'self' https://moalfarras.de https://www.moalfarras.de https://alhasakah.net https://qamishli.net https://xubrjnbolomqrgeutcfw.supabase.co https://i.ytimg.com https://img.youtube.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://ckefrnalgnbuaxsuufyx.supabase.co https://media.api-sports.io https://cdn.weatherapi.com data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src ${devScriptDirective}; connect-src 'self' https://ckefrnalgnbuaxsuufyx.supabase.co https://raw.githubusercontent.com ${vercelScriptOrigin}; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';`,
           },
         ],
       },

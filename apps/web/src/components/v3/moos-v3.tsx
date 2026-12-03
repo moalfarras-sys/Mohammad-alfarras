@@ -301,8 +301,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
 
   // Download links stay plain <a>: a next/link would prefetch the download API and
   // inflate the counter without a real click.
-  const guideOrigin = staticDownloadOrigin ?? "https://moos-site.moalfarras-moos.workers.dev";
-  const guideUrl = `${guideOrigin}/downloads/moos/${isAr ? "installation" : "installation-en"}`;
+  const guideUrl = `${staticDownloadOrigin ?? ""}/downloads/moos/${isAr ? "installation" : "installation-en"}`;
   const installationGuide = (id: string) => `${guideUrl}#${id}`;
   const isoHref = staticDownloadOrigin && release?.iso.url ? release.iso.url : "/api/os/download?type=iso";
   const signatureHref = staticDownloadOrigin ? release?.iso.signatureUrl : `${isoHref}&asset=signature`;

@@ -1,3 +1,4 @@
+import { migratePublicLink, SITE_URL } from "@/content/site";
 import { getPdfRegistry, resolveBrandAssetPaths, resolveRebuildLocaleContent } from "@/lib/cms-documents";
 import { siteIdentity, youtubeChannel } from "@/content/site-data";
 import { getSiteSetting, readSnapshot, readVideos } from "@/lib/content/store";
@@ -14,7 +15,7 @@ import { projects as localProjects } from "@/data/projects";
 
 function safeImageSrc(path: string | null | undefined, fallback: string) {
   if (!path?.trim()) return fallback;
-  const value = path.trim();
+  const value = migratePublicLink(path.trim());
   return value.startsWith("/") || value.startsWith("http://") || value.startsWith("https://") ? value : fallback;
 }
 function formatDate(locale: Locale, value: string) {
@@ -37,6 +38,15 @@ function getProfile(snapshot: CmsSnapshot, locale: Locale) {
     location: locale === "ar" ? String(brand.location_ar ?? "ألمانيا") : String(brand.location_en ?? "Germany"),
   });
 }
+
+const publishedServiceImages = new Map([
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-business-websites/1779382601920-67c6d69414af7c-66290059-4cb7-4d76-b513-44e092279f7c.jpeg", "/images/services/business-websites.webp"],
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-srv-app/1779382567265-5ee57f06c0fdc8-0cfc6e9f-beec-4a7d-8bc1-bd4d2b0e9a0d.jpeg", "/images/services/app.webp"],
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-srv-landing/1779382262037-a82b7f9b377bdd-0939158a-498f-438c-903b-8fad92dd985b.jpeg", "/images/services/landing.webp"],
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-srv-uiux/1779382291868-22785631d51196-349ed370-33c4-4288-8700-e18edb35ef0a.jpeg", "/images/services/uiux.webp"],
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-srv-web/1779378136709-453e0fe8c797a9-a4081634-4d87-48e6-9ecb-6ec33e55988e.jpeg", "/images/services/web.webp"],
+  ["https://ckefrnalgnbuaxsuufyx.supabase.co/storage/v1/object/public/site-media/service-srv-yt/1779378202405-24d976b1cbeb30-d4143426-8130-478a-a8f0-d23534a2101a.jpeg", "/images/services/yt.webp"],
+]);
 
 function getServices(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["services"] {
   const fallback = [
@@ -124,7 +134,7 @@ function getServices(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["serv
         title: translation?.title ?? base.title,
         body: translation?.description ?? base.body,
         bullets: translation?.bullets_json ?? base.bullets,
-        image: safeImageSrc(asset?.path, base.image),
+        image: safeImageSrc(publishedServiceImages.get(asset?.path ?? "") ?? asset?.path, base.image),
       };
     });
 
@@ -634,6 +644,9 @@ function getProjects(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["proj
       const coverAsset = snapshot.work_project_media.find((item) => item.project_id === entry.id && item.role === "cover");
       const fallbackImage = entry.slug.includes("moplayer") ? "/images/moplayer-hero-3d-final.png" : "/images/projects/seel-home-case.png";
 
+      const projectUrl = migratePublicLink(entry.project_url ?? "");
+      const sitePath = projectUrl.startsWith(`${SITE_URL}/`) ? projectUrl.slice(SITE_URL.length) : "";
+      const href = sitePath ? `${SITE_URL}${sitePath.replace(/^\/(ar|en)(?=\/|[?#]|$)/, `/${locale}`)}` : projectUrl;
       return {
         id: entry.id,
         slug: entry.slug,
@@ -642,7 +655,7 @@ function getProjects(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["proj
         summary: translation?.summary ?? "",
         description: translation?.description ?? translation?.summary ?? "",
         image: safeImageSrc(resolveMediaPath(snapshot.media_assets, coverAsset?.media_id ?? entry.cover_media_id, fallbackImage), fallbackImage),
-        href: entry.project_url || (entry.slug.includes("moplayer") ? `/${locale}/apps/moplayer` : undefined),
+        href: href || (entry.slug.includes("moplayer") ? `/${locale}/apps/moplayer` : undefined),
         repoUrl: entry.repo_url || undefined,
         featured: typeof entry.featured_rank === "number" ? entry.featured_rank < 99 : studio.is_featured,
         featuredRank: entry.featured_rank ?? studio.featured_rank,

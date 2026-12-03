@@ -1,6 +1,6 @@
 # Production Guide
 
-This guide is the operating manual for `moalfarras.space`, `admin.moalfarras.space`, MoPlayer Classic, and MoPlayer Pro.
+This guide is the operating manual for `moalfarras.de`, `admin.moalfarras.de`, MoPlayer Classic, and MoPlayer Pro.
 
 ## Product Rules
 
@@ -16,13 +16,13 @@ Never rename the `moplayer2` slug. Only user-facing copy should say `MoPlayer Pr
 Classic QR links:
 
 ```text
-https://moalfarras.space/activate?code=MO-XXXX
+https://moalfarras.de/activate?code=MO-XXXX
 ```
 
 Pro QR links:
 
 ```text
-https://moalfarras.space/activate?product=moplayer2&code=MO-XXXX
+https://moalfarras.de/activate?product=moplayer2&code=MO-XXXX
 ```
 
 Product-aware endpoints:
@@ -57,8 +57,8 @@ Use the Supabase service key only in server-side environments and local ignored 
 
 | Project | Root | Domain |
 | --- | --- | --- |
-| `mohammad-alfarras` | `apps/web` | `moalfarras.space` |
-| `moalfarras-admin` | `apps/admin` | `admin.moalfarras.space` |
+| `mohammad-alfarras` | `apps/web` | `moalfarras.de` |
+| `moalfarras-admin` | `apps/admin` | `admin.moalfarras.de` |
 
 Required production env on both projects:
 
@@ -148,6 +148,10 @@ apps/web/public/downloads/moplayer2/app-release.apk
 
 Update Supabase release asset `file_size_bytes` and `checksum_sha256` after every APK rebuild.
 
+## MoOS publication
+
+The public MoOS pages are `/ar/moos` and `/en/moos`. The MoOS Worker publishes the bilingual installation guides, verification manifest, scripts and download routing. The web app serves these through `moalfarras.de`, and ISO requests redirect to the qualified Cloudflare R2 download URL. Run `npm --prefix apps/web run build:moos-static` and publish the MoOS Worker when changing release files or guides. Check the version on the public landing page and in `/downloads/moos/latest-moos.json`, then verify the ISO byte range, checksum and signature links.
+
 ## Browser Verification
 
 Before deploy:
@@ -172,9 +176,9 @@ Activation/device/license/source/support records may still exist in the database
 
 After deploy:
 
-- `https://moalfarras.space`
-- `https://www.moalfarras.space`
-- `https://admin.moalfarras.space`
+- `https://moalfarras.de`
+- `https://www.moalfarras.de`
+- `https://admin.moalfarras.de`
 - Classic QR activation creates and confirms a Classic device.
 - Pro QR activation creates and confirms a Pro device.
 - Website source delivery reaches the Android app and is acknowledged.

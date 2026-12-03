@@ -6,8 +6,8 @@ This monorepo contains the public website, admin control center, shared packages
 
 | Area | Path | Role |
 | --- | --- | --- |
-| Public site and app APIs | `apps/web` | Next.js on `moalfarras.space` |
-| Admin control center | `apps/admin` | Next.js on `admin.moalfarras.space` |
+| Public site and app APIs | `apps/web` | Next.js on `moalfarras.de` |
+| Admin control center | `apps/admin` | Next.js on `admin.moalfarras.de` |
 | Optional MoPlayer dashboard | `apps/moplayer-dashboard` | Vite SPA tooling |
 | Shared TypeScript | `packages/shared` | Product metadata and helpers |
 | Shared database helpers | `packages/db` | Server-side DB utilities |
@@ -33,7 +33,7 @@ flowchart LR
 
 `apps/web` owns public pages, APK downloads, activation APIs, release APIs, app config, support intake, diagnostics/events intake, and public rendering. `apps/admin` owns the separate admin subdomain, website CMS controls, product operations UI, releases, runtime config, activation/device/license/source workflows, support inbox, email, AI, and automation controls.
 
-Legacy localized admin URLs on the public domain (`/en/admin/*` and `/ar/admin/*`) are not real admin surfaces anymore. They redirect to `admin.moalfarras.space` (`/website` for old CMS subpaths) so there is one operational admin.
+Legacy localized admin URLs on the public domain (`/en/admin/*` and `/ar/admin/*`) are not real admin surfaces anymore. They redirect to `admin.moalfarras.de` (`/website` for old CMS subpaths) so there is one operational admin.
 
 ## Source Handoff Boundary
 

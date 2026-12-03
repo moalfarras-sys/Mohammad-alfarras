@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SITE_URL } from "@/content/site";
 import { MoosV3 } from "@/components/v3/moos-v3";
 import { isLocale } from "@/lib/i18n";
-import { readLatestMoosRelease } from "@/lib/moos-release";
+import { readPublishedMoosRelease } from "@/lib/moos-release";
 import { breadcrumbJsonLd, jsonLdString } from "@/lib/seo-jsonld";
 
 export async function generateMetadata({
@@ -110,7 +110,7 @@ export default async function MoosRoute({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const release = await readLatestMoosRelease();
+  const release = await readPublishedMoosRelease();
   const isAr = locale === "ar";
 
   const softwareJsonLd = {

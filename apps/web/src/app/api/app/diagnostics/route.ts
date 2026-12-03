@@ -43,7 +43,7 @@ export async function GET() {
     ok: true,
     generatedAt: new Date().toISOString(),
     webUrl: SITE_URL,
-    adminUrl: process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space",
+    adminUrl: process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de",
     supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
     assistant: Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY),
   });

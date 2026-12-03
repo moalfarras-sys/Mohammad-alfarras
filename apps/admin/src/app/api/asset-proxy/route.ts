@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_HOSTS = new Set([
-  "moalfarras.space",
-  "www.moalfarras.space",
+  "moalfarras.de",
+  "www.moalfarras.de",
   "alhasakah.net",
   "www.alhasakah.net",
   "qamishli.net",
@@ -16,7 +16,7 @@ const SUPABASE_STORAGE_PREFIX = "/storage/v1/object/public/";
 function isAllowedAssetUrl(url: URL) {
   if (url.protocol !== "https:" || !ALLOWED_HOSTS.has(url.hostname)) return false;
   if (url.hostname.endsWith(".supabase.co")) return url.pathname.startsWith(SUPABASE_STORAGE_PREFIX);
-  if (url.hostname === "moalfarras.space" || url.hostname === "www.moalfarras.space") {
+  if (url.hostname === "moalfarras.de" || url.hostname === "www.moalfarras.de") {
     return PUBLIC_SITE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
   }
   return /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(url.pathname);
@@ -32,6 +32,9 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Invalid asset URL", { status: 400 });
   }
 
+  if (url.hostname === "moalfarras.space" || url.hostname === "www.moalfarras.space") {
+    url.hostname = "moalfarras.de";
+  }
   if (!isAllowedAssetUrl(url)) {
     return new NextResponse("Asset URL is not allowed", { status: 403 });
   }

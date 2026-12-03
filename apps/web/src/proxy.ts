@@ -1,5 +1,5 @@
 // Handles locale prefixing on public pages. The unified admin lives on
-// admin.moalfarras.space; locale-prefixed admin entrypoints are bridged there
+// admin.moalfarras.de; locale-prefixed admin entrypoints are bridged there
 // so visitors do not land on the old editor login surface.
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -21,9 +21,10 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host")?.toLowerCase();
 
-  if (host === "www.moalfarras.space") {
-    const url = request.nextUrl.clone();
-    url.hostname = "moalfarras.space";
+  if (host === "www.moalfarras.de" || host === "moalfarras.space" || host === "www.moalfarras.space") {
+    const url = new URL("https://moalfarras.de");
+    url.pathname = pathname;
+    url.search = request.nextUrl.search;
     if (pathname === "/index.html") {
       url.pathname = `/${defaultLocale}`;
     } else {
@@ -56,7 +57,7 @@ export function proxy(request: NextRequest) {
   }
 
   if (locale && (pathname === `/${locale}/admin` || pathname.startsWith(`/${locale}/admin/`))) {
-    const adminUrl = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space";
+    const adminUrl = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de";
     const destination = new URL(
       pathname === `/${locale}/admin` || pathname === `/${locale}/admin/` ? "/" : "/website",
       adminUrl,
@@ -68,13 +69,15 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/.well-known") ||
+    pathname === "/downloads/moos/installation" ||
+    pathname === "/downloads/moos/installation-en" ||
     pathname.includes(".")
   ) {
     return NextResponse.next();
   }
 
   // Routes that intentionally live outside the [locale] segment.
-  // /admin itself (no locale) is a permanent redirect to admin.moalfarras.space,
+  // /admin itself (no locale) is a permanent redirect to admin.moalfarras.de,
   // handled by the page component — we just let it through here.
   if (
     pathname === "/admin" ||

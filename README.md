@@ -4,8 +4,8 @@ Current operational state: [Project Status](PROJECT_STATUS.md) and [November pro
 
 Production monorepo for:
 
-- Public website: `https://moalfarras.space`
-- Admin control center: `https://admin.moalfarras.space`
+- Public website: `https://moalfarras.de`
+- Admin control center: `https://admin.moalfarras.de`
 - MoPlayer Classic Android TV app: internal slug `moplayer`
 - MoPlayer Pro Android app: internal slug `moplayer2`
 - MoPlayer Pro Windows PC app: public desktop client for `moplayer2`
@@ -33,29 +33,29 @@ docs/PRODUCTION_GUIDE.md Production operations guide
 
 | App | Vercel project | Root | Domain |
 | --- | --- | --- | --- |
-| Public site | `mohammad-alfarras` | `apps/web` | `moalfarras.space` |
-| Admin | `moalfarras-admin` | `apps/admin` | `admin.moalfarras.space` |
+| Public site | `mohammad-alfarras` | `apps/web` | `moalfarras.de` |
+| Admin | `moalfarras-admin` | `apps/admin` | `admin.moalfarras.de` |
 
-`www.moalfarras.space` is supported and redirects to `moalfarras.space` while preserving the path and query string.
+`www.moalfarras.de` is supported and redirects to `moalfarras.de` while preserving the path and query string.
 
-There is one active admin: `apps/admin` on `admin.moalfarras.space`. Legacy public-site admin URLs such as `/en/admin/*` and `/ar/admin/*` redirect to that admin app and should not be rebuilt inside `apps/web`.
+There is one active admin: `apps/admin` on `admin.moalfarras.de`. Legacy public-site admin URLs such as `/en/admin/*` and `/ar/admin/*` redirect to that admin app and should not be rebuilt inside `apps/web`.
 
 ## Activation Routes
 
 MoPlayer Classic:
 
 ```text
-https://moalfarras.space/activate?code=MO-XXXX
-https://moalfarras.space/ar/activate
-https://moalfarras.space/en/activate
+https://moalfarras.de/activate?code=MO-XXXX
+https://moalfarras.de/ar/activate
+https://moalfarras.de/en/activate
 ```
 
 MoPlayer Pro:
 
 ```text
-https://moalfarras.space/activate?product=moplayer2&code=MO-XXXX
-https://moalfarras.space/ar/activate?product=moplayer2
-https://moalfarras.space/en/activate?product=moplayer2
+https://moalfarras.de/activate?product=moplayer2&code=MO-XXXX
+https://moalfarras.de/ar/activate?product=moplayer2
+https://moalfarras.de/en/activate?product=moplayer2
 ```
 
 Activation APIs must always preserve product separation with `productSlug` or `product_slug`.
@@ -82,8 +82,8 @@ Required production values:
 - `ADMIN_EMAIL`
 - `ADMIN_PASSWORD_HASH`
 - `ADMIN_SESSION_SECRET`
-- `NEXT_PUBLIC_WEB_APP_URL=https://moalfarras.space`
-- `NEXT_PUBLIC_ADMIN_APP_URL=https://admin.moalfarras.space`
+- `NEXT_PUBLIC_WEB_APP_URL=https://moalfarras.de`
+- `NEXT_PUBLIC_ADMIN_APP_URL=https://admin.moalfarras.de`
 
 ## Daily development
 

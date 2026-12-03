@@ -30,7 +30,7 @@ import { CopyButton, EmptyState, Field, PageHeader, StatCard, TextAreaField, Tog
 import { UpdatedToast } from "@/components/admin/updated-toast";
 import type { AppDownloadMetrics } from "@/types/app-ecosystem";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 type PcScreenshotItem = {
   id: string;

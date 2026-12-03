@@ -12,6 +12,12 @@ export { siteIdentity, socialLinks };
 
 export const SITE_URL = "https://moalfarras.de";
 
+export function migratePublicLink<T>(value: T): T | string {
+  return typeof value === "string"
+    ? value.replace(/^https?:\/\/(?:www\.)?moalfarras\.space(?=[/?#]|$)/i, SITE_URL)
+    : value;
+}
+
 /**
  * Google Search Console verification token.
  *

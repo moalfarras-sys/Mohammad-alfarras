@@ -5,10 +5,10 @@ cat <<'GUIDE'
 MoOS — خيارات التثبيت / Installation options
 
 تثبيت MoOS Cloud على قرص فارغ:
-https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation.html#cloud
+https://moalfarras.de/downloads/moos/installation#cloud
 
 Install MoOS Cloud on a blank disk:
-https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation-en#cloud
+https://moalfarras.de/downloads/moos/installation-en#cloud
 
 على جهاز MoOS مثبت: الإعدادات ← التحديثات، أو شغّل moai-do update.
 On an existing MoOS computer: System Settings → Updates, or run moai-do update.

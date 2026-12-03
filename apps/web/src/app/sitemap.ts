@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_URL } from "@/content/site";
 import { buildSiteModel } from "@/components/site/site-model";
+import { SITE_URL } from "@/content/site";
 import { siteLastModified } from "@/content/site-data";
-
 
 type RouteDef = {
   path: string;
@@ -45,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const localized = (["ar", "en"] as const).flatMap((locale) =>
     [...localizedRoutes, ...legalRoutes].map<MetadataRoute.Sitemap[number]>((route) => ({
       url: `${SITE_URL}/${locale}${route.path}`,
-      lastModified: new Date(siteLastModified),
+      lastModified: route.path === "/moos" ? undefined : new Date(siteLastModified),
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: {
@@ -86,5 +85,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   );
 
-  return [...localized, ...localizedProjects];
+  const guidePaths = {
+    ar: "/downloads/moos/installation",
+    en: "/downloads/moos/installation-en",
+  };
+  const guides = Object.values(guidePaths).map((path) => ({
+    url: `${SITE_URL}${path}`,
+    alternates: {
+      languages: {
+        ar: `${SITE_URL}${guidePaths.ar}`,
+        en: `${SITE_URL}${guidePaths.en}`,
+        "x-default": `${SITE_URL}${guidePaths.ar}`,
+      },
+    },
+  }));
+
+  return [...localized, ...localizedProjects, ...guides];
 }

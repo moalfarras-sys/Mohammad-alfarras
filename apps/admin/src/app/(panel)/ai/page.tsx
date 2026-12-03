@@ -12,7 +12,7 @@ type Health = {
 };
 
 async function readAssistantHealth(): Promise<Health> {
-  const base = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
   try {
     const res = await fetch(`${base}/api/automation/health`, { cache: "no-store" });
     if (!res.ok) return { ok: false };
@@ -24,7 +24,7 @@ async function readAssistantHealth(): Promise<Health> {
 
 export default async function AiOperationsPage() {
   const [health, ops] = await Promise.all([readAssistantHealth(), readAiOpsData()]);
-  const webBase = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+  const webBase = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
   return <AiOperationsView health={health} ops={ops} webBase={webBase} />;
 }

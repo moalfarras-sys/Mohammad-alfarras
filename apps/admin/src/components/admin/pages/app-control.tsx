@@ -67,7 +67,7 @@ import { cn } from "@/lib/cn";
 import type { ManagedAppSlug } from "@moalfarras/shared/app-products";
 import type { AdminAppData, AppRuntimeConfig } from "@/types/app-ecosystem";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 const C = { accent: "#22d3ee", success: "#34d399", warning: "#fbbf24", danger: "#fb7185", violet: "#a78bfa", slate: "#64748b" };
 
 type RuntimeExtras = AppRuntimeConfig & {

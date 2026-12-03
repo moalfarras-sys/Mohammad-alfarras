@@ -34,7 +34,7 @@ export function downloadResponse(request, current) {
   } else {
     const edition = current.editions.find((item) => item.id === type);
     if (!edition?.installer) return Response.json({ status: 'bad_request' }, { status: 400 });
-    target = new URL(edition.installer, request.url).href;
+    target = edition.installer;
   }
   if (!target) return Response.json({ status: 'pending' }, { status: 503 });
   return new Response(null, { status: 307, headers: { Location: target, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });

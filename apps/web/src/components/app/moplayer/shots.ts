@@ -29,8 +29,8 @@ export const classicShots = {
     width: 1920,
     height: 864,
     alt: {
-      en: "MoPlayer Classic 2.5.0 activation screen with a QR code, a short device code and the moalfarras.space/activate address",
-      ar: "شاشة التفعيل في MoPlayer Classic 2.5.0 مع رمز QR ورمز جهاز قصير وعنوان moalfarras.space/activate",
+      en: "MoPlayer Classic 2.5.0 activation screen with a QR code, a short device code and the moalfarras.de/activate address",
+      ar: "شاشة التفعيل في MoPlayer Classic 2.5.0 مع رمز QR ورمز جهاز قصير وعنوان moalfarras.de/activate",
     },
   },
   setupPhone: {

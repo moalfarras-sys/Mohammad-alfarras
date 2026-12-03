@@ -1,7 +1,7 @@
-const publicAssetBaseUrl = "https://moalfarras.space";
+const publicAssetBaseUrl = "https://moalfarras.de";
 const proxyableHosts = new Set([
-  "moalfarras.space",
-  "www.moalfarras.space",
+  "moalfarras.de",
+  "www.moalfarras.de",
   "alhasakah.net",
   "www.alhasakah.net",
   "qamishli.net",
@@ -35,11 +35,14 @@ export function resolveAdminAssetUrl(path?: string | null): string {
     return normalized;
   }
   if (/^\/\//i.test(normalized)) {
-    return proxyAbsoluteAsset(`https:${normalized}`);
+    return resolveAdminAssetUrl(`https:${normalized}`);
   }
   if (/^https:\/\//i.test(normalized)) {
     try {
       const url = new URL(normalized);
+      if (url.hostname === "moalfarras.space" || url.hostname === "www.moalfarras.space") {
+        url.hostname = "moalfarras.de";
+      }
       return proxyableHosts.has(url.hostname) ? proxyAbsoluteAsset(url.toString()) : normalized;
     } catch {
       return normalized;

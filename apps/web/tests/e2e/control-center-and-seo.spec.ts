@@ -114,11 +114,7 @@ test.describe("search indexing signals", () => {
     expect(body).not.toContain("<loc>https://moalfarras.de/privacy</loc>");
     expect(body).not.toContain("<loc>https://moalfarras.de/support</loc>");
 
-    const homeEntry = body.match(
-      /<url>\s*<loc>https:\/\/moalfarras\.de\/en<\/loc>[\s\S]*?<\/url>/,
-    )?.[0];
-    expect(homeEntry).toBeTruthy();
-    expect(homeEntry).toContain("<lastmod>2026-09-28T00:00:00.000Z</lastmod>");
+    expect(body).not.toContain("<lastmod>");
   });
 
   test("published case studies resolve with the bundled project catalogue", async ({ request }) => {

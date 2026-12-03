@@ -36,8 +36,6 @@ export const youtubeChannel = {
   },
 } as const;
 
-export const siteLastModified = "2026-09-28";
-
 export const languageLevels = {
   en: [
     { id: "ar", label: "Arabic", level: "Native" },

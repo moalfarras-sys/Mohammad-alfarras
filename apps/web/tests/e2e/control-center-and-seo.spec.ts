@@ -121,6 +121,20 @@ test.describe("search indexing signals", () => {
     expect(homeEntry).toContain("<lastmod>2026-09-28T00:00:00.000Z</lastmod>");
   });
 
+  test("published case studies resolve with the bundled project catalogue", async ({ request }) => {
+    for (const locale of ["ar", "en"]) {
+      for (const slug of ["alhasakah-net", "qamishli-net", "moalfarras-space", "seeltransport", "schnellsicherumzug"]) {
+        const path = `/${locale}/work/${slug}`;
+        const response = await request.get(path, { maxRedirects: 0 });
+        expect(response.status(), path).toBe(200);
+        expect(await response.text()).toContain(`href="https://moalfarras.de${path}"`);
+      }
+      const legacy = await request.get(`/${locale}/work/seel`, { maxRedirects: 0 });
+      expect(legacy.status()).toBe(308);
+      expect(legacy.headers().location).toBe(`/${locale}/work/seeltransport`);
+    }
+  });
+
   test("localized pages publish self-canonical language alternates", async ({ request }) => {
     const response = await request.get("/ar/about");
     expect(response.ok()).toBe(true);

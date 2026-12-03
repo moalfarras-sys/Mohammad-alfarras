@@ -1,3 +1,4 @@
+import { canonicalProjectSlug } from "@/content/project-slugs";
 import { migratePublicLink, SITE_URL } from "@/content/site";
 import { getPdfRegistry, resolveBrandAssetPaths, resolveRebuildLocaleContent } from "@/lib/cms-documents";
 import { siteIdentity, youtubeChannel } from "@/content/site-data";
@@ -617,18 +618,38 @@ function businessShowcaseProjects(locale: Locale): SiteViewModel["projects"] {
             { value: "Booking", label: "Modern system" },
           ],
     },
+    {
+      id: "wp-moalfarras-space",
+      slug: "moalfarras-space",
+      title: isAr ? "موقع محمد الفراس" : "Mohammad Alfarras website",
+      ctaLabel: isAr ? "افتح الموقع" : "Open website",
+      summary: isAr ? "موقع ثنائي اللغة يجمع الأعمال والتطبيقات والمحتوى التقني." : "A bilingual portfolio, product and technology website.",
+      description: isAr
+        ? "الموقع يجمع دراسات الأعمال وصفحات تطبيقات MoPlayer ونظام MoOS وأدلة التثبيت والدعم تحت عنوان واحد."
+        : "The website brings case studies, MoPlayer product pages, MoOS installation guides and support together under one domain.",
+      image: "/images/hero_tech.png",
+      href: `/${locale}`,
+      featured: false,
+      featuredRank: 99,
+      accent: "blue",
+      highlightStyle: "editorial",
+      deviceFrame: "browser",
+      eyebrow: isAr ? "موقع شخصي" : "Portfolio website",
+      challenge: isAr ? "تسهيل الوصول إلى مشاريع ومنتجات بلغتين من موقع واحد." : "Make projects and products easy to find in both languages from one site.",
+      solution: isAr ? "تنقل ثنائي اللغة وصفحات منتجات وأدلة منفصلة تربطها عناوين ثابتة." : "Connect bilingual navigation, product pages and installation guides with stable URLs.",
+      result: isAr ? "يمكن الوصول إلى الأعمال والمنتجات والدعم من الصفحة الرئيسية." : "Visitors can reach work, products and support from the homepage.",
+      tags: isAr ? ["موقع ثنائي اللغة", "أعمال", "منتجات"] : ["Bilingual web", "Portfolio", "Products"],
+      gallery: [],
+      metrics: [],
+    },
   ];
 }
 
 function getProjects(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["projects"] {
-  // CMS projects only present well once they have media. When none is configured
-  // (the static seed snapshot, or while the database is unavailable), use the
-  // curated showcase — it carries the real client projects with proper images and
-  // case-study copy. Once projects are configured with media in the admin, that
-  // CMS data takes over automatically.
-  if (snapshot.work_project_media.length === 0) {
-    return repairMojibakeDeep([moplayerFallback(locale), moplayer2Fallback(locale), moplayerPcFallback(locale), moplayerIosFallback(locale), ...businessShowcaseProjects(locale)]);
-  }
+  const bundled = [moplayerFallback(locale), moplayer2Fallback(locale), moplayerPcFallback(locale), moplayerIosFallback(locale), ...businessShowcaseProjects(locale)]
+    .map((project) => ({ ...project, slug: canonicalProjectSlug(project.slug) }));
+  if (snapshot.work_project_media.length === 0) return repairMojibakeDeep(bundled);
+
   const active: SiteViewModel["projects"] = snapshot.work_projects
     .filter((entry) => entry.is_active)
     .sort((a, b) => a.sort_order - b.sort_order)
@@ -649,7 +670,7 @@ function getProjects(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["proj
       const href = sitePath ? `${SITE_URL}${sitePath.replace(/^\/(ar|en)(?=\/|[?#]|$)/, `/${locale}`)}` : projectUrl;
       return {
         id: entry.id,
-        slug: entry.slug,
+        slug: canonicalProjectSlug(entry.slug),
         title: translation?.title ?? entry.slug,
         ctaLabel: translation?.cta_label ?? (locale === "ar" ? "عرض المشروع" : "Open project"),
         summary: translation?.summary ?? "",
@@ -676,9 +697,12 @@ function getProjects(snapshot: CmsSnapshot, locale: Locale): SiteViewModel["proj
       };
     });
 
-  if (active.length) return repairMojibakeDeep(active);
-
-  return repairMojibakeDeep([moplayerFallback(locale), moplayer2Fallback(locale), moplayerPcFallback(locale), moplayerIosFallback(locale), ...businessShowcaseProjects(locale)]);
+  const projects = new Map(active.map((project) => [project.slug, project]));
+  const configured = new Set(snapshot.work_projects.map((project) => canonicalProjectSlug(project.slug)));
+  for (const project of bundled) {
+    if (!configured.has(project.slug)) projects.set(project.slug, project);
+  }
+  return repairMojibakeDeep([...projects.values()]);
 }
 
 function getExperience(snapshot: CmsSnapshot, locale: Locale, nowLabel: string): SiteViewModel["experience"] {

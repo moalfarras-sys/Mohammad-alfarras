@@ -69,8 +69,8 @@ const FLAGS: Record<string, string> = {
 
 /** Which client projects each mode puts forward (real projects from the site model). */
 const PROJECT_PICKS: Record<CvMode, string[]> = {
-  developer: ["qamishli", "alhasakah", "ad-fahrzeugtransporte"],
-  designer: ["mbkservice", "seel", "intelligent-umzuege"],
+  developer: ["qamishli-net", "alhasakah-net", "ad-fahrzeugtransporte"],
+  designer: ["mbkservice", "seeltransport", "intelligent-umzuege"],
 };
 
 function copy(locale: Locale, liveSites: number, domains: Record<CvMode, string[]>) {

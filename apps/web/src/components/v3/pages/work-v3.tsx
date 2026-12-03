@@ -52,7 +52,7 @@ export function WorkV3({ locale, projects }: { locale: Locale; projects: SitePro
   const productCount = ordered.filter((project) => categoryOf(project) === "products").length;
 
   // Hero collage: a German client site in front, an Arabic platform behind, another client on the phone.
-  const main = withShots.find((project) => project.slug === "seel") ?? withShots[0];
+  const main = withShots.find((project) => project.slug === "seeltransport") ?? withShots[0];
   const back = withShots.find((project) => project !== main && categoryOf(project) === "platforms") ?? withShots[1];
   const phone =
     withShots.find((project) => project !== main && project !== back && categoryOf(project) === "websites") ??

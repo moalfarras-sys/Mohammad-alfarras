@@ -47,6 +47,16 @@ test.describe("public site smoke", () => {
     await expect(page.getByRole("navigation", { name: "Project navigation" })).toBeVisible();
   });
 
+  test("localized support loads the request form and keeps confirmation links working", async ({ page }) => {
+    for (const locale of ["ar", "en"]) {
+      const response = await page.goto(`/${locale}/support?support=sent`, { timeout: 15_000 });
+      expect(response?.status()).toBe(200);
+      await expect(page.locator(".st-notice[role=status]")).toBeVisible();
+      await expect(page.locator('form input[name="email"]')).toBeVisible();
+      await expect(page.locator('.st-channels a[href^="mailto:"]')).toBeVisible();
+    }
+  });
+
   test("MoPlayer activation surfaces load on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/en/activate");

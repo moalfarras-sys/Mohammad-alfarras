@@ -2,7 +2,6 @@ import type { MetadataRoute } from "next";
 
 import { buildSiteModel } from "@/components/site/site-model";
 import { SITE_URL } from "@/content/site";
-import { siteLastModified } from "@/content/site-data";
 
 type RouteDef = {
   path: string;
@@ -41,10 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/download-disclaimer", priority: 0.35, changeFrequency: "yearly" },
   ];
 
+  // The page and project models do not supply modification dates per URL.
   const localized = (["ar", "en"] as const).flatMap((locale) =>
     [...localizedRoutes, ...legalRoutes].map<MetadataRoute.Sitemap[number]>((route) => ({
       url: `${SITE_URL}/${locale}${route.path}`,
-      lastModified: route.path === "/moos" ? undefined : new Date(siteLastModified),
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: {
@@ -63,8 +62,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // lists a /work/<slug> that 404s, nor hides a real one.
   const workModel = await buildSiteModel({ locale: "ar", slug: "work" });
   const seenSlugs = new Set<string>();
-  // The project model carries no per-project update date, so every /work URL
-  // shares the site-wide lastModified stamp.
   const projectRoutes = workModel.projects
     .filter((project) => project.slug && !seenSlugs.has(project.slug) && seenSlugs.add(project.slug))
     .map((project) => ({ slug: project.slug }));
@@ -72,7 +69,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const localizedProjects = (["ar", "en"] as const).flatMap((locale) =>
     projectRoutes.map<MetadataRoute.Sitemap[number]>((project) => ({
       url: `${SITE_URL}/${locale}/work/${project.slug}`,
-      lastModified: new Date(siteLastModified),
       changeFrequency: "monthly",
       priority: 0.82,
       alternates: {

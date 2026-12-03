@@ -66,7 +66,7 @@ test.describe("legacy public admin redirects", () => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status()).toBe(308);
       expect(response.headers().location).toMatch(
-        /^https:\/\/admin\.moalfarras\.space(?:\/|\/website)?$/,
+        /^https:\/\/admin\.moalfarras\.de(?:\/|\/website)?$/,
       );
     }
   });
@@ -94,16 +94,18 @@ test.describe("search indexing signals", () => {
     expect(response.ok()).toBe(true);
 
     const body = await response.text();
-    expect(body).toContain("<loc>https://moalfarras.space/en</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/en/ai</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/ar/ai</loc>");
-    expect(body).toContain("<loc>https://moalfarras.space/en/apps/moplayer2</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/app</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/privacy</loc>");
-    expect(body).not.toContain("<loc>https://moalfarras.space/support</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/en/ai</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/ar/ai</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en/apps/moplayer2</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/en/moos</loc>");
+    expect(body).toContain("<loc>https://moalfarras.de/downloads/moos/installation-en</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/app</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/privacy</loc>");
+    expect(body).not.toContain("<loc>https://moalfarras.de/support</loc>");
 
     const homeEntry = body.match(
-      /<url>\s*<loc>https:\/\/moalfarras\.space\/en<\/loc>[\s\S]*?<\/url>/,
+      /<url>\s*<loc>https:\/\/moalfarras\.de\/en<\/loc>[\s\S]*?<\/url>/,
     )?.[0];
     expect(homeEntry).toBeTruthy();
     expect(homeEntry).toContain("<lastmod>2026-09-28T00:00:00.000Z</lastmod>");
@@ -116,13 +118,13 @@ test.describe("search indexing signals", () => {
     // The site is Arabic-first: x-default always points at the /ar variant.
     const body = await response.text();
     expect(body).toMatch(
-      /<link rel="canonical" href="https:\/\/moalfarras\.space\/ar\/about"/i,
+      /<link rel="canonical" href="https:\/\/moalfarras\.de\/ar\/about"/i,
     );
     expect(body).toMatch(
-      /<link rel="alternate" hreflang="x-default" href="https:\/\/moalfarras\.space\/ar\/about"/i,
+      /<link rel="alternate" hreflang="x-default" href="https:\/\/moalfarras\.de\/ar\/about"/i,
     );
     expect(body).toMatch(
-      /<link rel="alternate" hreflang="en" href="https:\/\/moalfarras\.space\/en\/about"/i,
+      /<link rel="alternate" hreflang="en" href="https:\/\/moalfarras\.de\/en\/about"/i,
     );
   });
 
@@ -135,4 +137,19 @@ test.describe("search indexing signals", () => {
       expect(response.headers().location).toBe(`/${locale}?ai=open`);
     }
   });
+});
+
+
+test("MoOS and both installation guides stay on the public origin", async ({ page }) => {
+  await page.goto("/en");
+  const origin = new URL(page.url()).origin;
+  await page.locator("a.v3h-moos-link").click();
+  await expect(page).toHaveURL(`${origin}/en/moos`);
+  await page.locator('a[href="/downloads/moos/installation-en"]').first().click();
+  await expect(page).toHaveURL(`${origin}/downloads/moos/installation-en`);
+  await expect(page.getByRole("heading", { level: 1, name: "Get started with MoOS" })).toBeVisible();
+  await page.getByRole("link", { name: "العربية", exact: true }).click();
+  await expect(page).toHaveURL(`${origin}/downloads/moos/installation`);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://moalfarras.de/downloads/moos/installation");
 });

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoPlayerPcPage } from "@/components/app/moplayer/pc-page";
 import { pcShots } from "@/components/app/moplayer/shots";
 import { isLocale } from "@/lib/i18n";
 import { breadcrumbJsonLd, jsonLdString, softwareApplicationJsonLd } from "@/lib/seo-jsonld";
 import { readLatestWindowsRelease } from "@/lib/windows-release";
-
-const SITE_URL = "https://moalfarras.space";
 
 export async function generateMetadata({
   params,

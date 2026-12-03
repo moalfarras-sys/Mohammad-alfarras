@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoPlayerActivationPage } from "@/components/app/moplayer-activation-page";
 import { activationPageProduct } from "@/lib/activation-flow";
 import { readSnapshot } from "@/lib/content/store";
@@ -9,17 +10,15 @@ import { resolveSiteImages, siteImage } from "@/lib/site-images";
 import "@/styles/route-activation.css";
 import type { Locale } from "@/types/cms";
 
-const SITE_URL = "https://moalfarras.space";
-
 const meta = {
   en: {
     title: "Activate MoPlayer",
     description:
-      "Pair MoPlayer on Android TV with moalfarras.space using a short private device code and website activation flow.",
+      "Pair MoPlayer on Android TV with moalfarras.de using a short private device code and website activation flow.",
   },
   ar: {
     title: "تفعيل MoPlayer",
-    description: "اربط MoPlayer على Android TV مع moalfarras.space باستخدام كود جهاز قصير وخاص.",
+    description: "اربط MoPlayer على Android TV مع moalfarras.de باستخدام كود جهاز قصير وخاص.",
   },
 } as const;
 

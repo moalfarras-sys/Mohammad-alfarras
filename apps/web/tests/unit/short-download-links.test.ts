@@ -65,8 +65,8 @@ describe("TV short download links", () => {
   it("keeps the short paths and codes in the shared install record", () => {
     expect(appTvInstall.moplayer.shortPath).toBe("/mp");
     expect(appTvInstall.moplayer2.shortPath).toBe("/mp2");
-    expect(appTvInstall.moplayer.shortUrl).toBe("moalfarras.space/mp");
-    expect(appTvInstall.moplayer2.shortUrl).toBe("moalfarras.space/mp2");
+    expect(appTvInstall.moplayer.shortUrl).toBe("moalfarras.de/mp");
+    expect(appTvInstall.moplayer2.shortUrl).toBe("moalfarras.de/mp2");
     expect(appTvInstall.moplayer.downloaderCode).toMatch(/^\d+$/);
     expect(appTvInstall.moplayer2.downloaderCode).toMatch(/^\d+$/);
   });

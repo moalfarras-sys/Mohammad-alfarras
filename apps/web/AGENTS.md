@@ -1,10 +1,10 @@
 # Agent Guide: Public Web App
 
-This folder is the public Next.js app for `https://moalfarras.space`. It is not a standalone website. It is the public gateway for the Android apps, activation, releases, support, and shared product metadata.
+This folder is the public Next.js app for `https://moalfarras.de`. It is not a standalone website. It is the public gateway for the Android apps, activation, releases, support, and shared product metadata.
 
 ## Ecosystem Context
 
-- Admin lives in `../admin` and deploys to `https://admin.moalfarras.space`.
+- Admin lives in `../admin` and deploys to `https://admin.moalfarras.de`.
 - MoPlayer Classic lives in `../moplayer-android`, slug `moplayer`, package `com.mo.moplayer`.
 - MoPlayer Pro lives in `../moplayer-pro-android`, slug `moplayer2`, package `com.moalfarras.moplayerpro`.
 - Shared product slug logic lives in `../../packages/shared`.

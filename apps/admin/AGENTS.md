@@ -1,10 +1,10 @@
 # Agent Guide: Admin Control Center
 
-This folder is the admin Next.js app for `https://admin.moalfarras.space`. It is not a standalone dashboard. It controls public website content, app releases, runtime config, activations, devices, and provider-source workflows for the MoPlayer ecosystem.
+This folder is the admin Next.js app for `https://admin.moalfarras.de`. It is not a standalone dashboard. It controls public website content, app releases, runtime config, activations, devices, and provider-source workflows for the MoPlayer ecosystem.
 
 ## Ecosystem Context
 
-- Public site and APIs live in `../web` and deploy to `https://moalfarras.space`.
+- Public site and APIs live in `../web` and deploy to `https://moalfarras.de`.
 - MoPlayer Classic lives in `../moplayer-android`, slug `moplayer`, package `com.mo.moplayer`.
 - MoPlayer Pro lives in `../moplayer-pro-android`, slug `moplayer2`, package `com.moalfarras.moplayerpro`.
 - Shared product slug logic lives in `../../packages/shared`.

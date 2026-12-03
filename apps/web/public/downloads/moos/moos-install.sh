@@ -6,7 +6,7 @@ MoOS — خيارات التثبيت / Installation options
 
 التثبيت الجديد: استخدم ملف ISO المتحقق منه لنسخة المكتب، أو دليل نسختك:
 New installation: use the verified desktop ISO or your edition's guide:
-https://moos-site.moalfarras-moos.workers.dev/downloads/moos/installation.html
+https://moalfarras.de/downloads/moos/installation
 
 على جهاز MoOS مثبت: الإعدادات ← التحديثات، أو شغّل moai-do update.
 On an existing MoOS computer: System Settings → Updates, or run moai-do update.

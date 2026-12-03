@@ -34,7 +34,7 @@ import { UpdatedToast } from "@/components/admin/updated-toast";
 import { resolveAdminAssetUrl } from "@/lib/asset-url";
 import type { WebsiteCmsData, WebsiteSetting } from "@/lib/website-cms";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 function mediaUsageLabels(item: WebsiteCmsData["mediaAssets"][number], data: WebsiteCmsData) {
   const usage = new Set<string>();

@@ -34,7 +34,7 @@ const C = {
   slate: "#64748b",
 };
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 type AppEntry = { slug: string; name: string; label: string; data: AdminAppData };
 

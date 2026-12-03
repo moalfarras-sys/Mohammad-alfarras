@@ -101,11 +101,11 @@ export type AppTvInstall = {
   downloaderCode: string;
   /** Short path served by the public site, e.g. "/mp". Always lowercase. */
   shortPath: string;
-  /** Short link without scheme, for typing with a remote: "moalfarras.space/mp". */
+  /** Short link without scheme, for typing with a remote: "moalfarras.de/mp". */
   shortUrl: string;
 };
 
-export const tvInstallHost = "moalfarras.space";
+export const tvInstallHost = "moalfarras.de";
 
 /** The TV-first download page (no locale prefix). */
 export const tvInstallPagePath = "/tv";

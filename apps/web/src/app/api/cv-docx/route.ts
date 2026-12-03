@@ -132,9 +132,9 @@ export async function GET(request: Request) {
   }
 
   const doc = new Document({
-    creator: "moalfarras.space",
+    creator: "moalfarras.de",
     title: `${title} — CV`,
-    description: "Professional CV generated from moalfarras.space structured CV data.",
+    description: "Professional CV generated from moalfarras.de structured CV data.",
     styles: {
       paragraphStyles: [
         { id: "Normal", name: "Normal", run: { font: "Calibri", size: 21, color: INK }, paragraph: { spacing: { line: 288 } } },

@@ -14,7 +14,6 @@ import {
   Laptop,
   MessageSquareText,
   Monitor,
-  Play,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -25,6 +24,7 @@ import {
 import { LiteYouTube } from "@/components/v3/lite-youtube";
 import { MoosCopyLine } from "@/components/v3/moos-copy-line";
 import { Reveal, SplitHeadline, Stagger, TiltCard } from "@/components/v3/motion-kit";
+import themeCatalog from "@/content/moos-themes.json";
 import type { MoosEdition, MoosRelease } from "@/lib/moos-release";
 import type { Locale } from "@/types/cms";
 
@@ -38,22 +38,6 @@ const FILM = {
   id: "KcbQy8xuK2M",
   title: "MoOS | نظام تشغيل عربي من الأساس — كمبيوترك، بطريقتك",
 };
-
-/** Shipped MoOS UI2 palettes that have a real wallpaper thumbnail on the site. */
-const THEMES: Array<{ id: string; name: string; tone: "dark" | "light" }> = [
-  { id: "graphite", name: "Graphite", tone: "dark" },
-  { id: "tide", name: "Tide", tone: "dark" },
-  { id: "midnight", name: "Midnight", tone: "dark" },
-  { id: "nova", name: "Nova", tone: "dark" },
-  { id: "aurora", name: "Aurora", tone: "dark" },
-  { id: "amethyst", name: "Amethyst", tone: "dark" },
-  { id: "arena", name: "Arena", tone: "dark" },
-  { id: "forge", name: "Forge", tone: "dark" },
-  { id: "scholar", name: "Scholar", tone: "dark" },
-  { id: "daylight", name: "Daylight", tone: "light" },
-  { id: "novalight", name: "Nova Light", tone: "light" },
-  { id: "forgelight", name: "Forge Light", tone: "light" },
-];
 
 function formatDate(locale: Locale, iso?: string) {
   if (!iso) return "";
@@ -76,6 +60,11 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
   const desktopImage = editions.find((e) => e.id === "desktop")?.image ?? "ghcr.io/moalfarras-sys/moos:latest";
   const isoReady = Boolean(release?.iso.available && release.iso.url && !release.maintenance);
   const isoSha = release?.iso.sha256;
+  const isoVersion = release?.iso.version;
+  const isoBytes = release?.iso.sizeBytes;
+  const isoSize = isoBytes ? new Intl.NumberFormat(locale, {
+    style: "unit", unit: "gigabyte", maximumFractionDigits: 2,
+  }).format(isoBytes / 1e9) : null;
   const maintenance = Boolean(release?.maintenance);
   const releaseDate = formatDate(locale, release?.releaseDate);
   const mira = isAr ? ASSISTANT.ar : ASSISTANT.en;
@@ -83,14 +72,12 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
   const t = isAr
     ? {
         badge: isoReady ? "إصدار موقّع · تحميل ISO متاح" : "مرشّح للإصدار · قيد التطوير النشط",
-        h1: "كمبيوترك، بطريقتك — نظام تشغيل *عربي* من الأساس.",
-        sub: "MoOS نظام تشغيل للكمبيوتر بواجهة MoOS UI مع KDE Plasma 6: واجهة عربية أصيلة، تحديثات موقّعة يمكن التراجع عنها، تطبيقات Linux مع تطبيقات Android و Windows عند الحاجة، ومساعدة ذكية اسمها " +
-          mira +
-          " تعيش داخل النظام.",
-        specs: ["MoOS Atomic · bootc", "KDE Plasma 6 · Wayland", "موقّع بـ cosign", "x86_64 · ARM64", "تحميل مجاني · تراخيص بحسب المكوّن"],
+        h1: "سطح مكتب *عربي* من أول تشغيل.",
+        sub: "واجهة عربية وإنجليزية بخط مِعيار، وميرا لمهامك اليومية. جرّب MoOS من USB واستخدم تحديثات موقّعة يمكنك الرجوع عنها.",
+        specs: ["KDE Plasma 6", "Intel و AMD", "ARM64 للسحابة"],
         ctaIso: "حمّل ISO",
-        ctaInstaller: "ثبّته من Linux",
-        ctaFilm: "شاهد الفيلم",
+        isoVersionLabel: "الإصدار",
+        ctaInstaller: "خيارات التثبيت",
         ctaRepo: "المصدر على GitHub",
         heroCaption: "سطح مكتب MoOS الحقيقي — الوقت والطقس وحالة الجهاز بالعربية",
         floatLauncher: "قائمة التطبيقات بالعربية",
@@ -121,7 +108,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         arabicBody: "القائمة، البحث، أسماء التطبيقات، التاريخ والطقس، واتجاه الواجهة نفسه — عربية داخل النظام، لا طبقة ترجمة فوقه. وتبدّل للإنجليزية بضغطة.",
         arabicBullets: [
           "واجهة RTL مصمّمة من الأساس",
-          "خطوط عربية واضحة: IBM Plex Sans Arabic و Noto Sans Arabic",
+          "خط مِعيار للواجهة العربية والإنجليزية",
           "لوحات مفاتيح عربي · ألماني · إنجليزي بـ Alt+Shift",
           "بحث عربي فوري يفتح التطبيقات والملفات والأوامر",
         ],
@@ -130,13 +117,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         worldsTitle: "Linux في الأساس. Android و Windows *عند* الحاجة.",
         worlds: [
           { icon: Box, t: "تطبيقات Linux", b: "تطبيقات Flatpak من Flathub ومن متجر MoOS، معزولة ومحدّثة بوضوح." },
-          { icon: Smartphone, t: "تطبيقات Android", b: "عبر Waydroid داخل حاوية. التجهيز الأول يقارب 1GB وبلا Google Play افتراضياً." },
-          { icon: Laptop, t: "تطبيقات Windows", b: "عبر Bottles و Wine في بيئة منفصلة. التوافق يختلف من برنامج لآخر." },
+          { icon: Smartphone, t: "تطبيقات Android", b: "شغّل التطبيقات المتوافقة عبر Waydroid، وثبّت الحزم المدعومة بصيغتي APK وXAPK." },
+          { icon: Laptop, t: "تطبيقات Windows", b: "شغّل البرامج المتوافقة عبر Wine ضمن بيئة خاصة بكل تطبيق." },
         ],
         statusKicker: "أين وصل المشروع",
-        statusTitle: "مرشّح للإصدار — *وأستخدمه* كل يوم.",
-        statusBody: "MoOS يعمل يومياً على جهازي، وكل صورة تُبنى وتُوقَّع آلياً. هذا ما أُنجز وما بقي قبل الإصدار العام — بصراحة.",
-        statusImage: "آخر صورة منشورة",
+        statusTitle: "ما الذي اختبرناه في *MoOS*؟",
+        statusBody: "نفحص الإقلاع والتثبيت قبل نشر الإصدارات الموقّعة. يستمر اختبار التوافق على أجهزة واستخدامات إضافية.",
+        statusImage: "تاريخ إصدار سطح المكتب",
         statusCaption: "مركز قيادة MoOS — رقم الإصدار ونقطة الرجوع وحالة الجهاز",
         done: "أُنجز",
         next: "التالي",
@@ -144,7 +131,8 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "ثلاث صور موقّعة: مكتب، NVIDIA، وخوادم + نسخة ARM64",
           "مثبّت يعمل دون إنترنت ويحمي قرص الـ USB",
           "إقلاع وتثبيت وإعادة تشغيل مجرّبة في بوابة الإصدار",
-          "يعمل يومياً على جهاز NVIDIA، ونسخة ARM على Oracle Cloud",
+          "تثبيت Cloud على قرص فارغ والدخول بمفتاح SSH في اختبار KVM",
+          "نسخة ARM64 تدعم مسار التثبيت على Oracle A1",
           `${mira} بمحادثة وصوت وأدوات عبر المزوّد السحابي المهيّأ`,
         ],
         nextItems: [
@@ -152,7 +140,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "اختبار التثبيت على أجهزة حقيقية متنوعة",
           "اختبار الرجوع بعد تحديث معطوب عمداً",
           `تسهيل إعداد المزوّد والصوت والبيت داخل ${mira}`,
-          "الإصدار النهائي العام",
+          "صورة Cloud ‏x86‑64 جاهزة للاستيراد في منصات الاستضافة",
         ],
         safeKicker: "تحديثات ذرّية",
         safeTitle: "يتحدّث كصورة *واحدة* — والرجوع جاهز.",
@@ -164,13 +152,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         updateTitle: "التحديث",
         rollbackTitle: "التراجع",
         themesKicker: "شخصية النظام",
-        themesTitle: "ثيمات *فاتحة* وداكنة بلغة واحدة.",
-        themesBody: "الخلفية والنوافذ والأيقونات وشاشة القفل تتبدّل معاً بضغطة.",
-        light: "فاتح",
-        dark: "داكن",
+        themesTitle: "ألوان MoOS",
+        themesBody: "18 مظهرًا رسميًا. اختر الخلفية والألوان معًا من إعدادات المظهر.",
+        light: "المظاهر الفاتحة",
+        dark: "المظاهر الداكنة",
         downloadKicker: "التحميل",
         downloadTitle: "اختر نسختك.",
-        downloadBody: "للتثبيت الجديد استخدم ملف ISO المتحقق منه لنسخة المكتب، أو راجع دليل النسخة المناسبة. لتحديث جهاز MoOS افتح إعدادات النظام ← التحديثات.",
+        downloadBody: "استخدم USB لتجربة MoOS على الكمبيوتر، أو اتبع دليل Oracle لإنشاء خادم جديد.",
         download: "خيارات التثبيت",
         recommended: "موصى به",
         copy: "نسخ",
@@ -185,25 +173,25 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         signature: "حمّل التوقيع",
         checksumFile: "حمّل ملف SHA-256",
         guide: "دليل التثبيت",
-        finalTitle: "نظام تشغيل *كامل* — مجاناً.",
-        finalBody: "المصدر مفتوح ومفتاح التوقيع علني. اختر النسخة المناسبة وتحقّق من الملف قبل التثبيت.",
+        finalTitle: "جرّب *MoOS* على جهازك.",
+        finalBody: "ابدأ بملف ISO الموقّع ودليل التثبيت بالصور.",
         more: "بقية التطبيقات",
         maintenanceMsg: "MoOS قيد التحديث حالياً — التحميل سيعود قريباً.",
         editionCopy: {
-          desktop: { name: "MoOS للمكتب", summary: "للكمبيوتر بمعالجات Intel و AMD والكروت المفتوحة." },
-          nvidia: { name: "MoOS · NVIDIA", summary: "نفس النسخة مع سوّاقة NVIDIA المفتوحة مدمجة." },
-          cloud: { name: "MoOS Cloud", summary: "للخوادم x86-64: SSH أولاً، بلا طبقة ألعاب، وسطح المكتب من المتصفح." },
-          arm: { name: "MoOS ARM", summary: "نسخة ARM64 أصلية لـOracle A1 والأجهزة الافتراضية المدعومة، بصور QCOW2/UTM منفصلة عن ISO x86." },
-        } as Record<string, { name: string; summary: string }>,
+          desktop: { name: "MoOS للمكتب", summary: "تجربة وتثبيت من USB لأجهزة Intel وAMD." },
+          nvidia: { name: "MoOS · NVIDIA", summary: "إصدار سطح المكتب ببرنامج تشغيل NVIDIA مدمج." },
+          cloud: { name: "MoOS Cloud", summary: "ثبّت النسخة الموقّعة على قرص فارغ في خادم x86-64 يدعم UEFI، ثم اتصل به عبر SSH.", guide: "ثبّت MoOS Cloud" },
+          arm: { name: "MoOS ARM", summary: "ابدأ بخادم Oracle A1 جديد. استورد قرص ARM64 واتصل به عبر SSH أو المتصفح.", guide: "خطوات التثبيت على Oracle" },
+        } as Record<string, { name: string; summary: string; guide?: string }>,
       }
     : {
         badge: isoReady ? "Signed release · ISO download available" : "Release candidate · actively developed",
-        h1: "Your computer, your way — an *Arabic-native* operating system.",
-        sub: `MoOS is a desktop operating system with MoOS UI and KDE Plasma 6: a truly Arabic interface, signed updates you can roll back, Linux apps with Android and Windows when you need them, and an AI assistant called ${mira} living inside the system.`,
-        specs: ["MoOS Atomic · bootc", "KDE Plasma 6 · Wayland", "cosign-signed", "x86_64 · ARM64", "Free download · component-specific licences"],
+        h1: "An *Arabic-first* desktop from first boot.",
+        sub: "An Arabic and English desktop with Meyar typography and Mira for everyday tasks. Try MoOS from USB and get signed updates with rollback.",
+        specs: ["KDE Plasma 6", "Intel and AMD", "ARM64 for cloud"],
         ctaIso: "Download ISO",
-        ctaInstaller: "Install from Linux",
-        ctaFilm: "Watch the film",
+        isoVersionLabel: "Version",
+        ctaInstaller: "Installation options",
         ctaRepo: "Source on GitHub",
         heroCaption: "The real MoOS desktop — time, weather and machine health in Arabic",
         floatLauncher: "Arabic app launcher",
@@ -234,7 +222,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         arabicBody: "The launcher, search, app names, dates, weather and the direction of the interface itself are Arabic inside the system, not a translation layer on top. Switch to English in one click.",
         arabicBullets: [
           "An RTL interface designed as RTL",
-          "Crisp Arabic type: IBM Plex Sans Arabic and Noto Sans Arabic",
+          "Meyar typography for Arabic and English",
           "Arabic · German · English keyboards on Alt+Shift",
           "Instant Arabic search across apps, files and commands",
         ],
@@ -243,13 +231,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         worldsTitle: "Linux at the core. Android and Windows *on-demand*.",
         worlds: [
           { icon: Box, t: "Linux apps", b: "Sandboxed Flatpak apps from Flathub and the MoOS store, with clear updates." },
-          { icon: Smartphone, t: "Android apps", b: "Through Waydroid in a container. First setup downloads about 1GB, without Google Play by default." },
-          { icon: Laptop, t: "Windows apps", b: "Through Bottles and Wine in an isolated environment. Compatibility varies by program." },
+          { icon: Smartphone, t: "Android apps", b: "Run compatible apps in Waydroid, with installation support for APK and supported XAPK packages." },
+          { icon: Laptop, t: "Windows apps", b: "Run compatible programs through Wine with a separate environment for each app." },
         ],
         statusKicker: "Where it is now",
-        statusTitle: "A release candidate — I use it *daily*.",
-        statusBody: "MoOS runs daily on my own machine, and every image is built and signed automatically. Here is what is done and what is left before the public release — honestly.",
-        statusImage: "Latest published image",
+        statusTitle: "What we test in *MoOS*.",
+        statusBody: "We check boot and installation before publishing signed releases. Compatibility testing continues across more devices and workloads.",
+        statusImage: "Desktop release date",
         statusCaption: "MoOS command centre — build version, rollback point and machine health",
         done: "Done",
         next: "Next",
@@ -257,7 +245,8 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "Three signed images: desktop, NVIDIA and cloud — plus ARM64",
           "An offline installer that protects the USB stick",
           "Boot, install and reboot proven in the release gate",
-          "Runs daily on an NVIDIA PC; the ARM build runs on Oracle Cloud",
+          "Cloud blank-disk install and SSH key login tested on KVM",
+          "ARM64 installation path for Oracle A1",
           `${mira} with chat, voice and tools through the configured cloud provider`,
         ],
         nextItems: [
@@ -265,7 +254,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
           "Install testing across a range of real hardware",
           "Rollback tested against a deliberately broken update",
           `Simpler provider, voice and home setup inside ${mira}`,
-          "The final public release",
+          "A ready-to-import x86‑64 Cloud image for hosting platforms",
         ],
         safeKicker: "Atomic updates",
         safeTitle: "Updates arrive as *one* image — rollback stays ready.",
@@ -277,13 +266,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         updateTitle: "Update",
         rollbackTitle: "Roll back",
         themesKicker: "System personality",
-        themesTitle: "*Light* and dark themes, one visual language.",
-        themesBody: "Wallpaper, windows, icons and lock screen change together in one click.",
-        light: "Light",
-        dark: "Dark",
+        themesTitle: "The colours of MoOS",
+        themesBody: "18 official looks. Choose the wallpaper and colours together in Appearance settings.",
+        light: "Light looks",
+        dark: "Dark looks",
         downloadKicker: "Download",
         downloadTitle: "Pick your edition.",
-        downloadBody: "For a new desktop installation, use the verified ISO or consult the guide for your edition. Update an existing MoOS computer in System Settings → Updates.",
+        downloadBody: "Try MoOS on your computer from USB or follow the Oracle guide to create a new server.",
         download: "Installation options",
         recommended: "Recommended",
         copy: "Copy",
@@ -298,21 +287,22 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         signature: "Download signature",
         checksumFile: "Download SHA-256 file",
         guide: "Installation guide",
-        finalTitle: "A *complete* operating system — free.",
-        finalBody: "The source is open and the signing key is public. Choose the right edition and verify the file before installing.",
+        finalTitle: "Try *MoOS* on your computer.",
+        finalBody: "Start with the signed ISO and the illustrated installation guide.",
         more: "More apps",
         maintenanceMsg: "MoOS is being updated right now — downloads will return shortly.",
         editionCopy: {
-          desktop: { name: "MoOS Desktop", summary: "For Intel, AMD and open-driver machines." },
-          nvidia: { name: "MoOS · NVIDIA", summary: "The same desktop with the open NVIDIA driver built in." },
-          cloud: { name: "MoOS Cloud", summary: "For x86-64 cloud machines: SSH-first, no games layer, the desktop in your browser." },
-          arm: { name: "MoOS ARM", summary: "Native ARM64 for Oracle A1 and supported virtual machines, using QCOW2/UTM artifacts separate from the x86 ISO." },
-        } as Record<string, { name: string; summary: string }>,
+          desktop: { name: "MoOS Desktop", summary: "Try and install from USB on Intel and AMD PCs." },
+          nvidia: { name: "MoOS · NVIDIA", summary: "The desktop edition with an integrated NVIDIA driver." },
+          cloud: { name: "MoOS Cloud", summary: "Install the signed edition on a blank disk in a UEFI x86-64 server, then connect over SSH.", guide: "Install MoOS Cloud" },
+          arm: { name: "MoOS ARM", summary: "Start a new Oracle A1 server. Import the ARM64 disk and connect over SSH or in a browser.", guide: "Install on Oracle" },
+        } as Record<string, { name: string; summary: string; guide?: string }>,
       };
 
   // Download links stay plain <a>: a next/link would prefetch the download API and
   // inflate the counter without a real click.
-  const installationGuide = (id: string) => `${staticDownloadOrigin ?? ""}/downloads/moos/installation.html#${id}`;
+  const guideUrl = `${staticDownloadOrigin ?? ""}/downloads/moos/${isAr ? "installation" : "installation-en"}`;
+  const installationGuide = (id: string) => `${guideUrl}#${id}`;
   const isoHref = staticDownloadOrigin && release?.iso.url ? release.iso.url : "/api/os/download?type=iso";
   const signatureHref = staticDownloadOrigin ? release?.iso.signatureUrl : `${isoHref}&asset=signature`;
   const checksumHref = staticDownloadOrigin ? release?.iso.checksumUrl : `${isoHref}&asset=checksum`;
@@ -351,9 +341,9 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
                     <Download size={18} aria-hidden />
                     {primaryLabel}
                   </a>
-                  <a href="#film" className="st-btn st-btn--ghost st-btn--lg">
-                    <Play size={17} aria-hidden />
-                    {t.ctaFilm}
+                  <a href={guideUrl} className="st-btn st-btn--ghost st-btn--lg">
+                    <ArrowUpRight size={17} aria-hidden />
+                    {t.guide}
                   </a>
                 </div>
               )}
@@ -602,32 +592,34 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
       </section>
 
       {/* ── Themes ── */}
-      <section className="mo3-section">
+      <section id="themes" className="mo3-section">
         <div className="st-container">
           <header className="mo3-head">
             <p className="mo3-kicker">{t.themesKicker}</p>
-            <SplitHeadline as="h2" text={t.themesTitle} className="mo3-h2" />
+            <h2 className="mo3-h2">{t.themesTitle}</h2>
             <p className="mo3-body">{t.themesBody}</p>
           </header>
-          <Stagger className="mo3-themes" gap={0.04} y={20}>
-            {THEMES.map((theme) => (
-              <figure className="mo3-theme" key={theme.id}>
-                <span className="mo3-theme-shot">
-                  <Image
-                    src={`/images/moos/themes/${theme.id}.webp`}
-                    alt={isAr ? `ثيم ${theme.name} في MoOS` : `The ${theme.name} theme in MoOS`}
-                    fill
-                    sizes="(max-width: 640px) 46vw, (max-width: 1000px) 30vw, 220px"
-                    className="v3-cover"
-                  />
-                </span>
-                <figcaption>
-                  <span>{theme.name}</span>
-                  <em>{theme.tone === "light" ? t.light : t.dark}</em>
-                </figcaption>
-              </figure>
-            ))}
-          </Stagger>
+          {(["dark", "light"] as const).map((tone) => (
+            <div className="mo3-theme-group" key={tone}>
+              <h3>{t[tone]}</h3>
+              <div className="mo3-themes">
+                {themeCatalog.themes.filter((theme) => theme.tone === tone).map((theme) => (
+                  <figure className="mo3-theme" key={theme.id} data-theme-id={theme.id}>
+                    <span className="mo3-theme-shot">
+                      <Image
+                        src={`/images/moos/themes/official/${theme.id}.webp`}
+                        alt={isAr ? `خلفية ${theme.ar}` : `${theme.en} wallpaper`}
+                        fill
+                        sizes="(max-width: 640px) 46vw, (max-width: 1000px) 30vw, 265px"
+                        className="v3-cover"
+                      />
+                    </span>
+                    <figcaption>{theme[locale]}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -659,14 +651,20 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
                       {t.download}
                     </span>
                   ) : edition.id === "desktop" && isoReady ? (
-                    <a href={isoHref} className={`st-btn ${edition.recommended ? "st-btn--primary" : "st-btn--ghost"}`}>
-                      <Download size={16} aria-hidden />
-                      {t.ctaIso}
-                    </a>
+                    <>
+                      <a href={isoHref} className={`st-btn ${edition.recommended ? "st-btn--primary" : "st-btn--ghost"}`}>
+                        <Download size={16} aria-hidden />
+                        {t.ctaIso}
+                      </a>
+                      <a href={installationGuide("desktop")} className="st-btn st-btn--ghost">
+                        <ArrowUpRight size={16} aria-hidden />
+                        {isAr ? "دليل التثبيت بالصور" : "Illustrated installation guide"}
+                      </a>
+                    </>
                   ) : (
                     <a href={installationGuide(edition.id)} className="st-btn st-btn--ghost">
                       <ArrowUpRight size={16} aria-hidden />
-                      {t.guide}
+                      {copy?.guide ?? t.guide}
                     </a>
                   )}
                 </article>
@@ -691,6 +689,13 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
               {isoReady ? (
                 <>
                   <p>{t.isoBody}</p>
+                  {isoVersion ? (
+                    <p className="mo3-release">
+                      <span>{t.isoVersionLabel}</span>
+                      <strong><bdi dir="ltr">{isoVersion}</bdi></strong>
+                      {isoSize ? <bdi>{isoSize}</bdi> : null}
+                    </p>
+                  ) : null}
                   <a href={isoHref} className="st-btn st-btn--primary">
                     <Download size={16} aria-hidden />
                     {t.ctaIso}
@@ -722,7 +727,7 @@ export function MoosV3({ locale, release, staticDownloadOrigin, showAppDirectory
         <div className="st-container">
           <Reveal className="mo3-final">
             <div className="mo3-final-art" aria-hidden="true">
-              <Image src="/images/moos/themes/aurora.webp" alt="" fill sizes="100vw" className="v3-cover" />
+              <Image src="/images/moos/themes/official/org.moos.ui2.aurora.webp" alt="" fill sizes="100vw" className="v3-cover" />
             </div>
             <Image src="/images/moos/moos-logo.png" alt="" width={72} height={72} className="mo3-final-logo" />
             <SplitHeadline as="h2" text={t.finalTitle} className="mo3-h2" />

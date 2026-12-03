@@ -40,7 +40,7 @@ export default async function OpengraphImage() {
               textTransform: "uppercase",
             }}
           >
-            moalfarras.space
+            moalfarras.de
           </div>
         </div>
 
@@ -84,7 +84,7 @@ export default async function OpengraphImage() {
               textTransform: "uppercase",
             }}
           >
-            moalfarras.space
+            moalfarras.de
           </div>
         </div>
       </div>

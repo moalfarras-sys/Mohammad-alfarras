@@ -12,6 +12,8 @@ export function normalizePublicImagePath(path?: string | null): string {
   if (value === "/images/moplayer-tv-banner.png") return "/images/moplayer-tv-banner-final.png";
   if (value === "/images/moplayer-cinema-frame.webp") return "/images/moplayer-hero-3d-final.png";
   if (value.startsWith("images/")) return `/${value}`;
+  const ownImage = value.match(/^https:\/\/(?:www\.)?moalfarras\.(?:space|de)(\/images\/.*)$/i);
+  if (ownImage) return ownImage[1];
   return value;
 }
 
@@ -20,8 +22,8 @@ export function normalizePublicImagePath(path?: string | null): string {
 const OPTIMIZABLE_IMAGE_HOSTS = new Set([
   "ckefrnalgnbuaxsuufyx.supabase.co",
   "xubrjnbolomqrgeutcfw.supabase.co",
-  "moalfarras.space",
-  "www.moalfarras.space",
+  "moalfarras.de",
+  "www.moalfarras.de",
 ]);
 
 /**

@@ -6,6 +6,6 @@ import { permanentRedirect } from "next/navigation";
  * weight and gives Mohammad a single admin URL to remember.
  */
 export default function AdminRedirect() {
-  const target = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space";
+  const target = process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de";
   permanentRedirect(target);
 }

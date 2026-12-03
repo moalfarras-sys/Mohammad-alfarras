@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
-import { GOOGLE_SITE_VERIFICATION } from "@/content/site";
+import { GOOGLE_SITE_VERIFICATION, SITE_URL } from "@/content/site";
 import { siteFontClassName } from "@/lib/fonts";
 
 import "./globals.css";
@@ -11,20 +11,19 @@ import "@/styles/studio-shell.css";
 import "@/styles/v3-motion.css";
 import "@/styles/studio-pages.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") || "https://moalfarras.space";
 const siteName = "Mohammad Alfarras";
 const defaultDescription =
   "Germany-based builder turning logistics discipline into clear web systems, Android TV products (MoPlayer), and Arabic technical storytelling.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Mohammad Alfarras — Web, MoPlayer, Arabic tech",
     template: "%s | Mohammad Alfarras",
   },
   description: defaultDescription,
   applicationName: "Moalfarras",
-  authors: [{ name: siteName, url: siteUrl }],
+  authors: [{ name: siteName, url: SITE_URL }],
   creator: siteName,
   publisher: siteName,
   alternates: {
@@ -37,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: siteUrl,
+    url: SITE_URL,
     siteName,
     title: "Mohammad Alfarras — Web, MoPlayer, Arabic tech",
     description: defaultDescription,
@@ -97,12 +96,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const rootPersonJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
-    "@id": `${siteUrl}/#person`,
+    "@id": `${SITE_URL}/#person`,
     name: siteName,
     alternateName: "محمد الفراس",
-    url: siteUrl,
+    url: SITE_URL,
     jobTitle: "Web developer, designer, and Arabic tech creator",
-    image: `${siteUrl}/images/protofeilnew.jpeg`,
+    image: `${SITE_URL}/images/protofeilnew.jpeg`,
     sameAs: [
       "https://www.youtube.com/@Moalfarras",
       "https://github.com/moalfarras-sys",
@@ -117,21 +116,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const rootOrgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "@id": `${siteUrl}/#organization`,
+    "@id": `${SITE_URL}/#organization`,
     name: "Moalfarras",
-    url: siteUrl,
-    founder: { "@id": `${siteUrl}/#person` },
-    logo: `${siteUrl}/images/logo.png`,
+    url: SITE_URL,
+    founder: { "@id": `${SITE_URL}/#person` },
+    logo: `${SITE_URL}/images/logo.png`,
     sameAs: ["https://www.youtube.com/@Moalfarras", "https://github.com/moalfarras-sys"],
   };
 
   const rootWebsiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": `${siteUrl}/#website`,
-    url: siteUrl,
+    "@id": `${SITE_URL}/#website`,
+    url: SITE_URL,
     name: siteName,
-    publisher: { "@id": `${siteUrl}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: ["en", "ar"],
   };
 

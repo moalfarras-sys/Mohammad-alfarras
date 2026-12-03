@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { pcFactsFrom } from "@/components/app/moplayer/family";
 import { MoPlayerHubPage } from "@/components/app/moplayer/hub-page";
 import { classicShots } from "@/components/app/moplayer/shots";
@@ -10,8 +11,6 @@ import { readLatestWindowsRelease } from "@/lib/windows-release";
 import { breadcrumbJsonLd, collectionPageJsonLd, jsonLdString } from "@/lib/seo-jsonld";
 import { repairMojibakeDeep } from "@/lib/text-cleanup";
 import type { Locale } from "@/types/cms";
-
-const SITE_URL = "https://moalfarras.space";
 
 // Search Console, Aug 2026: "moplayer" brings 54 impressions at position 4.2
 // and ZERO clicks. The old title ("تطبيقات MoPlayer") named the page instead of

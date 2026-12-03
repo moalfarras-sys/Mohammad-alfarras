@@ -1,0 +1,23 @@
+{
+  "sourceVersion": "44.20261201.1216",
+  "themes": [
+    {"id": "org.moos.ui2", "ar": "مداد الفيروز", "en": "Midad Turquoise", "tone": "dark"},
+    {"id": "org.moos.ui2.light", "ar": "موج النعناع", "en": "Mint Tide", "tone": "light"},
+    {"id": "org.moos.ui2.aurora", "ar": "محيط الشفق", "en": "Marine Aurora", "tone": "dark"},
+    {"id": "org.moos.ui2.aurora.light", "ar": "مرفأ الكوبالت", "en": "Morning Cobalt", "tone": "light"},
+    {"id": "org.moos.ui2.bloom", "ar": "مساء السوسن", "en": "Moonlit Iris", "tone": "dark"},
+    {"id": "org.moos.ui2.bloom.light", "ar": "مروج الخزامى", "en": "Morning Lavender", "tone": "light"},
+    {"id": "org.moos.ui2.amethyst", "ar": "مغيب الجمشت", "en": "Mulberry Amethyst", "tone": "dark"},
+    {"id": "org.moos.ui2.amethyst.light", "ar": "ميسم الليلك", "en": "Misty Lilac", "tone": "light"},
+    {"id": "org.moos.ui2.nova", "ar": "مدار النيلة", "en": "Midnight Indigo", "tone": "dark"},
+    {"id": "org.moos.ui2.nova.light", "ar": "مزن لازوردية", "en": "Misty Azure", "tone": "light"},
+    {"id": "org.moos.ui2.midnight", "ar": "مسك قطبي", "en": "Midnight Cyan", "tone": "dark"},
+    {"id": "org.moos.ui2.midnight.light", "ar": "مرآة الجليد", "en": "Mirror Ice", "tone": "light"},
+    {"id": "org.moos.ui2.dev", "ar": "منجم الزمرد", "en": "Midnight Emerald", "tone": "dark"},
+    {"id": "org.moos.ui2.dev.light", "ar": "مرج المريمية", "en": "Meadow Sage", "tone": "light"},
+    {"id": "org.moos.ui2.gaming", "ar": "مخمل الفوشيا", "en": "Magenta Velvet", "tone": "dark"},
+    {"id": "org.moos.ui2.gaming.light", "ar": "مورد التوت", "en": "Mulberry Blush", "tone": "light"},
+    {"id": "org.moos.ui2.study", "ar": "مشكاة العنبر", "en": "Molten Amber", "tone": "dark"},
+    {"id": "org.moos.ui2.study.light", "ar": "مخطوط رملي", "en": "Manuscript Sand", "tone": "light"}
+  ]
+}

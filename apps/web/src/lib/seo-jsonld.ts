@@ -1,7 +1,7 @@
+import { SITE_URL } from "@/content/site";
 import type { Locale } from "@/types/cms";
 import { repairMojibakeDeep } from "@/lib/text-cleanup";
 
-const BASE_URL = "https://moalfarras.space";
 const SITE_NAME = "Mohammad Alfarras";
 
 export function breadcrumbJsonLd(
@@ -15,7 +15,7 @@ export function breadcrumbJsonLd(
       "@type": "ListItem",
       position: idx + 1,
       name: item.name,
-      item: `${BASE_URL}${item.path.startsWith("/") ? item.path : `/${locale}/${item.path}`}`,
+      item: `${SITE_URL}${item.path.startsWith("/") ? item.path : `/${locale}/${item.path}`}`,
     })),
   };
 }
@@ -24,12 +24,12 @@ export function profilePageJsonLd(locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
-    "@id": `${BASE_URL}/${locale}/#profile`,
-    url: `${BASE_URL}/${locale}`,
+    "@id": `${SITE_URL}/${locale}/#profile`,
+    url: `${SITE_URL}/${locale}`,
     name: locale === "ar" ? "محمد الفراس — موقع شخصي" : `${SITE_NAME} — Personal site`,
     inLanguage: locale === "ar" ? "ar-SA" : "en-US",
-    mainEntity: { "@id": `${BASE_URL}/#person` },
-    about: { "@id": `${BASE_URL}/#person` },
+    mainEntity: { "@id": `${SITE_URL}/#person` },
+    about: { "@id": `${SITE_URL}/#person` },
   };
 }
 
@@ -37,11 +37,11 @@ export function personExpandedJsonLd(locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
-    "@id": `${BASE_URL}/#person`,
+    "@id": `${SITE_URL}/#person`,
     name: SITE_NAME,
     alternateName: "محمد الفراس",
-    url: `${BASE_URL}/${locale}`,
-    image: `${BASE_URL}/images/protofeilnew.jpeg`,
+    url: `${SITE_URL}/${locale}`,
+    image: `${SITE_URL}/images/protofeilnew.jpeg`,
     jobTitle: locale === "ar" ? "مطور ويب، مصمم، صانع محتوى تقني" : "Web developer, designer, Arabic tech creator",
     knowsAbout: [
       "Business websites",
@@ -74,14 +74,14 @@ export function professionalServiceJsonLd(locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    "@id": `${BASE_URL}/#service`,
+    "@id": `${SITE_URL}/#service`,
     name: isAr ? "محمد الفراس — تصميم وتطوير مواقع" : `${SITE_NAME} — Website Design & Development`,
-    url: `${BASE_URL}/${locale}`,
-    image: `${BASE_URL}/images/protofeilnew.jpeg`,
+    url: `${SITE_URL}/${locale}`,
+    image: `${SITE_URL}/images/protofeilnew.jpeg`,
     description: isAr
       ? "تصميم مواقع احترافية، صفحات هبوط، متاجر إلكترونية وتطبيقات ويب سريعة بالعربية والإنجليزية والألمانية."
       : "Professional website design, landing pages, online stores, and fast web apps in Arabic, English, and German.",
-    founder: { "@id": `${BASE_URL}/#person` },
+    founder: { "@id": `${SITE_URL}/#person` },
     availableLanguage: ["ar", "en", "de"],
     areaServed: [
       { "@type": "Country", name: "Syria" },
@@ -117,13 +117,13 @@ export function collectionPageJsonLd(
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "@id": `${BASE_URL}/${locale}/${slug}#collection`,
-    url: `${BASE_URL}/${locale}/${slug}`,
+    "@id": `${SITE_URL}/${locale}/${slug}#collection`,
+    url: `${SITE_URL}/${locale}/${slug}`,
     name,
     description,
     inLanguage: locale === "ar" ? "ar-SA" : "en-US",
-    author: { "@id": `${BASE_URL}/#person` },
-    isPartOf: { "@id": `${BASE_URL}/#website` },
+    author: { "@id": `${SITE_URL}/#person` },
+    isPartOf: { "@id": `${SITE_URL}/#website` },
   };
 }
 
@@ -137,12 +137,12 @@ export function creativeWorkJsonLd(project: {
   return {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
-    "@id": `${BASE_URL}/${project.locale}/work/${project.slug}#work`,
-    url: `${BASE_URL}/${project.locale}/work/${project.slug}`,
+    "@id": `${SITE_URL}/${project.locale}/work/${project.slug}#work`,
+    url: `${SITE_URL}/${project.locale}/work/${project.slug}`,
     name: project.title,
     description: project.summary,
-    image: project.image.startsWith("http") ? project.image : `${BASE_URL}${project.image}`,
-    author: { "@id": `${BASE_URL}/#person` },
+    image: project.image.startsWith("http") ? project.image : `${SITE_URL}${project.image}`,
+    author: { "@id": `${SITE_URL}/#person` },
     inLanguage: project.locale === "ar" ? "ar-SA" : "en-US",
   };
 }
@@ -166,8 +166,8 @@ export function softwareApplicationJsonLd(params: {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "@id": `${BASE_URL}/${params.locale}/${params.path}#software`,
-    url: `${BASE_URL}/${params.locale}/${params.path}`,
+    "@id": `${SITE_URL}/${params.locale}/${params.path}#software`,
+    url: `${SITE_URL}/${params.locale}/${params.path}`,
     name: params.name,
     description: params.description,
     applicationCategory: "MultimediaApplication",
@@ -184,7 +184,7 @@ export function softwareApplicationJsonLd(params: {
       priceCurrency: "EUR",
       availability: "https://schema.org/InStock",
     },
-    publisher: { "@id": `${BASE_URL}/#person` },
+    publisher: { "@id": `${SITE_URL}/#person` },
   };
 }
 
@@ -243,8 +243,8 @@ export function videoObjectJsonLd(video: {
     embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
     contentUrl: `https://www.youtube.com/watch?v=${video.youtubeId}`,
     inLanguage: video.locale === "ar" ? "ar-SA" : "en-US",
-    author: { "@id": `${BASE_URL}/#person` },
-    publisher: { "@id": `${BASE_URL}/#organization` },
+    author: { "@id": `${SITE_URL}/#person` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
   };
 }
 
@@ -252,11 +252,11 @@ export function contactPageJsonLd(locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "ContactPage",
-    "@id": `${BASE_URL}/${locale}/contact#contact`,
-    url: `${BASE_URL}/${locale}/contact`,
+    "@id": `${SITE_URL}/${locale}/contact#contact`,
+    url: `${SITE_URL}/${locale}/contact`,
     name: locale === "ar" ? "تواصل مع محمد الفراس" : "Contact Mohammad Alfarras",
     inLanguage: locale === "ar" ? "ar-SA" : "en-US",
-    about: { "@id": `${BASE_URL}/#person` },
+    about: { "@id": `${SITE_URL}/#person` },
   };
 }
 
@@ -269,12 +269,12 @@ export function webPageJsonLd(params: {
   return {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "@id": `${BASE_URL}${params.path}#webpage`,
-    url: `${BASE_URL}${params.path}`,
+    "@id": `${SITE_URL}${params.path}#webpage`,
+    url: `${SITE_URL}${params.path}`,
     name: params.name,
     description: params.description,
     inLanguage: params.locale === "ar" ? "ar-SA" : "en-US",
-    isPartOf: { "@id": `${BASE_URL}/#website` },
+    isPartOf: { "@id": `${SITE_URL}/#website` },
   };
 }
 

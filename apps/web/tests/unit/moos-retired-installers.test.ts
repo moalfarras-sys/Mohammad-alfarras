@@ -23,7 +23,7 @@ describe("retired MoOS conversion entrypoints", () => {
         });
         expect(result.error).toBeUndefined();
         expect(result.status).toBe(78);
-        expect(result.stdout).toContain("installation.html");
+        expect(result.stdout).toContain("https://moalfarras.de/downloads/moos/installation");
         expect(result.stdout).toContain("moai-do update");
         expect(existsSync(trace)).toBe(false);
       }

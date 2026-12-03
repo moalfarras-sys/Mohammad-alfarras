@@ -270,16 +270,16 @@ export function InstallOnTv({
       title: t2(locale, "Type the code", "اكتب الرمز"),
       body: t2(
         locale,
-        `Type the code below in Downloader and press Go — or type the short link. The ${productName} APK downloads and Android offers to install it. If it asks, allow Downloader to install unknown apps.`,
-        `اكتب الرمز أدناه في Downloader واضغط Go، أو اكتب الرابط القصير. يُنزَّل ملف ${productName} ويعرض أندرويد تثبيته. إن طُلب منك، اسمح لـ Downloader بتثبيت التطبيقات غير المعروفة.`,
+        `Type the code below in Downloader and press Go to open the official page, then choose Download APK for ${productName}. To start the download directly, type the short link instead. If Android asks, allow Downloader to install unknown apps.`,
+        `اكتب الرمز أدناه في Downloader واضغط Go لفتح الصفحة الرسمية، ثم اختر تنزيل APK الخاص بـ ${productName}. لبدء التنزيل مباشرةً، اكتب الرابط القصير بدلًا من الرمز. إن طلب أندرويد، اسمح لـ Downloader بتثبيت التطبيقات غير المعروفة.`,
       ),
     },
     {
       title: t2(locale, "Install and activate", "ثبّت وفعّل"),
       body: t2(
         locale,
-        "Open the app, scan the QR code with your phone and add your own Xtream or M3U source at moalfarras.space/activate.",
-        "افتح التطبيق، وامسح رمز QR بهاتفك، ثم أضف مصدر Xtream أو M3U الخاص بك عبر moalfarras.space/activate.",
+        "Open the app, scan the QR code with your phone and add your own Xtream or M3U source at moalfarras.de/activate.",
+        "افتح التطبيق، وامسح رمز QR بهاتفك، ثم أضف مصدر Xtream أو M3U الخاص بك عبر moalfarras.de/activate.",
       ),
     },
   ];
@@ -329,7 +329,7 @@ export function InstallOnTv({
                 {t2(locale, "Both apps on one TV page:", "التطبيقان في صفحة واحدة للتلفزيون:")}
               </span>
               <a href={tvInstallPagePath} className={cx(styles.focusRing, styles.code, "rounded-lg px-1 font-bold text-white underline-offset-4 hover:underline")} dir="ltr">
-                moalfarras.space/tv
+                moalfarras.de/tv
               </a>
             </div>
             {extra}

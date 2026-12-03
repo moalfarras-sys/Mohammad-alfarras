@@ -162,4 +162,6 @@ test("MoOS and both installation guides stay on the public origin", async ({ pag
   await expect(page).toHaveURL(`${origin}/downloads/moos/installation`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://moalfarras.de/downloads/moos/installation");
+  await page.locator('a[href="#arm"]').first().click();
+  await expect(page.locator('#arm a.st-btn--primary')).toHaveAttribute("href", /^https:\/\/github\.com\/moalfarras-sys\/moos-image\/actions\/runs\/\d+#artifacts$/);
 });

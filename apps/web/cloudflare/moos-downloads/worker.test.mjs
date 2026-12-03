@@ -64,7 +64,7 @@ test('retired immutable paths return 410 without silently redirecting or reading
     const result = await request({}, method, {}, `/releases/${version}/x86_64/moos-offline.iso${suffix}`);
     assert.equal(result.response.status, 410);
     assert.equal(result.response.headers.get('Location'), null);
-    assert.match(result.response.headers.get('Link'), /latest-version/);
+    assert.equal(result.response.headers.get('Link'), '<https://moalfarras.de/ar/moos>; rel="latest-version"');
     assert.equal(result.calls.length, 0);
   }
 });

@@ -1,19 +1,17 @@
 # MoOS ISO delivery
 
-The public Arabic/English frontend is
-`https://moos-site.moalfarras-moos.workers.dev/ar/` or `/en/`.
-Existing `moalfarras.space` MoOS entrypoints use scoped CDN redirects to that
-independent static host. ISO requests use `/api/os/download?type=iso`, with
-`asset=signature` or `asset=checksum` for verification files. R2 bytes stream
-from the separate `moos-downloads` Worker; no multi-GB file is buffered by a
-Vercel function. See [the independent hosting handoff](MOOS_FREE_HOSTING.md).
+The public pages are [MoOS in Arabic](https://moalfarras.de/ar/moos) and
+[MoOS in English](https://moalfarras.de/en/moos). The public web app serves the
+installation guides, manifests, scripts, and download redirects through the
+static MoOS Worker. Visit `/api/os/download?type=iso` for the ISO and add
+`asset=signature` or `asset=checksum` to retrieve its verification files.
 
-The private R2 Standard bucket `moos-releases` is served by a persistent named
-Worker, not an expiring preview or `r2.dev` URL. Existing site DNS remains intact.
-A dedicated custom download/service domain remains an operating improvement;
-workers.dev has been publicly verified but is not a promise of unbounded quotas.
+The `moos-downloads` Worker streams the ISO and sidecars from the private R2
+Standard bucket `moos-releases`. [Latest release manifest](https://moalfarras.de/downloads/moos/latest-moos.json)
+and [public delivery proof](https://moalfarras.de/downloads/moos/delivery-proof.json)
+identify the release currently offered to visitors.
 
-## Qualified release
+## Historical 1022 verification
 
 - Version: `44.20261010.1022`, generic x86-64 UEFI desktop ISO.
 - Source: `1a73a4e08b33d5a49f0eda42947acaca037d0d9a`.

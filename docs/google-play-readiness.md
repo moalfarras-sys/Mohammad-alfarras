@@ -1,101 +1,124 @@
-# MoPlayer Google Play Readiness
+# MoPlayer Google Play readiness
 
-Last updated: 2026-05-09
+Last reviewed: 2026-11-13. Pro 2.7.6/76 closed Alpha and TV opt-in were submitted to Google for review;
+Classic remains a separate candidate. Current Console state is recorded in
+`artifacts/google-play/pro-2026-11-12/console-progress.json`. Neither a local build
+nor an accepted draft is a published Play Store app.
 
-## Current Release State
-
-| Product | Package | Version | Target SDK | Artifact for Play |
+| Product | Package | Candidate | Target | Store artifact |
 | --- | --- | --- | --- | --- |
-| MoPlayer Classic | `com.mo.moplayer` | `2.2.3` / code `9` | `35` | `bundlePlayRelease` AAB |
-| MoPlayer Pro | `com.moalfarras.moplayerpro` | `2.1.0` / code `4` | `35` | `bundleRelease` AAB |
+| MoPlayer Classic | `com.mo.moplayer` | 2.5.3 / 28 | 36 | `bundlePlayRelease` AAB |
+| MoPlayer Pro | `com.moalfarras.moplayerpro` | 2.7.6 / 76 | 36 | `bundlePlayRelease` AAB |
 
-Google Play currently requires new apps and app updates to target Android 15 / API 35 or higher, except Android TV apps may target Android 14 / API 34 or higher. Both local projects are now aligned at API 35 so the package is safer for phone + TV submission.
+The public sideload releases remain Classic 2.5.1/26 and Pro 2.7.5/75 until a
+qualified replacement is actually published. Do not change the public version
+constants or release rows just because a local AAB was built. Inspect Console's
+existing version codes and signing history before uploading either candidate.
 
-## Store Listing Draft
+## Actual distribution boundaries
 
-### App Name
+Both apps have `distribution=play|sideload` flavors. Play declares no
+`REQUEST_INSTALL_PACKAGES`, APK FileProvider or installation receiver. Its update
+screen opens Google Play; configuration/activation/source services still operate.
+The sideload edition retains its verified APK downloader/installer. Existing
+package IDs, product slugs, Room schemas and release signing certificate are kept.
+Both Play manifests expose phone + TV launchers with optional touchscreen/leanback
+hardware and no broad media/storage/GPS permissions. Sources are user supplied;
+no IPTV servers, provider accounts or content subscriptions ship with the app.
 
-MoPlayer
+Pro Play requires API24+ for Google's automatic protection of paid downloads;
+sideload keeps API23. Play disables optional network widgets and legacy YouTube
+preview lookup/WebViews. Its LibVLC and FFmpeg native dependencies have pinned
+source builds, exclusions, notices and verified public corresponding-source
+releases. Sideload's upstream LibVLC/legacy integrations are independently scoped.
 
-### Short Description
+Classic targets API 36 and uses VLC 3.6.5 (compatible with Kotlin 2.0.21); its old
+3.5.1 ARM64 ELF libraries used 4KB alignment. The new native libraries and Pro's
+existing 3.7.6 are verified at 16KB LOAD alignment. Play native packaging is
+uncompressed/page-aligned. Pro disables APK splitting for AAB builds, resolving a
+real resource-shrinking failure. Play bundles include ARM32/64 and x86/64, with
+Google Play delivering the matching ABI instead of all native libraries to every
+device. Classic's common+ARM AAB budget remains 90 MiB and its ARM64 APK budget
+remains 55 MiB; separately delivered x86 libraries do not consume the ARM budget.
 
-Android TV media player for your own M3U and Xtream sources.
+## Build and verify
 
-### Full Description
+From the repository root (Node 24, JDK 17, Android SDK 36):
 
-MoPlayer is an Android and Android TV media player built for clean navigation, TV remote control, website activation, and clear source management.
-
-Use MoPlayer to connect media sources you are allowed to use, including M3U playlists and Xtream-compatible provider details. The app focuses on playback ergonomics, local favorites, server sync, weather and football widgets, and a polished TV-first interface.
-
-Important: MoPlayer is a player only. It does not provide channels, movies, series, playlists, subscriptions, or copyrighted media. Users are responsible for the legality of every source they connect.
-
-Key features:
-
-- Android TV and remote-friendly interface
-- M3U and Xtream source support
-- Website activation flow through moalfarras.space
-- Runtime configuration from the server
-- Weather and football widgets from server-side providers
-- Favorites and continue-watching surfaces
-- Support and privacy pages on the official website
-
-Official website: https://moalfarras.space/en/apps/moplayer
-Privacy policy: https://moalfarras.space/en/privacy
-Support: https://moalfarras.space/en/support
-
-### Search Keywords To Use Naturally
-
-MoPlayer, Android TV media player, M3U player, Xtream player, IPTV player, APK download, TV media app, Moalfarras.
-
-Do not claim free channels, free movies, live TV subscriptions, or copyrighted media access.
-
-## Data Safety Draft
-
-Use this as the Play Console starting point, then confirm against the actual build and any enabled third-party SDKs.
-
-| Data Area | Expected Answer |
-| --- | --- |
-| Personal info | The website support flow may collect name, email, optional WhatsApp, and message when the user submits support/contact forms. |
-| App activity | Local playback history/favorites may be stored on device for user functionality. |
-| App info and performance | Crash/performance data only if a crash analytics SDK is added. No crash SDK is currently identified in the Android dependencies. |
-| Location | Weather widget can use coarse/fine location if the user grants permission. |
-| User IDs/device IDs | Activation uses a generated app/device identifier, not hardware MAC address. |
-| Sharing | Do not share user data with third parties except configured infrastructure providers needed to operate support/API flows. |
-| Encryption in transit | Yes, website/API traffic uses HTTPS. User-provided media sources may use HTTP when the provider only supports HTTP. |
-| Account deletion | No first-party account is required for base use. Support deletion requests should go through the published privacy contact. |
-
-## Release Checklist
-
-- Confirm Play Console developer account and app package name before first upload.
-- Use Play App Signing and keep the upload key private.
-- Build an AAB, not the sideload APK, for Play distribution.
-- Upload screenshots for TV and phone/tablet if both form factors remain enabled.
-- Complete App content forms: Privacy Policy, Data Safety, Target audience, Ads, App access, Content rating.
-- Keep provider/API keys server-side. Do not ship SportMonks, API-Football, Supabase service-role, or admin secrets inside Android.
-- Verify `https://moalfarras.space/.well-known/assetlinks.json` after setting `ANDROID_APP_CERT_SHA256` in Vercel.
-- Run a real device/TV smoke test before production rollout.
-
-## Build Commands
-
-```powershell
-cd apps/moplayer-android
-.\gradlew.bat clean bundlePlayRelease
+```sh
+npm run verify:android
+node scripts/run-gradle.mjs classic bundlePlayRelease --max-workers=2
+node scripts/run-gradle.mjs pro bundlePlayRelease --max-workers=2
 ```
 
-```powershell
-cd apps/moplayer-pro-android
-.\gradlew.bat clean bundleRelease
+Build APKs in separate invocations from AABs. The bundle invocation disables APK
+splits globally, as required by Android's resource shrinker. Play AAB paths:
+
+- Classic: `apps/moplayer-android/build-output/app/outputs/bundle/playRelease/app-play-release.aab`
+- Pro: `apps/moplayer-pro-android/app/build/outputs/bundle/playRelease/app-play-release.aab`
+
+With official [bundletool](https://github.com/google/bundletool/releases) 1.18.3:
+
+```sh
+python3 scripts/android-play-preflight.py classic <classic.aab> --bundletool <bundletool.jar> --report <verification.json>
+python3 scripts/android-play-preflight.py pro <pro.aab> --bundletool <bundletool.jar> --report <verification.json>
 ```
 
-## Website Indexing Checklist
+Use JDK 17's `--java`, `--keytool`, `--jarsigner` paths if they are not on PATH.
+Preflight validates the actual AAB, package/target/launchers, forbidden permissions,
+non-debug signing certificate, 16KB bundle config and every 64-bit native ELF LOAD
+segment, plus a limited secret-material scan. It is not a malware certification,
+Play pre-launch report, device-codec qualification or publication receipt.
 
-- `robots.txt` allows public pages and disallows admin/API.
-- `sitemap.xml` includes localized app/product/support/privacy URLs.
-- Product pages include canonical URLs and language alternates.
-- Product pages include `SoftwareApplication` / `MobileApplication` JSON-LD with a free offer and package name.
-- Submit `https://moalfarras.space/sitemap.xml` in Google Search Console.
-- Use URL Inspection for:
-  - `https://moalfarras.space/en/apps/moplayer`
-  - `https://moalfarras.space/ar/apps/moplayer`
-  - `https://moalfarras.space/en/support`
-  - `https://moalfarras.space/en/privacy`
+## Store materials
+
+- Finished EN/AR metadata: [`google-play/listings`](google-play/listings).
+- Source-based disclosure worksheet: [Data safety](google-play/DATA_SAFETY.md).
+- Account/app-access/testing/rollback steps: [review handoff](google-play/APP_REVIEW.md).
+- `node scripts/prepare-google-play-assets.mjs <output-dir>` exports existing brand
+  artwork: 512px RGBA icon, 1024×500 RGB feature graphic and 320×180 RGB TV banner.
+  Uses the repository's installed Sharp. `--write-tv-banner` also regenerates Pro's
+  bundled named TV launcher banner from its native SVG layout. No app screenshot
+  is synthesized by this exporter.
+- Capture the real product with only original synthetic art/catalogs; no owner's
+  provider screenshots or credentials. `StoreSurfaceInstrumentedTest` checks the
+  actual Pro shell and Compose semantics, not only a view-model field. Classic's
+  Home/surface fixtures cover the real Room-to-View path. Local captures stay out
+  of Git and should be verified visually before selection for Console.
+- Privacy URLs: `https://moalfarras.space/en/privacy` and `/ar/privacy`. Their
+  updated text covers both apps, local sources, QR transfer, activation IDs,
+  weather, Cast, support, retention and deletion. Verify the deployed content
+  before entering the URL into the store form.
+
+## Evidence and unfinished gates
+
+The Pro follow-up is recorded in
+[_audit/MOPLAYER_PRO_PLAY_2026-11-12.md](_audit/MOPLAYER_PRO_PLAY_2026-11-12.md).
+Pro Play now disables optional network weather/geolocation and football services
+with a flavor boundary, retains offline effects/clock, preserves explicit HTTPS,
+and keeps provider artwork out of the first-party proxy. Its launcher icon was
+polished without replacing the Compose screen design. The GPL-labelled Jellyfin
+AAR was replaced by a reproducible LGPL-configured FFmpeg audio build with the
+documented Apache JNI TrueHD correction. Exact source/relink materials and an
+original review fixture are public GitHub assets; neither is a Play app release.
+
+Record exact test results, artifact hashes, source commit and publication state in
+[the current preparation audit](_audit/GOOGLE_PLAY_PREPARATION_2026-11-07.md).
+CI runs unit/Lint for both distributions and API29 phone / API36 TV device suites
+for both flavors. A successful local build is not a successful Console upload.
+
+At the last connection attempt, Work reported local browser access disabled. The
+owner plans to enable it; no authenticated Play Console account/app state has yet
+been observed. App records, prior upload certificates, rating/audience/pricing,
+Data safety forms, testing eligibility and Google review are still Console gates.
+Do not invent these answers, accept new legal terms silently, transfer private
+signing keys, or announce a Play Store listing before verifying the real result.
+
+Primary sources checked 2026-11-07:
+
+- [Target API policy](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en): phone new/update submissions now require API36; TV has a separate lower floor.
+- [TV distribution and quality](https://developer.android.com/training/tv/publishing/distribute), [TV quality checklist](https://developer.android.com/docs/quality-guidelines/tv-app-quality).
+- [Native 16KB guidance](https://developer.android.com/guide/practices/page-sizes).
+- [Play device/network abuse policy](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en): Play must manage app updates.
+- [Store asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
+- [Android16 Back behavior](https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back).

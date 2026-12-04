@@ -30,6 +30,8 @@ class MovieDetailActivity : BaseTvActivity() {
 
     private var isFavorite = false
     private var watchProgress: Int = 0
+    private var currentMovieId: String? = null
+    private var refreshProgressOnResume = false
     
     private lateinit var longPressDetector: com.mo.moplayer.ui.common.LongPressDetector
 
@@ -43,10 +45,19 @@ class MovieDetailActivity : BaseTvActivity() {
             finish()
             return
         }
+        currentMovieId = movieId
 
         setupClickListeners()
         observeViewModel()
         viewModel.loadMovie(movieId)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshProgressOnResume) {
+            refreshProgressOnResume = false
+            currentMovieId?.let { viewModel.refreshWatchProgress(it) }
+        }
     }
 
     private fun setupClickListeners() {
@@ -269,12 +280,15 @@ class MovieDetailActivity : BaseTvActivity() {
         val streamUrl = movie.streamUrl
         if (streamUrl.isNullOrEmpty()) return
 
+        refreshProgressOnResume = true
         val intent = Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_STREAM_URL, streamUrl)
             putExtra(PlayerActivity.EXTRA_TITLE, movie.name)
             putExtra(PlayerActivity.EXTRA_TYPE, "MOVIE")
             putExtra(PlayerActivity.EXTRA_CONTENT_ID, movie.movieId)
-            putExtra("start_position", startPosition)
+            putExtra(PlayerActivity.EXTRA_POSTER_URL, movie.streamIcon)
+            putExtra(PlayerActivity.EXTRA_RESUME_POSITION, startPosition)
+            putExtra(PlayerActivity.EXTRA_START_FROM_BEGINNING, startPosition == 0L)
         }
         startActivity(intent)
     }
@@ -344,11 +358,6 @@ class MovieDetailActivity : BaseTvActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_MENU -> {
                 binding.btnPlay.performClick()
                 return true

@@ -51,7 +51,7 @@ class XtreamSupportTest {
     @Test
     fun activationSourceNormalizesNestedServerEndpoint() {
         val credentials = XtreamSupport.extractActivationSource(
-            "https://moalfarras.space/activate?server=http%3A%2F%2Fexample.test%3A80%2Fget.php%3Ftype%3Dm3u_plus&username=user&password=pass",
+            "https://moalfarras.de/activate?server=http%3A%2F%2Fexample.test%3A80%2Fget.php%3Ftype%3Dm3u_plus&username=user&password=pass",
         )
 
         assertNotNull(credentials)

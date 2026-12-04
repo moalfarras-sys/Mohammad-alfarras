@@ -21,7 +21,7 @@ import com.mo.moplayer.data.local.entity.*
         ServerSyncStateEntity::class,
         ContentSearchEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class MoPlayerDatabase : RoomDatabase() {
@@ -44,6 +44,15 @@ abstract class MoPlayerDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Schema unchanged. This version bump gives current installs a non-destructive
                 // migration path so app updates keep the cached library and watch state.
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE movies ADD COLUMN serverOrder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_movies_serverOrder` ON `movies` (`serverOrder`)")
+                db.execSQL("ALTER TABLE series ADD COLUMN serverOrder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_series_serverOrder` ON `series` (`serverOrder`)")
             }
         }
     }

@@ -172,7 +172,7 @@ internal fun activationImportReason(failure: Throwable, strings: AppStrings): St
     else -> strings.activationImportGeneric
 }
 
-/** Message for a failure of the moalfarras.space activation service itself (not of the provider). */
+/** Message for a failure of the moalfarras.de activation service itself (not of the provider). */
 internal fun activationServiceMessage(failure: Throwable, strings: AppStrings): String =
     if (isTransientActivationFailure(failure)) strings.activationServiceUnavailable else strings.activationCreateFailed
 

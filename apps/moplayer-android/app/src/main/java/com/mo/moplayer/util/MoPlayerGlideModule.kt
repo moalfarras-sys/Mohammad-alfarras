@@ -13,13 +13,7 @@ import com.bumptech.glide.load.engine.cache.LruResourceCache
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.module.AppGlideModule
 import com.bumptech.glide.request.RequestOptions
-import okhttp3.OkHttpClient
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.io.InputStream
-import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.X509TrustManager
 
 /**
  * Custom Glide module for optimized image loading and caching
@@ -35,9 +29,6 @@ class MoPlayerGlideModule : AppGlideModule() {
         // Memory cache based on available memory (12-20% of app memory)
         private const val MEMORY_CACHE_PERCENTAGE = 0.15
 
-        // Many IPTV image CDNs reject non-browser clients; keep this close to the image stack.
-        private const val IMAGE_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android TV; MoPlayer Classic) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
     }
     
     override fun applyOptions(context: Context, builder: GlideBuilder) {
@@ -79,29 +70,7 @@ class MoPlayerGlideModule : AppGlideModule() {
     }
 
     override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
-        val trustManager = object : X509TrustManager {
-            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
-            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
-            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-        }
-        val sslContext = SSLContext.getInstance("TLS").apply {
-            init(null, arrayOf(trustManager), SecureRandom())
-        }
-        val client = OkHttpClient.Builder()
-            .sslSocketFactory(sslContext.socketFactory, trustManager)
-            .hostnameVerifier { _, _ -> true }
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
-            .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header("Accept", "image/jpeg,image/png,image/webp,image/*;q=0.8,*/*;q=0.5")
-                    .header("Accept-Language", "en-US,en;q=0.9,ar;q=0.8")
-                    .header("User-Agent", IMAGE_USER_AGENT)
-                    .build()
-                chain.proceed(request)
-            }
-            .build()
+        val client = posterHttpClient()
         registry.replace(GlideUrl::class.java, InputStream::class.java, OkHttpUrlLoader.Factory(client))
     }
     

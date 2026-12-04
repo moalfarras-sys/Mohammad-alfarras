@@ -1,0 +1,1 @@
+Google Play edition with store-managed updates and a refined orange app icon. Safer source connections and artwork loading. Network weather and match services are disabled in this edition; offline effects and the clock remain. Library, source import and playback features are retained.

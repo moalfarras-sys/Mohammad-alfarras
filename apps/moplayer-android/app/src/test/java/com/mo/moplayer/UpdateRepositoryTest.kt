@@ -34,7 +34,7 @@ class UpdateRepositoryTest {
             body = body,
             currentVersionCode = 15,
             currentVersionName = "2.2.9",
-            absolutize = { "https://moalfarras.space/${it.trimStart('/')}" }
+            absolutize = { "https://moalfarras.de/${it.trimStart('/')}" }
         )
 
         assertEquals("2.2.10", info.latestVersionName)
@@ -47,7 +47,7 @@ class UpdateRepositoryTest {
         assertTrue(info.forceUpdate)
         assertTrue(info.updateAvailable)
         assertEquals(
-            "https://moalfarras.space/api/app/download/latest?product=moplayer",
+            "https://moalfarras.de/api/app/download/latest?product=moplayer",
             info.downloadUrl
         )
     }

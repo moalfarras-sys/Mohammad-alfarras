@@ -78,6 +78,10 @@ class UpdateStrings(
     val licensesClose: String,
     val licensesIntro: String,
     val licensesFooter: String,
+    val playManagedTitle: String,
+    val playManagedBody: String,
+    val openPlayStore: String,
+    val playStoreUnavailable: String,
 ) {
     fun error(error: UpdateError, detail: String = ""): String = when (error) {
         UpdateError.NETWORK -> errNetwork
@@ -98,10 +102,13 @@ class UpdateStrings(
 }
 
 /** Library list for the built-in notice (names and licenses stay in English in both languages). */
-internal const val BUILT_IN_LICENSE_LIST =
+internal val BUILT_IN_LICENSE_LIST =
     "• AndroidX Media3 (ExoPlayer) — Apache License 2.0\n" +
-        "• LibVLC for Android (VideoLAN) — GNU LGPL 2.1 or later\n" +
-        "• FFmpeg (inside LibVLC) — GNU LGPL 2.1 or later\n" +
+        "• AndroidX FFmpeg audio decoder — Apache 2.0; FFmpeg 6.1.6 — GNU LGPL 2.1 or later\n" +
+        (if (com.moalfarras.moplayerpro.BuildConfig.SIDELOAD_UPDATES)
+            "• LibVLC native engine — LGPL and GPL components; see detailed notices\n"
+        else
+            "• MoPlayer LibVLC build (VideoLAN) and its FFmpeg — GNU LGPL 2.1 or later\n") +
         "• ZXing — Apache License 2.0\n" +
         "• Coil — Apache License 2.0\n" +
         "• OkHttp, Okio and Retrofit (Square) — Apache License 2.0\n" +
@@ -110,6 +117,10 @@ internal const val BUILT_IN_LICENSE_LIST =
         "• Kotlin, kotlinx.coroutines and kotlinx.serialization — Apache License 2.0"
 
 private val EnUpdateStrings = UpdateStrings(
+    playManagedTitle = "Updates from Google Play",
+    playManagedBody = "Google Play manages this version. Enable automatic updates in the store, or open the app listing to check for updates.",
+    openPlayStore = "Open Google Play",
+    playStoreUnavailable = "Google Play could not be opened on this device.",
     blockUpdateTitle = "Update required",
     blockUpdateBody = "This version of MoPlayer Pro is no longer supported. Install the latest version to keep watching.",
     blockMaintenanceTitle = "Under maintenance",
@@ -176,6 +187,10 @@ private val EnUpdateStrings = UpdateStrings(
 )
 
 private val ArUpdateStrings = UpdateStrings(
+    playManagedTitle = "التحديث عبر Google Play",
+    playManagedBody = "تأتي تحديثات هذه النسخة من Google Play. فعّل التحديثات التلقائية من إعدادات المتجر أو افتح صفحة التطبيق للتحقق من تحديث جديد.",
+    openPlayStore = "فتح Google Play",
+    playStoreUnavailable = "تعذّر فتح Google Play على هذا الجهاز.",
     blockUpdateTitle = "يلزم التحديث",
     blockUpdateBody = "لم يعد هذا الإصدار من MoPlayer Pro مدعومًا. ثبّت أحدث إصدار لمتابعة المشاهدة.",
     blockMaintenanceTitle = "التطبيق قيد الصيانة",

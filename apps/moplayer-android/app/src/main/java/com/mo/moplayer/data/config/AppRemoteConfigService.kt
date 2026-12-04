@@ -27,14 +27,7 @@ class AppRemoteConfigService @Inject constructor(
     }
     suspend fun fetchConfig(): AppRemoteConfig = withContext(Dispatchers.IO) {
         try {
-            val body = fetchConfigBody()
-            if (body.isBlank()) {
-                saveFetchStatus(STATUS_CACHED)
-                return@withContext cachedConfig()
-            }
-
-            val root = JSONObject(body)
-            val config = root.optJSONObject("config") ?: root
+            val config = fetchConfigObject()
             val parsed = AppRemoteConfig(
                 enabled = config.optBoolean("enabled", true),
                 maintenanceMode = config.optBoolean("maintenanceMode", false),
@@ -45,8 +38,8 @@ class AppRemoteConfigService @Inject constructor(
                 accentColor = config.optString("accentColor", "#00E5FF"),
                 logoUrl = config.optString("logoUrl", ""),
                 backgroundUrl = config.optString("backgroundUrl", ""),
-                supportUrl = config.optString("supportUrl", "https://moalfarras.space/support"),
-                privacyUrl = config.optString("privacyUrl", "https://moalfarras.space/privacy"),
+                supportUrl = config.optString("supportUrl", "https://moalfarras.de/support"),
+                privacyUrl = config.optString("privacyUrl", "https://moalfarras.de/privacy"),
                 weatherEnabled = config.optJSONObject("widgets")?.optBoolean("weather", true) ?: true,
                 footballEnabled = config.optJSONObject("widgets")?.optBoolean("football", true) ?: true
             )
@@ -59,7 +52,7 @@ class AppRemoteConfigService @Inject constructor(
         }
     }
 
-    private fun fetchConfigBody(): String {
+    private fun fetchConfigObject(): JSONObject {
         var lastError: Throwable? = null
         com.mo.moplayer.util.WebApiEndpoint.candidateUrls("/api/app/config?product=moplayer").forEach { urlString ->
             try {
@@ -70,12 +63,11 @@ class AppRemoteConfigService @Inject constructor(
                     setRequestProperty("Accept", "application/json")
                 }
                 return try {
-                    val stream = if (connection.responseCode in 200..299) {
-                        connection.inputStream
-                    } else {
-                        connection.errorStream ?: connection.inputStream
-                    }
-                    stream.bufferedReader().use { it.readText() }
+                    check(connection.responseCode in 200..299) { "Configuration endpoint unavailable" }
+                    val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val config = root.optJSONObject("config") ?: root
+                    check(config.has("enabled") || config.has("latestVersionName")) { "Missing configuration" }
+                    config
                 } finally {
                     connection.disconnect()
                 }
@@ -109,8 +101,8 @@ class AppRemoteConfigService @Inject constructor(
             accentColor = prefs.getString("accentColor", "#00E5FF") ?: "#00E5FF",
             logoUrl = prefs.getString("logoUrl", "").orEmpty(),
             backgroundUrl = prefs.getString("backgroundUrl", "").orEmpty(),
-            supportUrl = prefs.getString("supportUrl", "https://moalfarras.space/support") ?: "https://moalfarras.space/support",
-            privacyUrl = prefs.getString("privacyUrl", "https://moalfarras.space/privacy") ?: "https://moalfarras.space/privacy",
+            supportUrl = prefs.getString("supportUrl", "https://moalfarras.de/support") ?: "https://moalfarras.de/support",
+            privacyUrl = prefs.getString("privacyUrl", "https://moalfarras.de/privacy") ?: "https://moalfarras.de/privacy",
             weatherEnabled = prefs.getBoolean("weatherEnabled", true),
             footballEnabled = prefs.getBoolean("footballEnabled", true)
         )
@@ -152,8 +144,8 @@ data class AppRemoteConfig(
     val accentColor: String = "#00E5FF",
     val logoUrl: String = "",
     val backgroundUrl: String = "",
-    val supportUrl: String = "https://moalfarras.space/support",
-    val privacyUrl: String = "https://moalfarras.space/privacy",
+    val supportUrl: String = "https://moalfarras.de/support",
+    val privacyUrl: String = "https://moalfarras.de/privacy",
     val weatherEnabled: Boolean = true,
     val footballEnabled: Boolean = true
 )

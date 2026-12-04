@@ -23,11 +23,10 @@ private const val AUDIO_LOG_TAG = "MoPlayerAudio"
  * in [DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON]: after the platform renderer, so HDMI
  * passthrough and hardware decoders still win and FFmpeg only takes formats nothing else can play.
  *
- * The stock factory loads the extension by reflection and rethrows any failure, and a
- * LinkageError (the prebuilt decoder targets Media3 1.9) would not even be caught. Here the
- * renderer is created directly inside a Throwable guard, so a broken or missing native library
- * only costs the extra formats, never playback. Video extensions stay off: the FFmpeg video
- * renderer in that artifact is a non-functional stub.
+ * The stock factory loads the extension by reflection and rethrows any failure. Here the
+ * matching Media3 decoder is created directly inside a Throwable guard, so a broken or missing
+ * native library only costs the extra formats, never playback. Video extensions stay off;
+ * this independently built FFmpeg library contains audio decoders only.
  */
 internal class IptvRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
     override fun buildAudioRenderers(

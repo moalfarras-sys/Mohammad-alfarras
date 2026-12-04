@@ -39,7 +39,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_percent="0.30" />
+            app:layout_constraintHeight_percent="0.41" />
 
         <!-- Seasons Sidebar -->
         <LinearLayout
@@ -64,7 +64,7 @@
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/dmsans_medium" />
+                android:fontFamily="@font/ui_body_medium" />
 
             <View
                 android:layout_width="match_parent"

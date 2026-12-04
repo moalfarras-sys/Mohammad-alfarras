@@ -159,19 +159,20 @@ internal fun isTmdbUrl(url: String): Boolean {
 }
 
 /**
- * The website image proxy URL for a provider image, or null when the image must not go through
- * it (not http(s), TMDB, or already on the website). The proxy is only a fallback: it is rate
- * limited per IP and a direct load is faster.
+ * Only public artwork on TMDB's exact image host may use the website fallback. Provider
+ * artwork stays direct: its URL can contain credentials or private source-identifying tokens.
  */
 internal fun imageProxyUrl(url: String, base: String = BuildConfig.WEB_API_BASE_URL): String? {
     val normalized = url.trim()
-    if (!normalized.startsWith("http://", ignoreCase = true) && !normalized.startsWith("https://", ignoreCase = true)) return null
-    val host = runCatching { URI(normalized).host.orEmpty() }.getOrDefault("")
-    if (host.isBlank() || isTmdbHost(host)) return null
-    val root = base.trimEnd('/').ifBlank { "https://moalfarras.space" }
-    if (normalized.startsWith(root, ignoreCase = true)) return null
+    val uri = runCatching { URI(normalized) }.getOrNull() ?: return null
+    if (!uri.scheme.equals("https", ignoreCase = true) || !uri.host.equals("image.tmdb.org", ignoreCase = true)) return null
+    if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null || uri.port !in setOf(-1, 443)) return null
+    if (!PublicTmdbImagePath.matches(uri.rawPath.orEmpty())) return null
+    val root = base.trimEnd('/').ifBlank { "https://moalfarras.de" }
     return "$root/api/app/image?url=${URLEncoder.encode(normalized, Charsets.UTF_8.name())}"
 }
+
+private val PublicTmdbImagePath = Regex("/t/p/(?:original|w[0-9]+(?:_and_h[0-9]+_[A-Za-z0-9]+)?)/[A-Za-z0-9]+\\.(?:jpg|jpeg|png|webp)")
 
 /**
  * Whether a failed direct image load is worth one retry through the website proxy: hotlink or
@@ -256,8 +257,8 @@ internal fun typeLabel(type: ContentType, h: HomeStrings): String = when (type) 
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Loads provider artwork directly at the slot size; on a hotlink block, rate limit or network
- * failure it retries once through the website proxy, caching the bytes under the direct URL.
+ * Loads provider artwork directly at the slot size. Only validated public TMDB artwork may
+ * retry through the website proxy; source-specific URLs are never forwarded to that service.
  */
 @Composable
 internal fun RemoteArtImage(

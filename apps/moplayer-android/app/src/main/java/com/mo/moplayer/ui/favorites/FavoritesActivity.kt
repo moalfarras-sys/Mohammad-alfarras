@@ -189,11 +189,6 @@ class FavoritesActivity : BaseTvActivity() {
                 startActivity(Intent(this, com.mo.moplayer.ui.search.SearchActivity::class.java))
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
         }
         return super.onKeyDown(keyCode, event)
     }

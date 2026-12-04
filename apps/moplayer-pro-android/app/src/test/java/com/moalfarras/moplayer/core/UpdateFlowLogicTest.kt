@@ -13,7 +13,7 @@ class UpdateFlowLogicTest {
     private val info = AppUpdateInfo(
         latestVersionName = "2.7.0",
         latestVersionCode = 69,
-        downloadUrl = "https://moalfarras.space/api/app/download/latest?product=moplayer2",
+        downloadUrl = "https://moalfarras.de/api/app/download/latest?product=moplayer2",
         currentVersionCode = 68,
         currentVersionName = "2.6.5",
     )
@@ -65,7 +65,7 @@ class UpdateFlowLogicTest {
 
     @Test
     fun onlyPlaylistLinksAreImported() {
-        val own = setOf("moalfarras.space", "mohammad-alfarras.vercel.app")
+        val own = setOf("moalfarras.de", "mohammad-alfarras.vercel.app")
         assertTrue(isImportablePlaylistLink("m3u://panel.example/list", own))
         assertTrue(isImportablePlaylistLink("http://panel.example:8080/get.php?username=a&password=b&type=m3u_plus", own))
         assertTrue(isImportablePlaylistLink("https://cdn.example/lists/my.list.M3U", own))
@@ -74,8 +74,8 @@ class UpdateFlowLogicTest {
         assertTrue(isImportablePlaylistLink("https://cdn.example/live/index.m3u8?token=x|y", own))
 
         assertFalse("ordinary web pages", isImportablePlaylistLink("https://example.com/news/today", own))
-        assertFalse("our own APK download link", isImportablePlaylistLink("https://moalfarras.space/api/app/download/latest?product=moplayer2", own))
-        assertFalse("our own site, even with a playlist-like path", isImportablePlaylistLink("https://moalfarras.space/x.m3u", own))
+        assertFalse("our own APK download link", isImportablePlaylistLink("https://moalfarras.de/api/app/download/latest?product=moplayer2", own))
+        assertFalse("our own site, even with a playlist-like path", isImportablePlaylistLink("https://moalfarras.de/x.m3u", own))
         assertFalse("m3u in the query only", isImportablePlaylistLink("https://example.com/watch?f=list.m3u", own))
         assertFalse(isImportablePlaylistLink("content://downloads/list.m3u", own))
         assertFalse(isImportablePlaylistLink("not a link", own))

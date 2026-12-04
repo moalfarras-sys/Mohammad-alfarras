@@ -24,7 +24,7 @@
     <string name="login_brand_byline">by Moalfarras</string>
     <string name="activation_tab">Activate</string>
     <string name="activation_entry_title">Activate via website</string>
-    <string name="activation_entry_subtitle">Pair this TV with moalfarras.space using a secure device code.</string>
+    <string name="activation_entry_subtitle">Pair this TV with moalfarras.de using a secure device code.</string>
     <string name="activation_entry_button">Open activation screen</string>
     <string name="activation_entry_button_done">Activated - add a source</string>
     <string name="login_choice_activation">Activate via website</string>
@@ -48,12 +48,12 @@
     <string name="activation_title">Activate MoPlayer</string>
     <string name="activation_subtitle">Use your phone or computer to link this screen. The short code expires after 15 minutes and no MAC address is used.</string>
     <string name="activation_code_label">Device code</string>
-    <string name="activation_url">moalfarras.space/activate</string>
+    <string name="activation_url">moalfarras.de/activate</string>
     <string name="activation_creating">Creating activation code</string>
-    <string name="activation_creating_body">Connecting securely to moalfarras.space...</string>
+    <string name="activation_creating_body">Connecting securely to moalfarras.de...</string>
     <string name="activation_waiting">Waiting for website activation</string>
-    <string name="activation_waiting_body">Open moalfarras.space/activate or scan the QR code. This code expires after 15 minutes.</string>
-    <string name="activation_waiting_body_runtime">Enter %1$s at moalfarras.space/activate. The TV will continue automatically.</string>
+    <string name="activation_waiting_body">Open moalfarras.de/activate or scan the QR code. This code expires after 15 minutes.</string>
+    <string name="activation_waiting_body_runtime">Enter %1$s at moalfarras.de/activate. The TV will continue automatically.</string>
     <string name="activation_pending">Activation pending</string>
     <string name="activation_activated">Activated</string>
     <string name="activation_activated_body">This screen is linked. MoPlayer will now open Add Source so you can choose Xtream or M3U.</string>
@@ -62,7 +62,7 @@
     <string name="activation_backend_waiting">Waiting for activation service</string>
     <string name="activation_backend_waiting_body">The activation service did not answer yet. Check your connection or try again.</string>
     <string name="activation_service_unavailable">Activation service unavailable</string>
-    <string name="activation_service_unavailable_body">moalfarras.space could not be reached. MoPlayer keeps trying automatically; check the TV internet connection or press Check status.</string>
+    <string name="activation_service_unavailable_body">moalfarras.de could not be reached. MoPlayer keeps trying automatically; check the TV internet connection or press Check status.</string>
     <string name="activation_completed_login_hint">Activated. Choose Xtream or M3U to add your content source.</string>
     <string name="website_source_received">Website source received. MoPlayer is testing and importing it now…</string>
     <string name="activation_code_placeholder">MO-····</string>
@@ -720,7 +720,7 @@
     <string name="settings_update_center_title">App update</string>
     <string name="settings_update_center_subtitle">A dedicated, secure update center for MoPlayer Classic.</string>
     <string name="settings_update_status_label">RELEASE STATUS</string>
-    <string name="settings_update_verified_source">Release data and APK verification come from moalfarras.space.</string>
+    <string name="settings_update_verified_source">Release data and APK verification come from moalfarras.de.</string>
     <string name="settings_update_installed_label">Installed</string>
     <string name="settings_update_available_label">Available</string>
     <string name="settings_update_package_label">Package</string>
@@ -769,7 +769,7 @@
     <string name="settings_ui_intro">Choose the background, city wallpaper, your own image, accent color, language and interface size.</string>
     <string name="settings_background_animation_desc">Turn the moving background on or off</string>
     <string name="settings_poster_size">Poster size</string>
-    <string name="settings_layout_style">Layout style</string>
+    <string name="settings_layout_style">Library layout</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_accent_color_desc">Changes buttons, focus rings, cards, badges and dock icons</string>
     <string name="settings_custom_background">Custom background image</string>
@@ -800,7 +800,7 @@
     <string name="source_default_playlist_name">My Playlist</string>
     <string name="remote_config_unavailable_retry_later">MoPlayer is temporarily unavailable. Please try again later.</string>
     <string name="remote_config_maintenance_check_back">MoPlayer is in maintenance mode. Please check back soon.</string>
-    <string name="remote_config_update_required">A newer MoPlayer version is required. Download the latest APK from moalfarras.space.</string>
+    <string name="remote_config_update_required">A newer MoPlayer version is required. Download the latest APK from moalfarras.de.</string>
     <string name="login_error_source_import_failed">Could not import this source. Check the URL or credentials and try again.</string>
     <string name="remote_config_unavailable">MoPlayer is temporarily unavailable.</string>
     <string name="remote_config_maintenance">MoPlayer is in maintenance mode.</string>
@@ -874,4 +874,23 @@
     <string name="live_error_account_rejected">Your provider rejected this account (the password may have changed). Update the source in Settings &gt; Server management.</string>
     <string name="live_error_account_expired">Your provider subscription has expired. Renew it with your provider, then refresh the source in Settings.</string>
     <string name="live_error_connection_limit">Your line allows only one connection and it is in use on another device. Stop playback there and try again.</string>
+
+    <string name="update_play_managed_title">Updates from Google Play</string>
+    <string name="update_play_managed_body">Google Play manages this version. Enable automatic updates in the store or open the app listing to check for updates.</string>
+    <string name="update_open_play_store">Open Google Play</string>
+    <string name="update_play_store_unavailable">Google Play could not be opened on this device.</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
+    <string name="setup_title">Personalize MoPlayer</string>
+    <string name="setup_background">Background</string>
+    <string name="setup_accent">Accent color</string>
+    <string name="setup_enter">Enter MoPlayer</string>
+    <string name="setup_background_intro">Choose a backdrop for your library. You can also use a photo from this device.</string>
+    <string name="setup_blue">Blue</string>
+    <string name="setup_cyan">Soft blue</string>
+    <string name="setup_purple">Iris</string>
+    <string name="setup_orange">Cyan</string>
+    <string name="setup_gold">Gold</string>
+    <string name="setup_pink">Rose</string>
+    <string name="setup_white">White</string>
+    <string name="setup_green">Mint</string>
 </resources>

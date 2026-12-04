@@ -3,6 +3,7 @@ package com.mo.moplayer.util
 import com.mo.moplayer.BuildConfig
 
 object WebApiEndpoint {
+    private const val PRIMARY_DOMAIN_FALLBACK_BASE_URL = "https://moalfarras.de"
     private const val VERCEL_FALLBACK_BASE_URL = "https://mohammad-alfarras.vercel.app"
 
     val primaryBaseUrl: String
@@ -12,6 +13,7 @@ object WebApiEndpoint {
         val normalizedPath = if (pathAndQuery.startsWith("/")) pathAndQuery else "/$pathAndQuery"
         return listOf(
             "$primaryBaseUrl$normalizedPath",
+            "$PRIMARY_DOMAIN_FALLBACK_BASE_URL$normalizedPath",
             "$VERCEL_FALLBACK_BASE_URL$normalizedPath"
         ).distinct()
     }

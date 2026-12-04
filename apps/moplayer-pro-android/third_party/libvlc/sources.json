@@ -1,0 +1,375 @@
+{
+  "name": "MoPlayer LibVLC 3.7.6 LGPL configuration",
+  "jniCommit": "c0cc8ce6443dcb09be9b43c7b7a3ed01e33cb3ac",
+  "vlcBaseCommit": "66455a98c8c515796b4a192acaa125c5d68c76c8",
+  "patchedVlcTree": "dffb2ede84c6242a95a6830b84015ecd2f979d9a",
+  "upstreamAarSha256": "6b438ab75eb3b307d9699f4594c043f46b0a9a697521bd03729c02c0a400eb8a",
+  "licenseMode": "a",
+  "excludedModules": [
+    "access_realrtsp",
+    "deinterlace",
+    "dolby_surround_decoder",
+    "dummy",
+    "file_logger",
+    "headphone_channel_mixer",
+    "hqdn3d",
+    "i420_rgb_mmx",
+    "lua",
+    "mono",
+    "rotate",
+    "stream_out_cycle",
+    "stream_out_rtp",
+    "syslog",
+    "vod_rtsp"
+  ],
+  "sourceRelease": "https://github.com/moalfarras-sys/Mohammad-alfarras/releases/tag/moplayer-libvlc-lgpl-3.7.6",
+  "contribSources": [
+    {
+      "file": "dav1d-1.5.4.tar.xz",
+      "bytes": 1038852,
+      "sha256": "686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5"
+    },
+    {
+      "file": "ffmpeg-8.1.2.tar.xz",
+      "bytes": 11710924,
+      "sha256": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c"
+    },
+    {
+      "file": "flac-1.4.2.tar.xz",
+      "bytes": 1013700,
+      "sha256": "e322d58a1f48d23d9dd38f432672865f6f79e73a6f9cc5a5f57fcaa83eb5a8e4"
+    },
+    {
+      "file": "fluidlite-b0f187b404e393ee0a495b277154d55d7d03cbeb.tar.xz",
+      "bytes": 555720,
+      "sha256": "d503f4239a2c4038966ac99d2d40167ef1aa27c44866240116af363dd9d0ad90"
+    },
+    {
+      "file": "fontconfig-2.12.3.tar.gz",
+      "bytes": 1903035,
+      "sha256": "ffc3cbf6dd9fcd516ee42f48306a715e66698b238933d6fa7cef02ea8b3b818e"
+    },
+    {
+      "file": "freetype-2.14.3.tar.xz",
+      "bytes": 2670220,
+      "sha256": "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f"
+    },
+    {
+      "file": "fribidi-1.0.12.tar.xz",
+      "bytes": 1154912,
+      "sha256": "0cd233f97fc8c67bb3ac27ce8440def5d3ffacf516765b91c2cc654498293495"
+    },
+    {
+      "file": "game-music-emu-0.6.5.tar.gz",
+      "bytes": 349606,
+      "sha256": "8531678502451c2cf04248cda45c8b4645e19fcfb63e6a7ec2549641c47bb392"
+    },
+    {
+      "file": "gettext-0.26.tar.xz",
+      "bytes": 10061740,
+      "sha256": "d1fb86e260cfe7da6031f94d2e44c0da55903dbae0a2fa0fae78c91ae1b56f00"
+    },
+    {
+      "file": "harfbuzz-14.2.1.tar.xz",
+      "bytes": 19559952,
+      "sha256": "a54a5d8e9380a41fbb762ce367bcbf7704792dfca0d93f1bbca86c5a57902e0e"
+    },
+    {
+      "file": "jpegsrc.v10.tar.gz",
+      "bytes": 1099508,
+      "sha256": "8b9eaa13242690ebd03e1728ab1edf97a81a78ed6e83624d493655f31ac95ab5"
+    },
+    {
+      "file": "lame-3.100.tar.gz",
+      "bytes": 1524133,
+      "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+    },
+    {
+      "file": "libaom-3.15.0.tar.gz",
+      "bytes": 6622801,
+      "sha256": "ea08c38ecc078bc85bb1b691020e52b06250f1a81fe7ca5b624629225081af96"
+    },
+    {
+      "file": "libarchive-3.8.9.tar.xz",
+      "bytes": 6617696,
+      "sha256": "888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde"
+    },
+    {
+      "file": "libass-0.17.5.tar.xz",
+      "bytes": 460148,
+      "sha256": "2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc"
+    },
+    {
+      "file": "libbluray-1.4.1.tar.xz",
+      "bytes": 468052,
+      "sha256": "76b5dc40097f28dca4ebb009c98ed51321b2927453f75cc72cf74acd09b9f449"
+    },
+    {
+      "file": "libcddb-1.3.2.tar.bz2",
+      "bytes": 352909,
+      "sha256": "35ce0ee1741ea38def304ddfe84a958901413aa829698357f0bee5bb8f0a223b"
+    },
+    {
+      "file": "libdsm-0.4.3.tar.xz",
+      "bytes": 128284,
+      "sha256": "d31921bd6f6a23878266b945731f7d57505472ef85d66f944c43b9f8eacc2a8a"
+    },
+    {
+      "file": "libdvbpsi-1.3.3.tar.bz2",
+      "bytes": 488020,
+      "sha256": "02b5998bcf289cdfbd8757bedd5987e681309b0a25b3ffe6cebae599f7a00112"
+    },
+    {
+      "file": "libebml-1.4.6.tar.xz",
+      "bytes": 52424,
+      "sha256": "d06cf1d5ad89390389eeb1eb7d50f70b55ac7538b19aeac8859eed3f2a9908dc"
+    },
+    {
+      "file": "libgcrypt-1.12.2.tar.bz2",
+      "bytes": 4441855,
+      "sha256": "7ce33c2492221a0436f96a8500215e9f3e3dcb5fd26a757cd415e7a843babd5e"
+    },
+    {
+      "file": "libgpg-error-1.61.tar.bz2",
+      "bytes": 1124751,
+      "sha256": "7a85413f2bc354f4f8aa832b718af122e48965e9e0eb9012ee659c13c6385c93"
+    },
+    {
+      "file": "libgsm_1.0.13.tar.gz",
+      "bytes": 65318,
+      "sha256": "52c518244d428c2e56c543b98c9135f4a76ff780c32455580b793f60a0a092ad"
+    },
+    {
+      "file": "libiconv-1.17.tar.gz",
+      "bytes": 5413283,
+      "sha256": "8f74213b56238c85a50a5329f77e06198771e70dd9a739779f4c02f65d971313"
+    },
+    {
+      "file": "libmatroska-1.7.2.tar.xz",
+      "bytes": 63016,
+      "sha256": "f3e4d406daf7f1399962c43940e4a87de089474d5bcfbf2e6ca516e98bb87cfc"
+    },
+    {
+      "file": "libmodplug-0.8.9.0.tar.gz",
+      "bytes": 576566,
+      "sha256": "457ca5a6c179656d66c01505c0d95fafaead4329b9dbaa0f997d00a3508ad9de"
+    },
+    {
+      "file": "libmysofa-1.2.1.tar.gz",
+      "bytes": 200011479,
+      "sha256": "94cb02e488de4dc0860c8d23b29d93d290bb0a004d4aa17e1642985bba158ee9"
+    },
+    {
+      "file": "libnfs-6.0.2.tar.gz",
+      "bytes": 338988,
+      "sha256": "4e5459cc3e0242447879004e9ad28286d4d27daa42cbdcde423248fad911e747"
+    },
+    {
+      "file": "libogg-1.3.6.tar.xz",
+      "bytes": 439952,
+      "sha256": "5c8253428e181840cd20d41f3ca16557a9cc04bad4a3d04cce84808677fa1061"
+    },
+    {
+      "file": "libplacebo-0.2.1.tar.gz",
+      "bytes": 169802,
+      "sha256": "d5d920a1745e4209287d32e8b96a85127b61b843304813980e11104cd9f15e82"
+    },
+    {
+      "file": "libpng-1.6.58.tar.xz",
+      "bytes": 1070096,
+      "sha256": "28eb403f51f0f7405249132cecfe82ea5c0ef97f1b32c5a65828814ae0d34775"
+    },
+    {
+      "file": "librist-v0.2.20.tar.gz",
+      "bytes": 3507334,
+      "sha256": "9e40eeb87f014790531ad41326cc271b930a65962e4b15231b301fc59b29fe31"
+    },
+    {
+      "file": "libshout-2.4.6.tar.gz",
+      "bytes": 571153,
+      "sha256": "39cbd4f0efdfddc9755d88217e47f8f2d7108fa767f9d58a2ba26a16d8f7c910"
+    },
+    {
+      "file": "libsmb2-6.1.tar.gz",
+      "bytes": 257668,
+      "sha256": "cee0a62457a46b1a4d48b9b0094cf53f489e3ff5028d1344c188156aeb1c7239"
+    },
+    {
+      "file": "libssh2-1.11.1.tar.xz",
+      "bytes": 721700,
+      "sha256": "9954cb54c4f548198a7cbebad248bdc87dd64bd26185708a294b2b50771e3769"
+    },
+    {
+      "file": "libtasn1-4.21.0.tar.gz",
+      "bytes": 1816537,
+      "sha256": "1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87"
+    },
+    {
+      "file": "libtheora-1.1.1.tar.xz",
+      "bytes": 1434496,
+      "sha256": "f36da409947aa2b3dcc6af0a8c2e3144bc19db2ed547d64e9171c59c66561c61"
+    },
+    {
+      "file": "libvorbis-1.3.7.tar.xz",
+      "bytes": 1203792,
+      "sha256": "b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b"
+    },
+    {
+      "file": "libvpx-1.16.0.tar.gz",
+      "bytes": 5635379,
+      "sha256": "7a479a3c66b9f5d5542a4c6a1b7d3768a983b1e5c14c60a9396edc9b649e015c"
+    },
+    {
+      "file": "libxml2-2.15.3.tar.xz",
+      "bytes": 3152452,
+      "sha256": "78262a6e7ac170d6528ebfe2efccdf220191a5af6a6cd61ea4a9a9a5042c7a07"
+    },
+    {
+      "file": "lua-5.1.5.tar.gz",
+      "bytes": 221213,
+      "sha256": "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333"
+    },
+    {
+      "file": "microdns-0.2.0.tar.xz",
+      "bytes": 50544,
+      "sha256": "2da28e7dda4861d76f797f92ac3e6c3e048333b95f9e4fc3a6548ad8afd8c446"
+    },
+    {
+      "file": "mpg123-1.33.6.tar.bz2",
+      "bytes": 1123797,
+      "sha256": "929a7c18ba662b8927aed4de229ad9ae8ab2b4806dd0f30b90113eb1b4e2195a"
+    },
+    {
+      "file": "openapv-0.3.0.0.tar.gz",
+      "bytes": 136855351,
+      "sha256": "dc5cd1618a07e8b340e12562cae37d612b3a1467ee80d986c477165ae602a37e"
+    },
+    {
+      "file": "openjpeg-2.5.4.tar.gz",
+      "bytes": 2157028,
+      "sha256": "a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a"
+    },
+    {
+      "file": "opus-1.6.1.tar.gz",
+      "bytes": 10472813,
+      "sha256": "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
+    },
+    {
+      "file": "protobuf-3.4.1-cpp.tar.gz",
+      "bytes": 4274863,
+      "sha256": "2bb34b4a8211a30d12ef29fd8660995023d119c99fbab2e5fe46f17528c9cc78"
+    },
+    {
+      "file": "pupnp-release-1.14.31.tar.gz",
+      "bytes": 826590,
+      "sha256": "ce1dd3da7268ad61a56041af0ee80a3d067e7fbd197e2a387ae53942f70068bd"
+    },
+    {
+      "file": "soxr-0.1.3-Source.tar.xz",
+      "bytes": 94384,
+      "sha256": "b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889"
+    },
+    {
+      "file": "spatialaudio-0.3.0.tar.bz2",
+      "bytes": 934033,
+      "sha256": "284c1dbd8efd46c03be84ac7070bc87cae81b7125352b143a70be3e2b96988e3"
+    },
+    {
+      "file": "speex-1.2.1.tar.gz",
+      "bytes": 1043278,
+      "sha256": "4b44d4f2b38a370a2d98a78329fefc56a0cf93d1c1be70029217baae6628feea"
+    },
+    {
+      "file": "speexdsp-1.2.1.tar.gz",
+      "bytes": 922584,
+      "sha256": "8c777343e4a6399569c72abc38a95b24db56882c83dbdb6c6424a5f4aeb54d3d"
+    },
+    {
+      "file": "taglib-1.13.1.tar.gz",
+      "bytes": 1372618,
+      "sha256": "c8da2b10f1bfec2cd7dbfcd33f4a2338db0765d851a50583d410bacf055cfd0b"
+    },
+    {
+      "file": "twolame-0.4.0.tar.gz",
+      "bytes": 890908,
+      "sha256": "cc35424f6019a88c6f52570b63e1baf50f62963a3eac52a03a800bb070d7c87d"
+    },
+    {
+      "file": "utfcpp-3.2.5.tar.gz",
+      "bytes": 28865,
+      "sha256": "14fd1b3c466814cb4c40771b7f207b61d2c7a0aa6a5e620ca05c00df27f25afd"
+    },
+    {
+      "file": "zlib-1.3.2.tar.xz",
+      "bytes": 1320064,
+      "sha256": "d7a0654783a4da529d1bb793b7ad9c3318020af77667bcae35f95d0e42a792f3"
+    },
+    {
+      "file": "zvbi-0.2.45.tar.gz",
+      "bytes": 943158,
+      "sha256": "e6c954fde2a5a635187f19e1ab870a88c1a982012c5f1b33b8f2513e0ab7a50e"
+    }
+  ],
+  "native": [
+    {
+      "file": "jni/arm64-v8a/libc++_shared.so",
+      "bytes": 1253544,
+      "sha256": "cd61762848882a16c8244c964a6f396c0caa0b440588a210ce9cc4ab0e6d9f0c"
+    },
+    {
+      "file": "jni/arm64-v8a/libvlcjni.so",
+      "bytes": 86464,
+      "sha256": "8dc6c2e13b70b634cb2fa352825888285614dfb46c037c83a0080cc3f5387388"
+    },
+    {
+      "file": "jni/arm64-v8a/libvlc.so",
+      "bytes": 40290472,
+      "sha256": "2270b93390cd3f785dc8da3b27efdd9cd5c8d6bccf95cf201e7e0e91226ebd25"
+    },
+    {
+      "file": "jni/armeabi-v7a/libc++_shared.so",
+      "bytes": 554808,
+      "sha256": "ceaebc3acbb86a3a4b6fa15b70e846430a6fead1fd1544a28e79f0a69aec7743"
+    },
+    {
+      "file": "jni/armeabi-v7a/libvlcjni.so",
+      "bytes": 67112,
+      "sha256": "d94dad417c9384832fbae97b1b15f0d5d7ab08448272b754c3a3c7996ddaab4e"
+    },
+    {
+      "file": "jni/armeabi-v7a/libvlc.so",
+      "bytes": 31678948,
+      "sha256": "adc5572a3f6dca9c3feed59292ed83757e1b53cfb647c04e9bb1aa9b5f8accd8"
+    },
+    {
+      "file": "jni/x86_64/libc++_shared.so",
+      "bytes": 1229808,
+      "sha256": "2e855857f80819737d25a663109fedf816a5e996a85423166806014a06593256"
+    },
+    {
+      "file": "jni/x86_64/libvlcjni.so",
+      "bytes": 83968,
+      "sha256": "7be1db6d48cfefecc22a08be3c793b2db212215903f1cabe19e9b0541759cc7a"
+    },
+    {
+      "file": "jni/x86_64/libvlc.so",
+      "bytes": 48103216,
+      "sha256": "f8dcc586d6f363431def045b57ce12563faacab2caf4bac5a540853d7cee4455"
+    },
+    {
+      "file": "jni/x86/libc++_shared.so",
+      "bytes": 931652,
+      "sha256": "f22c854fccb09c4dd9ef4a8fb8974d5187525001326ec99e5f3f6afe439729e1"
+    },
+    {
+      "file": "jni/x86/libvlcjni.so",
+      "bytes": 83432,
+      "sha256": "711577d75dd3b24b426c04e24dd5559873a519b189b7446054cbb7c3f15d7eec"
+    },
+    {
+      "file": "jni/x86/libvlc.so",
+      "bytes": 44409360,
+      "sha256": "6f4c630f61442fffaab46856e583dd7af8e0527bc5bd40951ef17dd489c73692"
+    }
+  ]
+}

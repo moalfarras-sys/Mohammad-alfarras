@@ -66,12 +66,12 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
             mapOf(
                 AccentId.BLUE to AccentOption(AccentId.BLUE, "Ink Blue", Color.parseColor("#5B7CFF")),
                 AccentId.CYAN to AccentOption(AccentId.CYAN, "Soft Blue", Color.parseColor("#AFC0FF")),
-                AccentId.PURPLE to AccentOption(AccentId.PURPLE, "Soft Iris", Color.parseColor("#AFC0FF")),
+                AccentId.PURPLE to AccentOption(AccentId.PURPLE, "Soft Iris", Color.parseColor("#BC9DFA")),
                 AccentId.ORANGE to AccentOption(AccentId.ORANGE, "Cinematic Cyan", Color.parseColor("#00E5FF")),
                 AccentId.GOLD to AccentOption(AccentId.GOLD, "Soft Gold", Color.parseColor("#FFD28A")),
                 AccentId.PINK to AccentOption(AccentId.PINK, "Muted Rose", Color.parseColor("#FF7A90")),
                 AccentId.WHITE to AccentOption(AccentId.WHITE, "White", Color.parseColor("#FFFFFF")),
-                AccentId.GREEN to AccentOption(AccentId.GREEN, "Legacy Cyan", Color.parseColor("#00E5FF"))
+                AccentId.GREEN to AccentOption(AccentId.GREEN, "Mint", Color.parseColor("#72DFC0"))
             )
 
         private val THEMES =

@@ -2,7 +2,6 @@ package com.mo.moplayer.ui.livetv
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -232,15 +231,6 @@ class ArchiveActivity : BaseThemedActivity() {
                 Toast.makeText(this@ArchiveActivity, getString(R.string.error_no_server), Toast.LENGTH_SHORT).show()
             }
         }
-    }
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (maybeHandleExitOnBack()) return true
-            finish()
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
     }
 
     override fun onResume() {

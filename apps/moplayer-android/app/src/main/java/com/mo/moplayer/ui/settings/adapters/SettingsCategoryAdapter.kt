@@ -40,6 +40,7 @@ class SettingsCategoryAdapter(
 
     inner class CategoryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvName: TextView = itemView.findViewById(R.id.tvCategoryName)
+        private val icon: android.widget.ImageView = itemView.findViewById(R.id.categoryIcon)
         private val indicator: View = itemView.findViewById(R.id.selectionIndicator)
 
         fun bind(category: SettingsActivity.SettingsCategory) {
@@ -54,6 +55,8 @@ class SettingsCategoryAdapter(
                 ContextCompat.getColor(itemView.context, R.color.htc_text_primary)
             }
             tvName.setTextColor(textColor)
+            icon.setImageResource(category.iconRes)
+            icon.setColorFilter(textColor)
 
             indicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 
@@ -66,14 +69,14 @@ class SettingsCategoryAdapter(
             }
         }
 
-        private fun animateFocus(view: View, hasFocus: Boolean) {
-            val translationX = if (hasFocus) 8f else 0f
-            val scale = if (hasFocus) 1.04f else 1f
-            view.elevation = if (hasFocus) 12f else 0f
+        private fun animateFocus(view: View, @Suppress("UNUSED_PARAMETER") hasFocus: Boolean) {
+            // The rail fills its viewport: keep the complete focus stroke inside it.
+            view.animate().cancel()
+            view.elevation = 0f
             view.animate()
-                .translationX(translationX)
-                .scaleX(scale)
-                .scaleY(scale)
+                .translationX(0f)
+                .scaleX(1f)
+                .scaleY(1f)
                 .setDuration(120)
                 .start()
         }

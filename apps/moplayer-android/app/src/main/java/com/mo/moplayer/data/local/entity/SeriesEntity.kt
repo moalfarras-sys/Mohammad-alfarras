@@ -19,6 +19,7 @@ import androidx.room.PrimaryKey
         Index("serverId"), 
         Index("categoryId"), 
         Index("lastModified"),
+        Index("serverOrder"),
         Index(value = ["serverId", "categoryId", "name"]),
         Index(value = ["serverId", "name"])
     ]
@@ -43,7 +44,8 @@ data class SeriesEntity(
     val youtubeTrailer: String? = null,
     val tmdbId: Int? = null,
     val episodesJson: String? = null, // JSON string of seasons and episodes
-    val isAdult: Boolean = false
+    val isAdult: Boolean = false,
+    val serverOrder: Int = 0
 )
 
 @Entity(

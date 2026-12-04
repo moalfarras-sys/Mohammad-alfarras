@@ -125,4 +125,58 @@ class M3uParserTest {
         assertEquals(setOf("Bulk"), result.categories)
         assertTrue(result.totalLines >= 4_001)
     }
+
+    @Test
+    fun `parse separates series urls from movies and converts grouped episodes`() {
+        val result = parser.parse(
+            """
+            #EXTM3U
+            #EXTINF:-1 group-title="Live",News HD
+            http://provider.test/live/user/pass/1.ts
+            #EXTINF:-1 group-title="Movies",Inception
+            http://provider.test/movie/user/pass/2.mp4
+            #EXTINF:-1 group-title="Arabic Series" tvg-logo="http://img.test/s1.png",ليل البنفسج S01 E01
+            http://provider.test/series/user/pass/101.mp4
+            #EXTINF:-1 group-title="Arabic Series" tvg-logo="http://img.test/s1.png",ليل البنفسج S01 E02
+            http://provider.test/series/user/pass/102.mp4
+            """.trimIndent()
+        )
+
+        assertEquals(4, result.items.size)
+        assertFalse(result.items[0].isSeries)
+        assertFalse(result.items[1].isSeries)
+        assertTrue(result.items[2].isSeries)
+        assertFalse(result.items[2].isLive)
+
+        val channels = parser.toChannelEntities(result.items, 1L)
+        val movies = parser.toMovieEntities(result.items, 1L)
+        val (seriesList, episodes) = parser.toSeriesAndEpisodes(result.items, 1L)
+
+        assertEquals(1, channels.size)
+        assertEquals(1, channels.first().customOrder)
+        assertEquals(1, movies.size)
+        assertEquals("Inception", movies.first().name)
+        assertEquals(1, movies.first().serverOrder)
+        assertEquals(1, seriesList.size)
+        assertEquals("ليل البنفسج", seriesList.first().name)
+        assertEquals(1, seriesList.first().serverOrder)
+        assertEquals(2, episodes.size)
+        assertEquals(1, episodes[0].seasonNumber)
+        assertEquals(1, episodes[0].episodeNumber)
+        assertEquals(2, episodes[1].episodeNumber)
+    }
+
+    @Test
+    fun `parseSeriesEpisodeInfo extracts season and episode across patterns`() {
+        val sxex = parser.parseSeriesEpisodeInfo("Breaking Bad S02E05 - Breakage")
+        assertEquals("Breaking Bad", sxex.seriesName)
+        assertEquals(2, sxex.seasonNumber)
+        assertEquals(5, sxex.episodeNumber)
+        assertEquals("Breakage", sxex.episodeTitle)
+
+        val arabic = parser.parseSeriesEpisodeInfo("مسلسل الحفرة ج2 ح14")
+        assertEquals("مسلسل الحفرة", arabic.seriesName)
+        assertEquals(2, arabic.seasonNumber)
+        assertEquals(14, arabic.episodeNumber)
+    }
 }

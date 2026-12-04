@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.moalfarras.moplayer.domain.model.NavigationSnapshot
+import com.moalfarras.moplayer.domain.model.ManualWeatherEffect
 import com.moalfarras.moplayer.domain.model.WeatherMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +73,18 @@ class AppSettingsRepositoryTest {
         weatherCity = weatherCity,
         trailerPreviewEnabled = trailerPreviewEnabled,
     )
+
+    @Test
+    fun choosingAnOfflineEffectPersistsManualModeAcrossRestartAndRemoteConfig() = runTest {
+        val repo = repository()
+        repo.applyRemoteConfig(adminConfig(weatherCity = "Berlin"))
+        repo.setManualWeatherEffect(ManualWeatherEffect.SNOW)
+        repo.applyRemoteConfig(adminConfig(weatherCity = "Dubai"))
+
+        val restored = repository().settings.first()
+        assertEquals(WeatherMode.MANUAL, restored.weatherMode)
+        assertEquals(ManualWeatherEffect.SNOW, restored.manualWeatherEffect)
+    }
 
     @Test
     fun adminValuesApplyUntilTheUserChangesThatSetting() = runTest {

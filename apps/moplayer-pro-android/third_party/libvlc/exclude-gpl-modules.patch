@@ -1,0 +1,28 @@
+diff --git a/buildsystem/compile-libvlc.sh b/buildsystem/compile-libvlc.sh
+index aa8e32d..57daed5 100755
+--- a/buildsystem/compile-libvlc.sh
++++ b/buildsystem/compile-libvlc.sh
+@@ -400,7 +400,23 @@ VLC_CONFIGURE_ARGS="\
+ # VLC MODULE BLACKLIST #
+ ########################
+ 
++# MoPlayer Pro: exclude GPL modules and LGPL-labelled modules that compile GPL headers.
+ VLC_MODULE_BLACKLIST="
++access_realrtsp
++deinterlace
++dolby_surround_decoder
++dummy
++file_logger
++headphone_channel_mixer
++hqdn3d
++i420_rgb_mmx
++lua
++mono
++rotate
++stream_out_cycle
++stream_out_rtp
++syslog
++vod_rtsp
+     addons.*
+     stats
+     access_(bd|shm|imem)

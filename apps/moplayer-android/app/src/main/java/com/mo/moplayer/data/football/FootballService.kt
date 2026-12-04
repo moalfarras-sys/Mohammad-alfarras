@@ -121,12 +121,11 @@ class FootballService @Inject constructor(
                     setRequestProperty("Accept", "application/json")
                 }
                 return try {
-                    val stream = if (connection.responseCode in 200..299) {
-                        connection.inputStream
-                    } else {
-                        connection.errorStream ?: connection.inputStream
+                    val code = connection.responseCode
+                    if (code !in 200..299) {
+                        throw java.io.IOException("HTTP $code")
                     }
-                    stream.bufferedReader().use { it.readText() }
+                    connection.inputStream.bufferedReader().use { it.readText() }
                 } finally {
                     connection.disconnect()
                 }

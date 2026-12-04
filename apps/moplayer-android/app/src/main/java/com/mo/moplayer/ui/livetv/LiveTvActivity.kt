@@ -276,8 +276,35 @@ class LiveTvActivity : BaseTvActivity() {
     private var previewViewsAttached = false
     private var isDestroying = false
     private var isSurfaceReadyForMain = true
+    private var resumeChannelOnForeground = false
+    private var openTimeoutRunnable: Runnable? = null
 
     private var lastChannelFocusAtMs = 0L
+
+    private fun scheduleLiveOpenTimeout(requestToken: Long) {
+        cancelLiveOpenTimeout()
+        val timeoutMs = if (retryCount == 0) 15_000L else 10_000L
+        openTimeoutRunnable = Runnable {
+            if (
+                requestToken != activePlaybackToken ||
+                hasStartedPlayback ||
+                isDestroying ||
+                isFinishing ||
+                isDestroyed
+            ) {
+                return@Runnable
+            }
+            android.util.Log.w("LiveTvActivity", "Live stream open timed out after ${timeoutMs}ms (retry=$retryCount)")
+            runCatching { mediaPlayer?.stop() }
+            setLoadingOverlayVisible(false)
+            handleStreamError()
+        }.also { handler.postDelayed(it, timeoutMs) }
+    }
+
+    private fun cancelLiveOpenTimeout() {
+        openTimeoutRunnable?.let(handler::removeCallbacks)
+        openTimeoutRunnable = null
+    }
 
     private fun initVLC() {
         try {
@@ -446,6 +473,7 @@ class LiveTvActivity : BaseTvActivity() {
                             when (event.type) {
                                 MediaPlayer.Event.Playing -> {
                                     hasStartedPlayback = true
+                                    cancelLiveOpenTimeout()
                                     if (overlayVisible) resetOverlayTimeout()
                                     handler.removeCallbacks(rebufferShowRunnable)
                                     binding.vlcVideoLayout.visibility = View.VISIBLE
@@ -468,10 +496,12 @@ class LiveTvActivity : BaseTvActivity() {
                                     setLiveRebufferingState(event.buffering < 100f)
                                 }
                                 MediaPlayer.Event.EncounteredError -> {
+                                    cancelLiveOpenTimeout()
                                     setLoadingOverlayVisible(false)
                                     handleStreamError()
                                 }
                                 MediaPlayer.Event.EndReached -> {
+                                    cancelLiveOpenTimeout()
                                     handleStreamError()
                                 }
                                 MediaPlayer.Event.Vout -> {
@@ -545,6 +575,7 @@ class LiveTvActivity : BaseTvActivity() {
             } ?: return@launch
             // Invalidate the pending retry and any late player events for this attempt.
             activePlaybackToken++
+            cancelLiveOpenTimeout()
             retryScheduled = false
             retryCount = 0
             runCatching { mediaPlayer?.stop() }
@@ -1424,6 +1455,7 @@ class LiveTvActivity : BaseTvActivity() {
             media.release()
             binding.vlcVideoLayout.visibility = View.VISIBLE
             mediaPlayer?.play()
+            scheduleLiveOpenTimeout(requestToken)
         } catch (e: Exception) {
             e.printStackTrace()
             binding.loadingOverlay.visibility = View.GONE
@@ -1918,43 +1950,6 @@ class LiveTvActivity : BaseTvActivity() {
                 showChannelInfoBriefly()
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (isOverlayInteractive()) {
-                    // Check if focus is on channels list - go back to groups
-                    if (binding.rvChannels.hasFocus()) {
-                        // Move focus to groups - find the selected group
-                        val selectedCategoryId = viewModel.selectedCategory.value
-                        val categoryIndex =
-                                if (selectedCategoryId == null) {
-                                    0
-                                } else {
-                                    viewModel.categories.value
-                                            ?.indexOfFirst { it.categoryId == selectedCategoryId }
-                                            ?.takeIf { it >= 0 }
-                                            ?: 0
-                                }
-                        binding.rvGroups.scrollToPosition(categoryIndex)
-                        binding.rvGroups.postDelayed(
-                                {
-                                    binding.rvGroups
-                                            .findViewHolderForAdapterPosition(categoryIndex)
-                                            ?.itemView
-                                            ?.requestFocus()
-                                },
-                                50
-                        )
-                        return true
-                    } else {
-                        // Focus is on groups or elsewhere - hide overlay
-                        hideOverlay()
-                        return true
-                    }
-                } else {
-                    if (maybeHandleExitOnBack()) return true
-                    finish()
-                    return true
-                }
-            }
             // Number keys for direct channel input
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
                 val digit = keyCode - KeyEvent.KEYCODE_0
@@ -1963,6 +1958,19 @@ class LiveTvActivity : BaseTvActivity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun handleBackNavigation() {
+        if (isOverlayInteractive()) {
+            if (binding.rvChannels.hasFocus()) {
+                // Back moves from channels to groups before dismissing the guide.
+                focusSelectedGroup()
+            } else {
+                hideOverlay()
+            }
+            return
+        }
+        super.handleBackNavigation()
     }
 
     private fun showChannelInfoBriefly() {
@@ -2010,6 +2018,10 @@ class LiveTvActivity : BaseTvActivity() {
         super.onResume()
         isSurfaceReadyForMain = true
         attachMainViewsIfNeeded()
+        if (resumeChannelOnForeground) {
+            resumeChannelOnForeground = false
+            currentChannel?.let { playChannel(it) }
+        }
     }
 
     override fun onPause() {
@@ -2024,10 +2036,20 @@ class LiveTvActivity : BaseTvActivity() {
     override fun onStop() {
         super.onStop()
         stopVideoPreview()
+        cancelLiveOpenTimeout()
         if (isFinishing) {
+            resumeChannelOnForeground = false
             activePlaybackToken++
-            mediaPlayer?.stop()
+            runCatching { mediaPlayer?.stop() }
             detachMainViewsIfNeeded()
+        } else {
+            resumeChannelOnForeground = playbackArmed && currentChannel != null
+            if (resumeChannelOnForeground) {
+                activePlaybackToken++
+                hasStartedPlayback = false
+                runCatching { mediaPlayer?.stop() }
+                detachMainViewsIfNeeded()
+            }
         }
     }
 
@@ -2049,6 +2071,7 @@ class LiveTvActivity : BaseTvActivity() {
     override fun onDestroy() {
         super.onDestroy()
         isDestroying = true
+        cancelLiveOpenTimeout()
         handler.removeCallbacksAndMessages(null)
         previewDelayHandler.removeCallbacksAndMessages(null)
         adapterUpdateHandler.removeCallbacksAndMessages(null)

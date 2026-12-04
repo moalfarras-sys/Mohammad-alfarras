@@ -65,9 +65,19 @@ jobs:
           - api: 29
             target: google_apis
             device: pixel_2
+            distribution: sideload
           - api: 36
             target: android-tv
             device: tv_1080p
+            distribution: sideload
+          - api: 29
+            target: google_apis
+            device: pixel_2
+            distribution: play
+          - api: 36
+            target: android-tv
+            device: tv_1080p
+            distribution: play
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -88,12 +98,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Verify Pro on Android
-        run: bash scripts/android-device-qa.sh "${{ matrix.api }}" "${{ matrix.target }}" "${{ matrix.device }}"
+        run: bash scripts/android-device-qa.sh "${{ matrix.api }}" "${{ matrix.target }}" "${{ matrix.device }}" pro "${{ matrix.distribution }}"
       - name: Upload device test reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: pro-device-api-${{ matrix.api }}
+          name: pro-device-api-${{ matrix.api }}-${{ matrix.distribution }}
           path: |
             apps/moplayer-pro-android/app/build/reports/androidTests/connected/
             ${{ runner.temp }}/pro-emulator-${{ matrix.api }}.log
@@ -108,9 +118,19 @@ jobs:
           - api: 29
             target: google_apis
             device: pixel_2
+            distribution: sideload
           - api: 36
             target: android-tv
             device: tv_1080p
+            distribution: sideload
+          - api: 29
+            target: google_apis
+            device: pixel_2
+            distribution: play
+          - api: 36
+            target: android-tv
+            device: tv_1080p
+            distribution: play
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -131,12 +151,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Verify Classic on Android
-        run: bash scripts/android-device-qa.sh "${{ matrix.api }}" "${{ matrix.target }}" "${{ matrix.device }}" classic
+        run: bash scripts/android-device-qa.sh "${{ matrix.api }}" "${{ matrix.target }}" "${{ matrix.device }}" classic "${{ matrix.distribution }}"
       - name: Upload device test reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: classic-device-api-${{ matrix.api }}
+          name: classic-device-api-${{ matrix.api }}-${{ matrix.distribution }}
           path: |
             apps/moplayer-android/build-output/app/reports/androidTests/connected/
             ${{ runner.temp }}/classic-emulator-${{ matrix.api }}.log

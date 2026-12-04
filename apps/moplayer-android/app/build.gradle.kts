@@ -31,14 +31,14 @@ if (localPropertiesFile.exists()) {
 }
 val tmdbApiKey = localProperties.getProperty("tmdb.api.key", "")
 val tvdbApiKey = localProperties.getProperty("tvdb.api.key", "")
-val webApiBaseUrl = localProperties.getProperty("web.api.base.url", "https://moalfarras.space")
+val webApiBaseUrl = localProperties.getProperty("web.api.base.url", "https://moalfarras.de")
 val requestedTaskNames = gradle.startParameter.taskNames.map { it.lowercase(Locale.US) }
 val isPlayBundleBuild = gradle.startParameter.taskNames.any {
     val task = it.lowercase(Locale.US)
     (task.contains("bundleplay") || task.contains("buildplayrelease")) && task.contains("release")
 }
 val isDebugBuild = requestedTaskNames.any { it.contains("debug") || it.contains("install") }
-val includeX86Abis = providers.gradleProperty("includeX86Abis").orNull?.toBoolean() ?: isDebugBuild
+val includeX86Abis = providers.gradleProperty("includeX86Abis").orNull?.toBoolean() ?: (isDebugBuild || isPlayBundleBuild)
 val buildUniversalSideloadApk = providers.gradleProperty("universalSideloadApk").orNull?.toBoolean() ?: true
 val sideloadAbis = mutableListOf("armeabi-v7a", "arm64-v8a").apply {
     if (includeX86Abis) {
@@ -55,7 +55,7 @@ android {
     defaultConfig {
         applicationId = "com.mo.moplayer"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 28
         versionName = "2.5.3"
 
@@ -318,6 +318,9 @@ tasks.register("reportArtifactSizes") {
 }
 
 tasks.register("checkArtifactSizeLimits") {
+    // When explicitly requested together, inspect the newly built outputs rather
+    // than a previous release left in the output directory.
+    mustRunAfter("assembleSideloadRelease", "bundlePlayRelease")
     group = "verification"
     description = "Fail build if release artifacts exceed size limits"
     doLast {
@@ -348,10 +351,19 @@ tasks.register("checkArtifactSizeLimits") {
         }
 
         if (playAab != null) {
-            val sizeMb = playAab.length() / (1024.0 * 1024.0)
-            if (sizeMb > aabLimitMb) {
-                throw GradleException("play release AAB is ${"%.2f".format(Locale.US, sizeMb)} MB, limit is ${aabLimitMb} MB")
+            // Keep the established common + ARM32/ARM64 budget. The Play bundle also
+            // contains x86/x86_64 for other devices; those libraries are split by Play
+            // and never all downloaded to one TV/phone. Do not relax the ARM budget.
+            val extraAbiBytes = ZipFile(playAab).use { zip ->
+                Collections.list(zip.entries()).filter {
+                    it.name.startsWith("base/lib/x86/") || it.name.startsWith("base/lib/x86_64/")
+                }.sumOf { it.compressedSize.coerceAtLeast(0L) }
             }
+            val sizeMb = (playAab.length() - extraAbiBytes) / (1024.0 * 1024.0)
+            if (sizeMb > aabLimitMb) {
+                throw GradleException("play release common + ARM AAB is ${"%.2f".format(Locale.US, sizeMb)} MB, limit is ${aabLimitMb} MB")
+            }
+            println("Play AAB common + ARM: ${"%.2f".format(Locale.US, sizeMb)} MB / $aabLimitMb MB; other ABIs are delivered separately")
         } else {
             throw GradleException("play release AAB not found. Run bundlePlayRelease first.")
         }
@@ -365,5 +377,14 @@ tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.confi
     val variant = name.removePrefix("ksp").removeSuffix("Kotlin")
     if (!variant.endsWith("UnitTest") && !variant.endsWith("AndroidTest")) {
         dependsOn("process${variant}Resources")
+    }
+}
+
+
+// Play installs uncompressed, page-aligned native code; sideload keeps its established packaging.
+androidComponents.onVariants { variant ->
+    if (variant.productFlavors.any { it.first == "distribution" && it.second == "play" }) {
+        variant.packaging.jniLibs.useLegacyPackaging.set(false)
+        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(false)
     }
 }

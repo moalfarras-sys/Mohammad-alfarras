@@ -147,6 +147,30 @@ class ClassicHomeVisualTest {
                         }
                         assertTrue(dock.requestFocus())
                     }
+                    // Reflow an actual shorter viewport (e.g. older phone system/navigation insets).
+                    scenario.onActivity { activity ->
+                        val container = activity.findViewById<View>(R.id.mainContentContainer)
+                        container.setPadding(container.paddingLeft, container.paddingTop, container.paddingRight,
+                            container.paddingBottom + (16 * activity.resources.displayMetrics.density).toInt())
+                    }
+                    var insetFits = false
+                    val insetDeadline = SystemClock.elapsedRealtime() + 5_000
+                    while (!insetFits && SystemClock.elapsedRealtime() < insetDeadline) {
+                        scenario.onActivity { activity ->
+                            val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
+                            val bounds = Rect()
+                            insetFits = !rows.isLayoutRequested && rows.childCount == 3 &&
+                                (0 until rows.childCount).all { index ->
+                                    val row = rows.getChildAt(index)
+                                    val rowFits = row.getGlobalVisibleRect(bounds) && bounds.height() == row.height
+                                    val title = row.findViewById<RecyclerView>(R.id.rvRowItems).getChildAt(0)
+                                        ?.findViewById<android.widget.TextView>(R.id.tvTitle)
+                                    rowFits && title != null && title.getGlobalVisibleRect(bounds) && bounds.height() >= title.height - 1
+                                }
+                        }
+                        if (!insetFits) SystemClock.sleep(50)
+                    }
+                    assertTrue("Shorter viewport clipped a shelf: $language/$size", insetFits)
                     // Real remote browsing must keep the background stable and each rail reachable.
                     scenario.onActivity { activity ->
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)

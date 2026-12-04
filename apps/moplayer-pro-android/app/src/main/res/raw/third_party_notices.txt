@@ -1,23 +1,31 @@
 MoPlayer Pro — third-party software notices
 
-MoPlayer Pro includes the following open-source components. Each one remains under its own
-license; the libraries under the GNU LGPL are linked dynamically as separate shared libraries
-(.so files), and you may replace them with your own builds.
+MoPlayer Pro includes the following open-source components. Each component retains its own
+license. The licenses below identify the published dependencies and their upstream projects.
 
 ------------------------------------------------------------------------------------------------
-FFmpeg (audio decoders: AAC, AC-3, E-AC-3, DTS, TrueHD/MLP, MP2, MP3, FLAC, ALAC, Opus, Vorbis, PCM)
-  Packaged as: org.jellyfin.media3:media3-ffmpeg-decoder 1.9.0+1 (libffmpegJNI.so)
-  License: GNU Lesser General Public License, version 2.1 or later (LGPL-2.1+)
-           Built without --enable-gpl and without --enable-nonfree.
-  Source:  https://github.com/jellyfin/jellyfin-androidx-media
-           https://ffmpeg.org
-  License text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+AndroidX Media3 FFmpeg audio decoder and FFmpeg
+  Packaged as: media3-ffmpeg-lgpl-1.11.1-6.1.6.aar (libffmpegJNI.so)
+  AndroidX wrapper: 1.11.1, Apache License 2.0
+  FFmpeg: 6.1.6, GNU Lesser General Public License, version 2.1 or later (LGPL-2.1+)
+  FFmpeg source commit: f1e3a2bf7a2f2cde936d1ed97f09a26853d20125
+  AndroidX source commit: 8c6678b657ede1e7883fc164ef73ed483c7796c3
+  Local Apache-licensed JNI correction: TrueHD channel-layout initialization and decoder flush.
+  GPL, nonfree and version3 components are disabled; only audio decoding is included.
+  Complete source, build instructions and relinking inputs:
+    https://github.com/moalfarras-sys/Mohammad-alfarras/releases/tag/moplayer-ffmpeg-lgpl-1.11.1-6.1.6
+  Upstream: https://github.com/androidx/media
+            https://ffmpeg.org
+  Full license texts are bundled in assets/moplayer-ffmpeg-licenses/.
+  You may modify/replace the LGPL libraries and reverse engineer the combined work to
+  debug those modifications as permitted by the applicable LGPL terms.
   FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
 
 ------------------------------------------------------------------------------------------------
 LibVLC for Android (VLC media engine)
   Packaged as: org.videolan.android:libvlc-all 3.7.6 (libvlc.so, libvlcjni.so, libc++_shared.so)
-  License: GNU Lesser General Public License, version 2.1 or later (LGPL-2.1+)
+  JNI API licence: GNU LGPL 2.1 or later. The upstream native artifact also includes
+  GPL-licensed components; its complete component/source obligations apply separately.
   Source:  https://code.videolan.org/videolan/libvlcjni
            https://code.videolan.org/videolan/vlc
   License text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
@@ -31,6 +39,6 @@ AndroidX Media3 (ExoPlayer, UI, session, HLS/DASH/SmoothStreaming/RTSP, OkHttp d
   License text: https://www.apache.org/licenses/LICENSE-2.0
 
 ------------------------------------------------------------------------------------------------
-To obtain the complete corresponding source code of the LGPL components used in this build, use
-the source links above at the versions listed. Written requests can also be made to the app
-publisher through https://moalfarras.space.
+The upstream source and license links above identify third-party projects. Applicable source
+distribution and other license obligations also apply; these links are not a claim that the
+complete corresponding source for this application has been distributed.

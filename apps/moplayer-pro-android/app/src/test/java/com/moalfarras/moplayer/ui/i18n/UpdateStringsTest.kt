@@ -14,7 +14,7 @@ class UpdateStringsTest {
     private val info = AppUpdateInfo(
         latestVersionName = "2.7.0",
         latestVersionCode = 69,
-        downloadUrl = "https://moalfarras.space/api/app/download/latest?product=moplayer2",
+        downloadUrl = "https://moalfarras.de/api/app/download/latest?product=moplayer2",
         currentVersionCode = 68,
         currentVersionName = "2.6.5",
     )

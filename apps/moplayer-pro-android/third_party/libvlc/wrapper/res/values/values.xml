@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="black">#000000</color><string name="build_libvlc_revision" translatable="false">c0cc8ce-moplayer-lgpl</string><string name="build_vlc_revision" translatable="false">tree-dffb2ede84c6</string></resources>

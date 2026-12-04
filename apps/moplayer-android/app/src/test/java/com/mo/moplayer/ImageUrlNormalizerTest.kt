@@ -8,34 +8,35 @@ import org.junit.Test
 class ImageUrlNormalizerTest {
 
     @Test
-    fun normalize_validHttpUrl_routesThroughImageProxy() {
+    fun normalize_validHttpUrl_staysDirectForProviderPrivacyAndRateLimits() {
         val url = "http://example.com/logo.png"
-        assertEquals(
-            "https://moalfarras.space/api/app/image?url=http%3A%2F%2Fexample.com%2Flogo.png",
-            ImageUrlNormalizer.normalize(url)
-        )
+        assertEquals(url, ImageUrlNormalizer.normalize(url))
     }
 
     @Test
     fun normalize_protocolRelativeUrl_prefixesHttps() {
         assertEquals(
-            "https://moalfarras.space/api/app/image?url=https%3A%2F%2Fcdn.example.com%2Flogo.png",
+            "https://cdn.example.com/logo.png",
             ImageUrlNormalizer.normalize("//cdn.example.com/logo.png")
         )
     }
 
     @Test
-    fun normalize_tmdbPoster_usesSmallerPosterBeforeProxy() {
+    fun normalize_tmdbPoster_optimizesPosterSizeDirectly() {
         assertEquals(
-            "https://moalfarras.space/api/app/image?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fposter.jpg",
+            "https://image.tmdb.org/t/p/w500/poster.jpg",
             ImageUrlNormalizer.normalize("https://image.tmdb.org/t/p/w600_and_h900_bestv2/poster.jpg")
         )
     }
 
     @Test
-    fun normalize_ownProxyUrl_keepsUrl() {
-        val url = "https://moalfarras.space/api/app/image?url=https%3A%2F%2Fexample.com%2Flogo.png"
-        assertEquals(url, ImageUrlNormalizer.normalize(url))
+    fun tmdbProxyFallbackUrl_onlyProxiesPublicTmdbArtwork() {
+        assertEquals(
+            "https://moalfarras.de/api/app/image?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fposter.jpg",
+            ImageUrlNormalizer.tmdbProxyFallbackUrl("https://image.tmdb.org/t/p/w500/poster.jpg")
+        )
+        assertNull(ImageUrlNormalizer.tmdbProxyFallbackUrl("http://example.com/logo.png"))
+        assertNull(ImageUrlNormalizer.tmdbProxyFallbackUrl("https://panel.example/poster.jpg?token=secret"))
     }
 
     @Test

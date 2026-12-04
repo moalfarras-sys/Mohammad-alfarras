@@ -36,6 +36,12 @@ interface WatchHistoryDao {
      */
     @Query("SELECT * FROM watch_history WHERE contentId = :contentId LIMIT 1")
     suspend fun getHistoryForContent(contentId: String): WatchHistoryEntity?
+
+    /**
+     * Get all watch history entries belonging to a series
+     */
+    @Query("SELECT * FROM watch_history WHERE seriesId = :seriesId AND UPPER(type) IN ('SERIES', 'EPISODE')")
+    suspend fun getHistoryForSeries(seriesId: String): List<WatchHistoryEntity>
     
     /**
      * Get history for a specific content as Flow

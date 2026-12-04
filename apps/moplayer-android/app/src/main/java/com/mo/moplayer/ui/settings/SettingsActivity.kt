@@ -19,7 +19,6 @@ import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.databinding.ActivitySettingsBinding
-import com.mo.moplayer.util.TvNavigationManager
 import com.mo.moplayer.ui.login.LoginActivity
 import com.mo.moplayer.ui.settings.adapters.SourceStatusAdapter
 import com.mo.moplayer.ui.settings.adapters.SettingsCategoryAdapter
@@ -43,7 +42,6 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SwitchCompat
 import com.mo.moplayer.ui.common.utils.FocusMapRegistry
 import kotlinx.coroutines.Dispatchers
@@ -62,9 +60,18 @@ class SettingsActivity : BaseTvActivity() {
     
     companion object {
         private const val REQUEST_CODE_IMAGE_PICKER = 1001
+        private const val FIRST_SETUP = "classic_first_setup"
+        fun needsPersonalization(context: android.content.Context) =
+            !context.getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).getBoolean("completed", false)
+
+        fun personalizationIntent(context: android.content.Context) =
+            Intent(context, SettingsActivity::class.java).putExtra(FIRST_SETUP, true)
+
         private const val EXTRA_OPEN_PANEL = "open_panel"
     }
 
+    private val firstSetup by lazy { intent.getBooleanExtra(FIRST_SETUP, false) }
+    private var setupSection = "background"
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
 
@@ -89,6 +96,9 @@ class SettingsActivity : BaseTvActivity() {
     @Inject
     lateinit var tvUiPreferences: com.mo.moplayer.util.TvUiPreferences
 
+    @Inject
+    lateinit var appRemoteConfigService: com.mo.moplayer.data.config.AppRemoteConfigService
+
     private lateinit var categoryAdapter: SettingsCategoryAdapter
     private lateinit var sourceStatusAdapter: SourceStatusAdapter
     private var currentPanel = SettingsPanel.SERVER
@@ -100,6 +110,31 @@ class SettingsActivity : BaseTvActivity() {
     private var updateDownloadInFlight = false
     private val updateRepository by lazy(LazyThreadSafetyMode.NONE) { UpdateRepository(applicationContext) }
     private val accentChipViews = mutableMapOf<View, Pair<ThemeManager.AppThemeId, ThemeManager.AccentId>>()
+    private val panelLayoutVisibility = android.view.ViewTreeObserver.OnGlobalLayoutListener { keepPanelFocusVisible() }
+    private val panelFocusVisibility = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> keepPanelFocusVisible() }
+
+    /** Async status/release notes can grow after focus was restored; keep the control on screen. */
+    private fun keepPanelFocusVisible() {
+        if (!::binding.isInitialized) return
+        val panel = getCurrentPanelView()
+        val focused = currentFocus ?: return
+        if (!panel.isShown || !panel.hasFocus() || focused.width <= 0 || focused.height <= 0) return
+        val inset = (4 * resources.displayMetrics.density).toInt()
+        focused.requestRectangleOnScreen(android.graphics.Rect(-inset, -inset,
+            focused.width + inset, focused.height + inset), true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("setupSection", setupSection)
+    }
+
+    override fun onDestroy() {
+        binding.root.viewTreeObserver.removeOnGlobalLayoutListener(panelLayoutVisibility)
+        binding.root.viewTreeObserver.removeOnGlobalFocusChangeListener(panelFocusVisibility)
+        super.onDestroy()
+    }
+
 
     private enum class SettingsPanel {
         SERVER, PLAYER, PARENTAL, INTERFACE, UPDATE, ABOUT
@@ -109,7 +144,10 @@ class SettingsActivity : BaseTvActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener(panelLayoutVisibility)
+        binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(panelFocusVisibility)
 
+        setupSection = savedInstanceState?.getString("setupSection") ?: "background"
         setupCategories()
         setupServerPanel()
         setupPlayerPanel()
@@ -121,14 +159,14 @@ class SettingsActivity : BaseTvActivity() {
         setupPanelRegistry()
         setupCategoryRailFocus()
         setupSettingsInteractionPolish()
-        setupSettingsBackNavigation()
         observeViewModel()
 
         // Server panel by default; a display change reopens the panel the viewer was on.
         val initialPanel = intent.getStringExtra(EXTRA_OPEN_PANEL)
             ?.let { name -> SettingsPanel.entries.firstOrNull { it.name == name } }
-            ?: SettingsPanel.SERVER
+            ?: if (firstSetup) SettingsPanel.INTERFACE else SettingsPanel.SERVER
         showPanel(initialPanel, focusPanel = false)
+        if (firstSetup) showSetupSection(focusControl = false)
         binding.rvCategories.post { focusCurrentCategory() }
         binding.animatedBackground.pauseAnimation()
         if (com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this)) {
@@ -139,18 +177,30 @@ class SettingsActivity : BaseTvActivity() {
     override fun getAnimatedBackground() = binding.animatedBackground
 
     private fun setupCategories() {
-        val categories = listOf(
-            SettingsCategory("server", getString(R.string.settings_server), R.drawable.ic_settings),
+        val categories = if (firstSetup) listOf(
+            SettingsCategory("background", getString(R.string.setup_background), R.drawable.ic_brightness_medium),
+            SettingsCategory("accent", getString(R.string.setup_accent), R.drawable.ic_visibility),
+            SettingsCategory("weather", getString(R.string.settings_weather_title), R.drawable.ic_weather_partly_cloudy),
+            SettingsCategory("football", getString(R.string.settings_football_widget_title), R.drawable.ic_football),
+            SettingsCategory("finish", getString(R.string.setup_enter), R.drawable.ic_home)
+        ) else listOf(
+            SettingsCategory("server", getString(R.string.settings_server), R.drawable.ic_login_server),
             SettingsCategory("player", getString(R.string.settings_player), R.drawable.ic_play),
-            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_settings),
+            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_lock),
             SettingsCategory("interface", getString(R.string.settings_ui), R.drawable.ic_settings),
             SettingsCategory("update", getString(R.string.settings_update_center_title), R.drawable.ic_refresh),
-            SettingsCategory("about", getString(R.string.settings_about), R.drawable.ic_settings)
+            SettingsCategory("about", getString(R.string.settings_about), R.drawable.ic_info)
         )
 
         categoryAdapter = SettingsCategoryAdapter(
             onCategoryClick = { category ->
+                if (firstSetup) {
+                    setupSection = category.id
+                    categoryAdapter.setSelectedCategory(setupSection)
+                }
                 when (category.id) {
+                    "finish" -> closeSettingsFromRemote()
+                    "background", "accent", "weather", "football" -> showSetupSection(focusControl = true)
                     "server" -> showPanel(SettingsPanel.SERVER)
                     "player" -> showPanel(SettingsPanel.PLAYER)
                     "parental" -> showPanel(SettingsPanel.PARENTAL)
@@ -172,6 +222,11 @@ class SettingsActivity : BaseTvActivity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
 
+        if (firstSetup) {
+            binding.settingsTitle.setText(R.string.setup_title)
+            binding.tvVersion.visibility = View.GONE
+            return
+        }
         val crashSummary = CrashGuard.lastCrashSummary(this)
         val versionLabel = getString(R.string.settings_version_compact, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         binding.tvVersion.text = if (crashSummary.isNullOrBlank()) {
@@ -188,6 +243,36 @@ class SettingsActivity : BaseTvActivity() {
             showWeatherDebugDialog()
             true
         }
+    }
+
+    private fun showSetupSection(focusControl: Boolean) {
+        val controls = when (setupSection) {
+            "accent" -> listOf(binding.accentStrip, binding.optionInterfaceSize)
+            "weather" -> listOf(binding.optionWeatherEnabled, binding.optionWeatherEffectsQuality,
+                binding.optionWeatherReduceMotion, binding.optionDetectedLocation)
+            "football" -> listOf(binding.optionFootballWidget)
+            else -> listOf(binding.optionBackground, binding.optionAnimationToggle, binding.btnChooseLocalImage,
+                binding.tvCityWallpaperStatus)
+        }
+        val copy = when (setupSection) {
+            "accent" -> R.string.setup_accent to R.string.settings_accent_color_desc
+            "weather" -> R.string.settings_weather_title to R.string.settings_weather_description
+            "football" -> R.string.settings_football_widget_title to R.string.settings_football_widget_desc
+            else -> R.string.setup_background to R.string.setup_background_intro
+        }
+        binding.setupHeading.setText(copy.first)
+        binding.setupIntro.setText(copy.second)
+        val column = binding.setupHeading.parent as ViewGroup
+        for (index in 0 until column.childCount) {
+            val child = column.getChildAt(index)
+            child.visibility = if (child === binding.setupHeading || child === binding.setupIntro || child in controls)
+                View.VISIBLE else View.GONE
+        }
+        binding.panelInterface.scrollTo(0, 0)
+        applyPanelFocusMap(SettingsPanel.INTERFACE, binding.panelInterface)
+        val first = if (setupSection == "accent") binding.colorChipBlue else controls.first()
+        lastPanelFocusId[SettingsPanel.INTERFACE] = first.id
+        if (focusControl) first.requestFocus()
     }
 
     private fun setupPanelRegistry() {
@@ -210,14 +295,6 @@ class SettingsActivity : BaseTvActivity() {
             }
             FocusMapRegistry.mapVerticalChain(items)
         }
-    }
-
-    private fun setupSettingsBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                closeSettingsFromRemote()
-            }
-        })
     }
 
     private fun setupServerPanel() {
@@ -462,18 +539,16 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun showBufferSizeDialog() {
-        val sizes = arrayOf(
-            getString(R.string.buffer_size_low_format, 1),
-            getString(R.string.buffer_size_medium_format, 2),
-            getString(R.string.buffer_size_high_format, 4),
-            getString(R.string.buffer_size_very_high_format, 8)
-        )
         val values = arrayOf(
             PlayerPreferences.BUFFER_LOW,
             PlayerPreferences.BUFFER_MEDIUM,
             PlayerPreferences.BUFFER_HIGH,
-            PlayerPreferences.BUFFER_VERY_HIGH
+            PlayerPreferences.BUFFER_VERY_HIGH,
+            PlayerPreferences.BUFFER_4K,
+            PlayerPreferences.BUFFER_8K,
+            PlayerPreferences.BUFFER_ULTRA
         )
+        val sizes = values.map { playerPreferences.getBufferSizeName(it) }.toTypedArray()
         
         lifecycleScope.launch {
             val currentSize = playerPreferences.bufferSize.first()
@@ -860,6 +935,10 @@ class SettingsActivity : BaseTvActivity() {
                 .setSingleChoiceItems(labels, currentIndex) { d, which ->
                     lifecycleScope.launch {
                         val selected = themes[which]
+                        if (selected.first == BackgroundManager.THEME_CUSTOM_IMAGE && !backgroundManager.hasCustomImage()) {
+                            openImagePickerWithFallback()
+                            return@launch
+                        }
                         backgroundManager.setTheme(selected.first)
                         binding.tvBackgroundValue.text = selected.second
                         applyBackgroundSelectionImmediately(selected.first)
@@ -1189,6 +1268,10 @@ class SettingsActivity : BaseTvActivity() {
      * whole back stack is rebuilt: Home first, then Settings on top, where the viewer was.
      */
     private fun restartForDisplayChange() {
+        if (firstSetup) {
+            recreate()
+            return
+        }
         val home = Intent(this, com.mo.moplayer.ui.home.HomeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val settings = Intent(this, SettingsActivity::class.java)
@@ -1432,9 +1515,19 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun setupUpdatePanel() {
-        // In-app APK update is sideload-only; hide the whole panel on the Play build.
         if (!BuildConfig.SIDELOAD_UPDATES) {
-            binding.panelUpdate.visibility = View.GONE
+            binding.tvInstalledVersion.text = getString(R.string.settings_update_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            binding.tvUpdateHeroStatus.text = getString(R.string.update_play_managed_title)
+            binding.tvAppUpdateNotes.text = getString(R.string.update_play_managed_body)
+            (binding.tvAvailableVersion.parent as? View)?.visibility = View.GONE
+            (binding.tvUpdateSize.parent as? View)?.visibility = View.GONE
+            binding.btnInstallAppUpdate.visibility = View.GONE
+            binding.btnOpenAppDownload.visibility = View.GONE
+            binding.btnCheckAppUpdate.text = getString(R.string.update_open_play_store)
+            binding.btnCheckAppUpdate.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_external, 0, 0, 0)
+            binding.btnCheckAppUpdate.setOnClickListener {
+                if (!com.mo.moplayer.util.openPlayStore(this)) Toast.makeText(this, R.string.update_play_store_unavailable, Toast.LENGTH_LONG).show()
+            }
             return
         }
         binding.tvInstalledVersion.text = getString(
@@ -1466,6 +1559,9 @@ class SettingsActivity : BaseTvActivity() {
             BuildConfig.VERSION_NAME,
             BuildConfig.VERSION_CODE
         )
+        lifecycleScope.launch {
+            runCatching { appRemoteConfigService.fetchConfig() }
+        }
         // WhatsApp button
         binding.btnWhatsApp?.setOnClickListener {
             openWhatsApp()
@@ -1477,7 +1573,13 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.btnWebsite?.setOnClickListener {
-            openWebsite("https://moalfarras.space/apps/moplayer")
+            openWebsite("https://moalfarras.de/apps/moplayer")
+        }
+
+        binding.btnPrivacyPolicy.setOnClickListener {
+            val url = appRemoteConfigService.cachedConfig().privacyUrl
+                .ifBlank { "https://moalfarras.de/privacy" }
+            openWebsite(url)
         }
     }
 
@@ -1758,7 +1860,7 @@ class SettingsActivity : BaseTvActivity() {
             SettingsPanel.UPDATE -> "update"
             SettingsPanel.ABOUT -> "about"
         }
-        categoryAdapter.setSelectedCategory(categoryId)
+        categoryAdapter.setSelectedCategory(if (firstSetup) setupSection else categoryId)
         // Explicit links depend on logical XML order, not the first layout frame.
         applyPanelFocusMap(panel, panelView)
         
@@ -1771,7 +1873,7 @@ class SettingsActivity : BaseTvActivity() {
     }
 
     private fun focusCurrentCategory() {
-        val targetPosition = when (currentPanel) {
+        val targetPosition = if (firstSetup) categoryAdapter.currentList.indexOfFirst { it.id == setupSection }.coerceAtLeast(0) else when (currentPanel) {
             SettingsPanel.SERVER -> 0
             SettingsPanel.PLAYER -> 1
             SettingsPanel.PARENTAL -> 2
@@ -1818,25 +1920,61 @@ class SettingsActivity : BaseTvActivity() {
             view.nextFocusRightId = if (rtl) binding.rvCategories.id else view.id
         }
         if (panel == SettingsPanel.INTERFACE) {
-            // The vertical chain follows logical layout order; Arabic must still enter
-            // the first color at the logical start of the strip, rather than the left edge.
-            binding.optionPosterSize.nextFocusDownId = binding.optionLayoutStyle.id
-            binding.optionLayoutStyle.nextFocusDownId = binding.colorChipGreen.id
-            FocusMapRegistry.mapHorizontalStrip(
-                listOf(
-                    binding.colorChipGreen,
-                    binding.colorChipCyan,
-                    binding.colorChipPurple,
-                    binding.colorChipOrange,
-                    binding.colorChipGold,
-                    binding.colorChipPink,
-                    binding.colorChipBlue,
-                    binding.colorChipWhite
-                ),
-                wrap = false,
-                upTarget = binding.optionLayoutStyle,
-                downTarget = binding.etCustomImageUrl
-            )
+            if (firstSetup) {
+                focusables.first().nextFocusUpId = View.NO_ID
+                focusables.last().nextFocusDownId = View.NO_ID
+                if (setupSection == "accent") {
+                    val chips = listOf(
+                        binding.colorChipGreen,
+                        binding.colorChipCyan,
+                        binding.colorChipPurple,
+                        binding.colorChipOrange,
+                        binding.colorChipGold,
+                        binding.colorChipPink,
+                        binding.colorChipBlue,
+                        binding.colorChipWhite
+                    )
+                    chips.forEach { it.nextFocusUpId = View.NO_ID }
+                    FocusMapRegistry.mapHorizontalStrip(
+                        chips,
+                        wrap = false,
+                        upTarget = null,
+                        downTarget = binding.optionInterfaceSize
+                    )
+                    binding.optionInterfaceSize.nextFocusUpId = binding.colorChipBlue.id
+                    binding.optionInterfaceSize.nextFocusDownId = View.NO_ID
+                }
+            } else {
+                // The vertical chain follows logical layout order; Arabic must still enter
+                // the first color at the logical start of the strip, rather than the left edge.
+                binding.optionPosterSize.nextFocusDownId = binding.optionLayoutStyle.id
+                binding.optionLayoutStyle.nextFocusDownId = binding.colorChipGreen.id
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.colorChipGreen,
+                        binding.colorChipCyan,
+                        binding.colorChipPurple,
+                        binding.colorChipOrange,
+                        binding.colorChipGold,
+                        binding.colorChipPink,
+                        binding.colorChipBlue,
+                        binding.colorChipWhite
+                    ),
+                    wrap = false,
+                    upTarget = binding.optionLayoutStyle,
+                    downTarget = binding.etCustomImageUrl
+                )
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.etCustomImageUrl,
+                        binding.btnApplyImage
+                    ),
+                    wrap = false,
+                    upTarget = binding.colorChipGreen,
+                    downTarget = binding.btnChooseLocalImage
+                )
+                binding.btnChooseLocalImage.nextFocusUpId = binding.etCustomImageUrl.id
+            }
         } else if (panel == SettingsPanel.UPDATE) {
             FocusMapRegistry.mapHorizontalStrip(
                 listOf(
@@ -1846,6 +1984,18 @@ class SettingsActivity : BaseTvActivity() {
                 ),
                 wrap = false
             )
+        } else if (panel == SettingsPanel.ABOUT) {
+            val aboutButtons = listOfNotNull(
+                binding.btnWhatsApp,
+                binding.btnWebsite,
+                binding.btnEmail
+            )
+            FocusMapRegistry.mapHorizontalStrip(
+                aboutButtons,
+                wrap = false,
+                downTarget = binding.btnPrivacyPolicy
+            )
+            binding.btnPrivacyPolicy.nextFocusUpId = binding.btnWhatsApp?.id ?: View.NO_ID
         }
 
         // Horizontal strips keep their neighbors; their leading edge returns to the rail.
@@ -2076,22 +2226,26 @@ class SettingsActivity : BaseTvActivity() {
                 }
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
-                    hidePinDialog()
-                    lifecycleScope.launch {
-                        binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
-                    }
-                    return true
-                }
-                closeSettingsFromRemote()
-                return true
-            }
+
         }
         return false
     }
 
+    override fun handleBackNavigation() {
+        if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
+            hidePinDialog()
+            lifecycleScope.launch {
+                binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
+            }
+            return
+        }
+        closeSettingsFromRemote()
+    }
+
     private fun closeSettingsFromRemote() {
+        if (firstSetup) {
+            getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).edit().putBoolean("completed", true).apply()
+        }
         if (!isTaskRoot) {
             finish()
             return
@@ -2284,6 +2438,7 @@ class SettingsActivity : BaseTvActivity() {
         isSelected: Boolean = accentId == themeManager.currentAccentId.value
     ) {
         val option = themeManager.getAccentOption(accentId) ?: return
+        view.isSelected = isSelected
         view.background = createAccentChipDrawable(option.color, hasFocus, isSelected)
         view.scaleX = if (hasFocus || isSelected) 1.12f else 1f
         view.scaleY = if (hasFocus || isSelected) 1.12f else 1f

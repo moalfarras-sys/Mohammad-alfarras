@@ -34,10 +34,10 @@ class LoginLogicTest {
     @Test
     fun activationUrlIsShortenedForDisplayButKeepsTheProduct() {
         assertEquals(
-            "moalfarras.space/activate?product=moplayer2",
-            displayActivationUrl("https://moalfarras.space/activate?product=moplayer2"),
+            "moalfarras.de/activate?product=moplayer2",
+            displayActivationUrl("https://moalfarras.de/activate?product=moplayer2"),
         )
-        assertEquals("moalfarras.space/activate", displayActivationUrl("https://www.moalfarras.space/activate/"))
+        assertEquals("moalfarras.de/activate", displayActivationUrl("https://www.moalfarras.de/activate/"))
         assertEquals("example.com/a", displayActivationUrl(" http://example.com/a "))
     }
 

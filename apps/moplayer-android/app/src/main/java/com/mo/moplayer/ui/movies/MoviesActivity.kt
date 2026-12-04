@@ -538,11 +538,6 @@ class MoviesActivity : BaseTvActivity() {
                 startActivity(Intent(this, com.mo.moplayer.ui.settings.SettingsActivity::class.java))
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_SEARCH -> {
                 openSearch()
                 return true

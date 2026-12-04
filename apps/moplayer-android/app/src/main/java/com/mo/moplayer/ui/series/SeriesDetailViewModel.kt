@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.mo.moplayer.data.local.entity.EpisodeEntity
 import com.mo.moplayer.data.local.entity.SeriesEntity
 import com.mo.moplayer.data.repository.IptvRepository
+import com.mo.moplayer.data.repository.WatchHistoryRepository
 import com.mo.moplayer.util.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
@@ -15,7 +16,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SeriesDetailViewModel @Inject constructor(
-    private val repository: IptvRepository
+    private val repository: IptvRepository,
+    private val watchHistoryRepository: WatchHistoryRepository
 ) : ViewModel() {
 
     private val _series = MutableLiveData<SeriesEntity?>()
@@ -69,6 +71,11 @@ class SeriesDetailViewModel @Inject constructor(
                 // Check if favorite
                 _isFavorite.value = repository.isFavorite(serverId, seriesId).first()
 
+                // Load saved episode watch progress
+                _episodeProgress.value = runCatching {
+                    watchHistoryRepository.getSeriesEpisodeProgress(seriesId)
+                }.getOrDefault(emptyMap())
+
                 // Fetch and cache seasons/episodes from Xtream when needed.
                 foundSeries?.let {
                     fetchSeriesInfo(it)
@@ -76,6 +83,16 @@ class SeriesDetailViewModel @Inject constructor(
             }
 
             _isLoading.value = false
+        }
+    }
+
+    fun refreshEpisodeProgress() {
+        val currentSeriesId = seriesId
+        if (currentSeriesId.isBlank()) return
+        viewModelScope.launch {
+            _episodeProgress.value = runCatching {
+                watchHistoryRepository.getSeriesEpisodeProgress(currentSeriesId)
+            }.getOrDefault(emptyMap())
         }
     }
 

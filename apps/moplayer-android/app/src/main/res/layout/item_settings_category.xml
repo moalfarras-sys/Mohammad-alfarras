@@ -21,13 +21,20 @@
         android:background="@color/color_accent_primary"
         android:visibility="invisible" />
 
+    <ImageView
+        android:id="@+id/categoryIcon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="6dp"
+        android:importantForAccessibility="no" />
+
     <!-- Category Name -->
     <TextView
         android:id="@+id/tvCategoryName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="@dimen/spacing_md"
+        android:layout_marginStart="7dp"
         android:textDirection="locale"
         android:maxLines="2"
         android:ellipsize="end"

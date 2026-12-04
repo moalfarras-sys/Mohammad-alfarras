@@ -148,13 +148,14 @@ class UpdateManager(
     init {
         // The runtime config fetched at start (and on every refresh) already carries the update
         // metadata, so the Settings panel and the forced-update screen know it without a request.
-        scope.launch { remoteConfig.latest.filterNotNull().collect(::onConfig) }
+        if (BuildConfig.SIDELOAD_UPDATES) scope.launch { remoteConfig.latest.filterNotNull().collect(::onConfig) }
     }
 
     private val busy: Boolean get() = job?.isActive == true
 
     /** Checks the server unless a check or transfer is running or the last check is younger than [CHECK_TTL_MS]. */
     fun check(force: Boolean = false) {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         val current = mutableState.value
         if (busy || current is UpdateState.Installing) return
         if (!force) {
@@ -207,6 +208,7 @@ class UpdateManager(
      * for every failure: a verified APK already on disk is installed without downloading again.
      */
     fun startUpdate() {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         if (busy) return
         job = scope.launch { runUpdate() }
     }
@@ -299,6 +301,7 @@ class UpdateManager(
 
     /** Result of a committed session, delivered by [UpdateInstallReceiver]. */
     fun onInstallStatus(intent: Intent) {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val info = mutableState.value.info
         when (status) {
@@ -335,6 +338,7 @@ class UpdateManager(
 
     /** Starts the pending installer screen from the resumed [activity]. */
     fun launchPendingAction(activity: Activity) {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         val action = mutablePendingAction.value ?: return
         mutablePendingAction.value = null
         when (action) {
@@ -375,6 +379,7 @@ class UpdateManager(
      * and re-arms the Install button when the user came back from the confirmation without answering.
      */
     fun onResume() {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         when (val current = mutableState.value) {
             is UpdateState.NeedsPermission -> if (repository.canInstallPackages()) startUpdate()
             is UpdateState.Installing -> {
@@ -392,6 +397,7 @@ class UpdateManager(
 
     /** Opens the unknown-sources screen from [activity] and remembers which one opened. */
     fun openInstallPermissionSettings(activity: Activity) {
+        if (!BuildConfig.SIDELOAD_UPDATES) return
         val current = mutableState.value as? UpdateState.NeedsPermission ?: return
         mutableState.value = current.copy(opened = repository.openInstallPermissionSettings(activity))
     }
@@ -402,7 +408,8 @@ class UpdateManager(
         mutableState.value = UpdateState.ReadyToInstall(current.info)
     }
 
-    fun openDownloadPage(activity: Activity, url: String): Boolean = repository.openDownloadPage(activity, url)
+    fun openDownloadPage(activity: Activity, url: String): Boolean =
+        if (BuildConfig.SIDELOAD_UPDATES) repository.openDownloadPage(activity, url) else openPlayStore(activity)
 
     private fun startActivity(activity: Activity, intent: Intent): Boolean = try {
         activity.startActivity(intent)

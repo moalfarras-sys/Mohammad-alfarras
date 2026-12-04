@@ -65,7 +65,7 @@ internal fun isValidBackdropUrl(url: String): Boolean {
 private fun String.toAbsoluteBackdropUrl(): String? {
     val clean = trim().takeIf { it.isNotBlank() } ?: return null
     val absolute = if (clean.startsWith("/")) {
-        "${WebApiEndpoint.primaryBaseUrl.ifBlank { "https://moalfarras.space" }}$clean"
+        "${WebApiEndpoint.primaryBaseUrl.ifBlank { "https://moalfarras.de" }}$clean"
     } else {
         clean
     }

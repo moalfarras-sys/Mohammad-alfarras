@@ -914,7 +914,9 @@ private fun LiveTvSettings(settings: AppSettings, isTv: Boolean, panes: Settings
     SettingsGroup(isTv) {
         SectionHeader(strings.navLive)
         SettingSwitch(s.channelPreview, settings.previewEnabled, Icons.Rounded.Visibility, panes.onPreview)
-        SettingSwitch(strings.setShowTrailerPreviews, settings.showTrailerPreviews, Icons.Rounded.Movie, panes.onShowTrailerPreviews)
+        if (com.moalfarras.moplayerpro.BuildConfig.YOUTUBE_TRAILER_PREVIEWS) {
+            SettingSwitch(strings.setShowTrailerPreviews, settings.showTrailerPreviews, Icons.Rounded.Movie, panes.onShowTrailerPreviews)
+        }
         SettingSwitch(s.autoPlayLastLive, settings.autoPlayLastLive, Icons.Rounded.PlayArrow, panes.onAutoPlayLastLive)
         SettingSwitch(s.hideEmptyCategories, settings.hideEmptyCategories, Icons.Rounded.FolderOff, panes.onHideEmptyCategories)
         SettingSwitch(s.hideChannelsWithoutLogo, settings.hideChannelsWithoutLogo, Icons.Rounded.ImageNotSupported, panes.onHideChannelsWithoutLogo)
@@ -1551,23 +1553,31 @@ private fun AppearanceSettingsCard(
             }
         }
 
-        SectionHeader(s.widgetsHeader)
-        AppearanceSubsection(title = strings.setHomeWidgets, description = strings.descHomeWidgets)
-        SettingSwitch(s.showWeather, settings.showWeatherWidget, Icons.Rounded.Cloud, onShowWeatherWidget)
-        SettingSwitch(s.showClock, settings.showClockWidget, Icons.Rounded.Schedule, onShowClockWidget)
-        SettingSwitch(s.showMatches, settings.showFootballWidget, Icons.Rounded.SportsSoccer, onShowFootballWidget)
-        AppearanceLabeledChoiceRow(
-            title = s.weatherSource,
-            hint = s.weatherSourceHint,
-            items = listOf(
-                WeatherMode.AUTO_IP to s.weatherAuto,
-                WeatherMode.CITY to s.weatherCity,
-                WeatherMode.MANUAL to s.weatherManual,
-            ),
-            selected = settings.weatherMode,
-            onSelected = onWeatherMode,
+        val networkWidgets = BuildConfig.NETWORK_WIDGET_SERVICES
+        SectionHeader(if (networkWidgets) s.widgetsHeader else s.offlineWidgetsHeader)
+        AppearanceSubsection(
+            title = strings.setHomeWidgets,
+            description = if (networkWidgets) strings.descHomeWidgets else s.offlineWidgetsHint,
         )
-        if (settings.weatherMode == WeatherMode.CITY) {
+        if (networkWidgets) {
+            SettingSwitch(s.showWeather, settings.showWeatherWidget, Icons.Rounded.Cloud, onShowWeatherWidget)
+        }
+        SettingSwitch(s.showClock, settings.showClockWidget, Icons.Rounded.Schedule, onShowClockWidget)
+        if (networkWidgets) {
+            SettingSwitch(s.showMatches, settings.showFootballWidget, Icons.Rounded.SportsSoccer, onShowFootballWidget)
+            AppearanceLabeledChoiceRow(
+                title = s.weatherSource,
+                hint = s.weatherSourceHint,
+                items = listOf(
+                    WeatherMode.AUTO_IP to s.weatherAuto,
+                    WeatherMode.CITY to s.weatherCity,
+                    WeatherMode.MANUAL to s.weatherManual,
+                ),
+                selected = settings.weatherMode,
+                onSelected = onWeatherMode,
+            )
+        }
+        if (networkWidgets && settings.weatherMode == WeatherMode.CITY) {
             TvTextField(
                 value = city,
                 onValueChange = {
@@ -1579,7 +1589,7 @@ private fun AppearanceSettingsCard(
                 imeAction = ImeAction.Done,
             )
         }
-        if (settings.weatherMode == WeatherMode.MANUAL) {
+        if (!networkWidgets || settings.weatherMode == WeatherMode.MANUAL) {
             AppearanceLabeledChoiceRow(
                 title = s.weatherEffect,
                 hint = s.weatherEffectHint,
@@ -1595,19 +1605,21 @@ private fun AppearanceSettingsCard(
                 onSelected = onManualWeatherEffect,
             )
         }
-        AppearanceSubsection(title = s.matchCount, description = s.matchCountHint)
-        AppearanceChoiceRow(
-            items = listOf(2, 4, 8).map { it to s.matchesCount(it) },
-            selected = settings.footballMaxMatches,
-            onSelected = onFootballMaxMatches,
-        )
-        SettingsButton(
-            text = s.refreshWidgets,
-            icon = Icons.Rounded.Refresh,
-            style = SettingsButtonStyle.Outlined,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onRefreshWidgets,
-        )
+        if (networkWidgets) {
+            AppearanceSubsection(title = s.matchCount, description = s.matchCountHint)
+            AppearanceChoiceRow(
+                items = listOf(2, 4, 8).map { it to s.matchesCount(it) },
+                selected = settings.footballMaxMatches,
+                onSelected = onFootballMaxMatches,
+            )
+            SettingsButton(
+                text = s.refreshWidgets,
+                icon = Icons.Rounded.Refresh,
+                style = SettingsButtonStyle.Outlined,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onRefreshWidgets,
+            )
+        }
     }
 }
 
@@ -2006,7 +2018,7 @@ private fun AboutCard(isTv: Boolean = false) {
             )
             Column {
                 Text("MoPlayer Pro", color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
-                Text("www.moalfarras.space".ltr(), color = visuals.accent, fontSize = 14.sp)
+                Text("www.moalfarras.de".ltr(), color = visuals.accent, fontSize = 14.sp)
             }
         }
         Text(s.aboutBody, color = Color(0xCCE3BC78), fontSize = 14.sp, lineHeight = 20.sp)
@@ -2015,7 +2027,7 @@ private fun AboutCard(isTv: Boolean = false) {
         DiagnosticsRow(s.aboutVersion, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         DiagnosticsRow(u.aboutDeviceProfile, deviceProfileLine(device.tier.label(strings), device.totalRamMb, device.displayQualityLabel, u), ltrValue = false)
         DiagnosticsRow(u.aboutSystem, androidVersionLine(u), ltrValue = false)
-        DiagnosticsRow(s.aboutSupport, "www.moalfarras.space")
+        DiagnosticsRow(s.aboutSupport, "www.moalfarras.de")
         SettingsButton(
             u.aboutLicenses,
             Modifier.fillMaxWidth(),

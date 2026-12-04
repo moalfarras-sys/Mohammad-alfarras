@@ -40,6 +40,7 @@ class SettingsCategoryAdapter(
 
     inner class CategoryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvName: TextView = itemView.findViewById(R.id.tvCategoryName)
+        private val icon: android.widget.ImageView = itemView.findViewById(R.id.categoryIcon)
         private val indicator: View = itemView.findViewById(R.id.selectionIndicator)
 
         fun bind(category: SettingsActivity.SettingsCategory) {
@@ -54,6 +55,8 @@ class SettingsCategoryAdapter(
                 ContextCompat.getColor(itemView.context, R.color.htc_text_primary)
             }
             tvName.setTextColor(textColor)
+            icon.setImageResource(category.iconRes)
+            icon.setColorFilter(textColor)
 
             indicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 

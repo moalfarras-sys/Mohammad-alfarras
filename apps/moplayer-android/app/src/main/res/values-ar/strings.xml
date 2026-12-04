@@ -453,7 +453,7 @@
 
     <string name="activation_tab">التفعيل</string>
     <string name="activation_entry_title">التفعيل عبر الموقع</string>
-    <string name="activation_entry_subtitle">اربط شاشة التلفزيون مع moalfarras.space باستخدام كود جهاز آمن.</string>
+    <string name="activation_entry_subtitle">اربط شاشة التلفزيون مع moalfarras.de باستخدام كود جهاز آمن.</string>
     <string name="activation_entry_button">فتح شاشة التفعيل</string>
     <string name="activation_entry_button_done">تم التفعيل - أضف مصدرًا</string>
     <string name="login_choice_activation">التفعيل عبر الموقع</string>
@@ -472,12 +472,12 @@
     <string name="activation_title">تفعيل MoPlayer</string>
     <string name="activation_subtitle">استخدم الهاتف أو الكمبيوتر لربط هذه الشاشة. الكود صالح لمدة 15 دقيقة ولا نستخدم عنوان MAC الحقيقي.</string>
     <string name="activation_code_label">كود الجهاز</string>
-    <string name="activation_url">moalfarras.space/activate</string>
+    <string name="activation_url">moalfarras.de/activate</string>
     <string name="activation_creating">جاري إنشاء كود التفعيل</string>
-    <string name="activation_creating_body">يتم الاتصال آمنًا مع moalfarras.space...</string>
+    <string name="activation_creating_body">يتم الاتصال آمنًا مع moalfarras.de...</string>
     <string name="activation_waiting">بانتظار التفعيل من الموقع</string>
-    <string name="activation_waiting_body">افتح moalfarras.space/activate أو امسح رمز QR. الكود صالح لمدة 15 دقيقة.</string>
-    <string name="activation_waiting_body_runtime">أدخل %1$s في moalfarras.space/activate. سيكمل التلفزيون تلقائيًا بعد التفعيل.</string>
+    <string name="activation_waiting_body">افتح moalfarras.de/activate أو امسح رمز QR. الكود صالح لمدة 15 دقيقة.</string>
+    <string name="activation_waiting_body_runtime">أدخل %1$s في moalfarras.de/activate. سيكمل التلفزيون تلقائيًا بعد التفعيل.</string>
     <string name="activation_pending">التفعيل قيد الانتظار</string>
     <string name="activation_activated">تم التفعيل</string>
     <string name="activation_activated_body">تم ربط هذه الشاشة. سيفتح MoPlayer شاشة إضافة المصدر لاختيار Xtream أو M3U.</string>
@@ -486,7 +486,7 @@
     <string name="activation_backend_waiting">بانتظار خدمة التفعيل</string>
     <string name="activation_backend_waiting_body">خدمة التفعيل لم ترد بعد. تحقق من الاتصال أو حاول مرة أخرى.</string>
     <string name="activation_service_unavailable">خدمة التفعيل غير متاحة</string>
-    <string name="activation_service_unavailable_body">تعذّر الوصول إلى moalfarras.space. يعيد MoPlayer المحاولة تلقائياً؛ تحقق من اتصال التلفزيون بالإنترنت أو اضغط فحص الحالة.</string>
+    <string name="activation_service_unavailable_body">تعذّر الوصول إلى moalfarras.de. يعيد MoPlayer المحاولة تلقائياً؛ تحقق من اتصال التلفزيون بالإنترنت أو اضغط فحص الحالة.</string>
     <string name="activation_completed_login_hint">تم التفعيل. اختر Xtream أو M3U لإضافة مصدر المحتوى.</string>
     <string name="website_source_received">تم استلام المصدر من الموقع. يقوم MoPlayer الآن بفحصه واستيراده…</string>
     <string name="activation_code_placeholder">MO-····</string>
@@ -694,7 +694,7 @@
     <string name="settings_update_center_title">تحديث التطبيق</string>
     <string name="settings_update_center_subtitle">مركز مستقل وآمن لتحديث MoPlayer Classic بوضوح وسهولة.</string>
     <string name="settings_update_status_label">حالة الإصدار</string>
-    <string name="settings_update_verified_source">تأتي معلومات الإصدار والتحقق من ملف APK من moalfarras.space.</string>
+    <string name="settings_update_verified_source">تأتي معلومات الإصدار والتحقق من ملف APK من moalfarras.de.</string>
     <string name="settings_update_installed_label">المثبت حاليًا</string>
     <string name="settings_update_available_label">الإصدار المتاح</string>
     <string name="settings_update_package_label">حجم الحزمة</string>
@@ -774,7 +774,7 @@
     <string name="source_default_playlist_name">قائمة التشغيل الخاصة بي</string>
     <string name="remote_config_unavailable_retry_later">MoPlayer غير متاح مؤقتًا. يرجى المحاولة لاحقًا.</string>
     <string name="remote_config_maintenance_check_back">MoPlayer في وضع الصيانة. يرجى العودة قريبًا.</string>
-    <string name="remote_config_update_required">يلزم إصدار أحدث من MoPlayer. نزّل أحدث ملف APK من moalfarras.space.</string>
+    <string name="remote_config_update_required">يلزم إصدار أحدث من MoPlayer. نزّل أحدث ملف APK من moalfarras.de.</string>
     <string name="login_error_source_import_failed">تعذّر استيراد هذا المصدر. تحقّق من الرابط أو بيانات الدخول وحاول مرة أخرى.</string>
     <string name="remote_config_unavailable">MoPlayer غير متاح مؤقتًا.</string>
     <string name="remote_config_maintenance">MoPlayer في وضع الصيانة.</string>
@@ -848,4 +848,23 @@
     <string name="live_error_account_rejected">رفض المزوّد هذا الحساب (ربما تغيّرت كلمة المرور). حدّث المصدر من الإعدادات ← إدارة السيرفر.</string>
     <string name="live_error_account_expired">انتهى اشتراكك لدى المزوّد. جدّده لدى المزوّد ثم حدّث المصدر من الإعدادات.</string>
     <string name="live_error_connection_limit">خطّك يسمح باتصال واحد فقط وهو مستخدم على جهاز آخر. أوقف التشغيل هناك ثم حاول مجدداً.</string>
+
+    <string name="update_play_managed_title">التحديث عبر Google Play</string>
+    <string name="update_play_managed_body">تأتي تحديثات هذه النسخة من Google Play. فعّل التحديثات التلقائية من إعدادات المتجر أو افتح صفحة التطبيق للتحقق من تحديث جديد.</string>
+    <string name="update_open_play_store">فتح Google Play</string>
+    <string name="update_play_store_unavailable">تعذّر فتح Google Play على هذا الجهاز.</string>
+    <string name="about_privacy_policy">سياسة الخصوصية</string>
+    <string name="setup_title">خصّص MoPlayer</string>
+    <string name="setup_background">الخلفية</string>
+    <string name="setup_accent">لون الواجهة</string>
+    <string name="setup_enter">الدخول إلى MoPlayer</string>
+    <string name="setup_background_intro">اختر خلفية لمكتبتك أو استخدم صورة من هذا الجهاز.</string>
+    <string name="setup_blue">أزرق</string>
+    <string name="setup_cyan">أزرق فاتح</string>
+    <string name="setup_purple">بنفسجي</string>
+    <string name="setup_orange">سماوي</string>
+    <string name="setup_gold">ذهبي</string>
+    <string name="setup_pink">وردي</string>
+    <string name="setup_white">أبيض</string>
+    <string name="setup_green">نعناعي</string>
 </resources>

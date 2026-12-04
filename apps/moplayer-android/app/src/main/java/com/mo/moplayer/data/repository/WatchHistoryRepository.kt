@@ -25,6 +25,18 @@ class WatchHistoryRepository @Inject constructor(
     suspend fun getWatchHistory(contentId: String): WatchHistoryEntity? {
         return watchHistoryDao.getHistoryForContent(contentId)
     }
+
+    suspend fun getSeriesEpisodeProgress(seriesId: String): Map<String, Int> {
+        if (seriesId.isBlank()) return emptyMap()
+        return watchHistoryDao.getHistoryForSeries(seriesId).associate { entry ->
+            val progress = when {
+                entry.completed -> 100
+                entry.durationMs > 0 -> ((entry.positionMs * 100L) / entry.durationMs).toInt().coerceIn(0, 100)
+                else -> 0
+            }
+            entry.contentId to progress
+        }
+    }
     
     fun observeWatchHistory(contentId: String): Flow<WatchHistoryEntity?> {
         return watchHistoryDao.observeHistoryForContent(contentId)

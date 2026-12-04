@@ -131,6 +131,11 @@ class ClassicSurfaceVisualTest {
                             val control = if (target is RecyclerView) target.getChildAt(0) else target
                             assertTrue("Action cannot receive focus: ${screen.name}/$language", control.requestFocus())
                         }
+                        if (screen.name == "settings-update") scenario.onActivity { activity ->
+                            // Late release metadata must not push the focused action off-screen.
+                            val notes = activity.findViewById<TextView>(R.id.tvAppUpdateNotes)
+                            notes.minimumHeight = notes.height + (40 * activity.resources.displayMetrics.density).toInt()
+                        }
                         instrumentation.uiAutomation.waitForIdle(100, 3_000)
                         if (InstrumentationRegistry.getArguments().getString("screenshots") == "true") {
                             val image = instrumentation.uiAutomation.takeScreenshot()

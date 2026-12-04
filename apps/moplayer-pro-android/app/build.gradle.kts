@@ -25,7 +25,8 @@ val releaseSigningProperties = Properties().apply {
 
 val requestedTaskNames = gradle.startParameter.taskNames.map { it.lowercase(Locale.US) }
 val isDebugBuild = requestedTaskNames.any { it.contains("debug") || it.contains("install") }
-val includeX86Abis = providers.gradleProperty("includeX86Abis").orNull?.toBoolean() ?: isDebugBuild
+val isPlayBundleBuild = requestedTaskNames.any { it.contains("play") && (it.contains("bundle") || it.contains("buildplayrelease")) }
+val includeX86Abis = providers.gradleProperty("includeX86Abis").orNull?.toBoolean() ?: (isDebugBuild || isPlayBundleBuild)
 val sideloadAbis = mutableListOf("arm64-v8a", "armeabi-v7a").apply {
     if (includeX86Abis) {
         add("x86")
@@ -51,31 +52,50 @@ fun secretPropertyAny(vararg names: String): String =
 android {
     namespace = "com.moalfarras.moplayerpro"
     compileSdk = 36
+    flavorDimensions += "distribution"
 
     defaultConfig {
         applicationId = "com.moalfarras.moplayerpro"
         minSdk = 23
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 75
-        versionName = "2.7.5"
+        versionCode = 76
+        versionName = "2.7.6"
         val activationUrl = secretProperty("ACTIVATION_URL").ifBlank {
             secretPropertyAny("NEXT_PUBLIC_WEB_APP_URL", "NEXT_PUBLIC_ADMIN_APP_URL")
                 .trimEnd('/')
                 .takeIf { it.isNotBlank() }
                 ?.let { "$it/activate?product=moplayer2" }
-                ?: "https://moalfarras.space/activate?product=moplayer2"
+                ?: "https://moalfarras.de/activate?product=moplayer2"
         }
         buildConfigField("String", "SUPABASE_URL", "\"${secretPropertyAny("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${secretPropertyAny("SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY", "EXPO_PUBLIC_SUPABASE_KEY")}\"")
         buildConfigField("String", "ACTIVATION_URL", "\"$activationUrl\"")
-        val webApiBaseUrl = secretProperty("WEB_API_BASE_URL").ifBlank { "https://moalfarras.space" }
+        val webApiBaseUrl = secretProperty("WEB_API_BASE_URL").ifBlank { "https://moalfarras.de" }
         val appProductSlug = secretProperty("APP_PRODUCT_SLUG").ifBlank { "moplayer2" }
         buildConfigField("String", "WEB_API_BASE_URL", "\"$webApiBaseUrl\"")
         buildConfigField("String", "APP_PRODUCT_SLUG", "\"$appProductSlug\"")
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    productFlavors {
+        create("sideload") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SIDELOAD_UPDATES", "true")
+            buildConfigField("boolean", "NETWORK_WIDGET_SERVICES", "true")
+            buildConfigField("boolean", "YOUTUBE_TRAILER_PREVIEWS", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            // Google Play automatic protection for paid apps requires API 24+.
+            minSdk = 24
+            buildConfigField("boolean", "SIDELOAD_UPDATES", "false")
+            buildConfigField("boolean", "NETWORK_WIDGET_SERVICES", "false")
+            // The cropped, non-interactive legacy embed is not suitable for the store edition.
+            buildConfigField("boolean", "YOUTUBE_TRAILER_PREVIEWS", "false")
         }
     }
 
@@ -125,7 +145,9 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            // AAB resource shrinking requires a single bundle output. Play splits
+            // device APKs itself; retain our split APKs only for direct installs.
+            isEnable = !isPlayBundleBuild
             reset()
             include(*sideloadAbis.toTypedArray())
             isUniversalApk = true
@@ -185,13 +207,15 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3Version")
     implementation("androidx.media3:media3-session:$media3Version")
     implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
-    // FFmpeg audio decoders (AC-3, E-AC-3, DTS, TrueHD, MP2, ...) for boxes without platform
-    // decoders or passthrough. LGPL build with 16 KB-aligned natives; it was built against Media3
-    // 1.9.0, so Gradle resolves its media3 dependencies to the version above, and the renderer is
-    // created defensively (IptvRenderersFactory) in case that ABI ever drifts.
-    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
-    // 3.6.3+ ships 16 KB-aligned native libraries; 3.7.x also carries FFmpeg 8.1.
-    implementation("org.videolan.android:libvlc-all:3.7.6")
+    // Exact Media3 wrapper + independently built LGPL-only FFmpeg audio decoders. Provenance,
+    // SHA-256, source/relink materials and reproduction: ../third_party/ffmpeg/README.md.
+    // Direct AAR dependencies have no transitive metadata, so declare media3-decoder explicitly.
+    implementation(files("libs/media3-ffmpeg-lgpl-1.11.1-6.1.6.aar"))
+    implementation("androidx.media3:media3-decoder:$media3Version")
+    // Store build: pinned sources, LGPL-configured contribs and GPL module exclusions.
+    // The original Java bindings are retained. See ../third_party/libvlc/README.md.
+    add("playImplementation", files("libs/libvlc-moplayer-lgpl-3.7.6.aar"))
+    add("sideloadImplementation", "org.videolan.android:libvlc-all:3.7.6")
     implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
 
     implementation("com.squareup.retrofit2:retrofit:3.0.0")
@@ -226,4 +250,12 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+
+androidComponents.onVariants { variant ->
+    if (variant.productFlavors.any { it.first == "distribution" && it.second == "play" }) {
+        variant.packaging.jniLibs.useLegacyPackaging.set(false)
+        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(false)
+    }
 }

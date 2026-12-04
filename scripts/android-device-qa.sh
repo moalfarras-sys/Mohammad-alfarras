@@ -6,14 +6,19 @@ target="${2:?System image target required}"
 device="${3:?Device profile required}"
 product="${4:-pro}"
 case "$product" in
-  pro) connected_task=connectedDebugAndroidTest ;;
-  classic) connected_task=connectedSideloadDebugAndroidTest ;;
+  pro|classic) ;;
   *) echo "Unsupported Android product: $product" >&2; exit 2 ;;
+esac
+distribution="${5:-sideload}"
+case "$distribution" in
+  sideload) connected_task=connectedSideloadDebugAndroidTest ;;
+  play) connected_task=connectedPlayDebugAndroidTest ;;
+  *) echo "Unsupported Android distribution: $distribution" >&2; exit 2 ;;
 esac
 sdk="${ANDROID_HOME:?ANDROID_HOME required}"
 image="system-images;android-${api};${target};x86_64"
 serial=emulator-5554
-name="${product}-qa-${api}"
+name="${product}-${distribution}-qa-${api}"
 log="${RUNNER_TEMP:-/tmp}/${product}-emulator-${api}.log"
 # avdmanager and emulator can otherwise choose different XDG/legacy Android homes.
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/${product}-qa-avds"

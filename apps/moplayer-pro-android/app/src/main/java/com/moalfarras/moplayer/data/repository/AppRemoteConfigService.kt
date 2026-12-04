@@ -101,8 +101,8 @@ data class AppRemoteConfig(
     val accentColor: String = "#E87817",
     val logoUrl: String = "",
     val backgroundUrl: String = "",
-    val supportUrl: String = "https://moalfarras.space/en/support",
-    val privacyUrl: String = "https://moalfarras.space/privacy",
+    val supportUrl: String = "https://moalfarras.de/en/support",
+    val privacyUrl: String = "https://moalfarras.de/privacy",
     val syncIntervalMinutes: Int = 60,
     val sourceProtocolFallback: Boolean = true,
     /** Admin master switch for the focus-dwell trailer preview (provider trailer + YouTube fallback). */

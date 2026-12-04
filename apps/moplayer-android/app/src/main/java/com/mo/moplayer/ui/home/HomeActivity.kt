@@ -1805,9 +1805,6 @@ class HomeActivity : BaseTvActivity() {
                 startActivity(Intent(this, SearchActivity::class.java))
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                return handleBackPress()
-            }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 return handleUpKey()
             }
@@ -1940,18 +1937,16 @@ class HomeActivity : BaseTvActivity() {
         return false
     }
     
-    private fun handleBackPress(): Boolean {
+    override fun handleBackNavigation() {
         if (binding.weatherDetailsOverlay.isVisible) {
             binding.weatherDetailsOverlay.hide()
-            return true
+            return
         }
         if (binding.matchDetailsOverlay.isVisible) {
             binding.matchDetailsOverlay.hide()
-            return true
+            return
         }
-        if (maybeHandleExitOnBack()) return true
-        finish()
-        return true
+        super.handleBackNavigation()
     }
     
     override fun onResume() {

@@ -35,7 +35,7 @@ class ActivationSupportTest {
             .code(code)
             .message("HTTP $code")
             .protocol(okhttp3.Protocol.HTTP_1_1)
-            .request(okhttp3.Request.Builder().url("https://moalfarras.space/api/app/activation/status").build())
+            .request(okhttp3.Request.Builder().url("https://moalfarras.de/api/app/activation/status").build())
             .apply { if (retryAfter != null) header("Retry-After", retryAfter) }
             .build()
         return HttpException(Response.error<Any>(errorBody, raw))
@@ -68,6 +68,11 @@ class ActivationSupportTest {
         assertTrue(isTransientActivationFailure(httpError(502)))
         assertFalse(isTransientActivationFailure(httpError(400)))
         assertFalse(isTransientActivationFailure(IllegalStateException("no code")))
+        assertTrue(shouldTryFallbackActivationEndpoint(httpError(404, "<html>404</html>"), ActivationEndpoint.CREATE))
+        assertTrue(shouldTryFallbackActivationEndpoint(httpError(404, "<html>404</html>"), ActivationEndpoint.STATUS))
+        assertFalse(shouldTryFallbackActivationEndpoint(httpError(404, """{"ok":false,"error":"not_found"}"""), ActivationEndpoint.STATUS))
+        assertFalse(shouldTryFallbackActivationEndpoint(httpError(401, """{"ok":false}"""), ActivationEndpoint.SOURCE))
+        assertTrue(shouldTryFallbackActivationEndpoint(IOException("timeout"), ActivationEndpoint.CREATE))
     }
 
     @Test
@@ -112,8 +117,8 @@ class ActivationSupportTest {
         val session = DeviceActivationSession(
             deviceCode = "MO-ABCD",
             userCode = "MO-ABCD",
-            verificationUrl = "https://moalfarras.space/activate?product=moplayer2",
-            verificationUrlComplete = "https://moalfarras.space/activate?product=moplayer2&code=MO-ABCD",
+            verificationUrl = "https://moalfarras.de/activate?product=moplayer2",
+            verificationUrlComplete = "https://moalfarras.de/activate?product=moplayer2&code=MO-ABCD",
             expiresAt = 5_000_000L,
             intervalSeconds = 5,
             expiresAtElapsed = 1_000L + 900_000L,

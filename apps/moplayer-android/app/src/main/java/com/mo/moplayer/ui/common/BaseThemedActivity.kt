@@ -91,18 +91,16 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     }
 
     private fun setupBackPressHandler() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(shouldConfirmExitOnBack()) {
-            override fun handleOnBackPressed() {
-                if (maybeHandleExitOnBack()) {
-                    // Back press consumed (toast shown or exit dialog displayed)
-                    return
-                }
-                // Allow default back behavior (e.g. finish activity when not task root)
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
-            }
+        // Android 16 does not dispatch KEYCODE_BACK to target-36 apps. Route both
+        // TV Back and the phone gesture through the same lifecycle-aware callback.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = handleBackNavigation()
         })
+    }
+
+    /** Screens dismiss their own overlays before allowing navigation/exit. */
+    protected open fun handleBackNavigation() {
+        if (!maybeHandleExitOnBack()) finish()
     }
 
     /**
@@ -112,7 +110,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     protected open fun shouldConfirmExitOnBack(): Boolean = isTaskRoot
 
     /**
-     * Call this before finishing when handling KEYCODE_BACK manually.
+     * Call this before finishing from a custom back-navigation handler.
      * @return true if the back press was consumed by exit flow.
      */
     protected fun maybeHandleExitOnBack(): Boolean {

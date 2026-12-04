@@ -3,7 +3,6 @@ package com.mo.moplayer
 import android.content.Context
 import android.content.Intent
 import android.media.session.MediaController
-import android.media.session.MediaSessionManager
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,26 +36,29 @@ class PlaybackSessionOwnershipTest {
             override fun onPreviousChannelRequested() {}
             override fun onShowControlsRequested() {}
         }, isCurrentCommand = { it == 202L })
-        instrumentation.uiAutomation.adoptShellPermissionIdentity("android.permission.MEDIA_CONTENT_CONTROL")
         try {
             ActivityScenario.launch<SettingsActivity>(Intent(context, SettingsActivity::class.java)
                 .putExtra("open_panel", "ABOUT")).use {
                 instrumentation.runOnMainSync { bridge.register() }
-                val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+                val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 fun controller(title: String): MediaController {
                     val deadline = SystemClock.elapsedRealtime() + 10_000
                     while (SystemClock.elapsedRealtime() < deadline) {
-                        manager.getActiveSessions(null).firstOrNull { session ->
-                            session.packageName == context.packageName &&
-                                session.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) == title
-                        }?.let { return it }
+                        // Read our own published MediaStyle token, which needs no global
+                        // MEDIA_CONTENT_CONTROL permission (shell lacks it on some API 29 images).
+                        @Suppress("DEPRECATION")
+                        val token = notifications.activeNotifications.firstOrNull { it.id == 1 }
+                            ?.notification?.extras?.getParcelable<android.media.session.MediaSession.Token>(android.app.Notification.EXTRA_MEDIA_SESSION)
+                        if (token != null) {
+                            val session = MediaController(context, token)
+                            if (session.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) == title) return session
+                        }
                         SystemClock.sleep(50)
                     }
                     error("Playback service did not publish $title")
                 }
                 PlaybackService.start(context, "Local QA owner 101", false, 101L)
                 val previous = controller("Local QA owner 101")
-                val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 val oldStop = notifications.activeNotifications.first { it.id == 1 }.notification.actions[3].actionIntent
                 PlaybackService.start(context, "Local QA owner 202", false, 202L)
                 val current = controller("Local QA owner 202")
@@ -75,7 +77,6 @@ class PlaybackSessionOwnershipTest {
         } finally {
             PlaybackService.stop(context)
             instrumentation.runOnMainSync { bridge.unregister() }
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
         }
     }
 }

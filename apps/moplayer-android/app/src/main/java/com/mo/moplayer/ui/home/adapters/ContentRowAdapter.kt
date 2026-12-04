@@ -2,6 +2,8 @@ package com.mo.moplayer.ui.home.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.view.View
+import kotlin.math.roundToInt
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -27,6 +29,22 @@ class ContentRowAdapter(
     private var recyclerView: RecyclerView? = null
     private var posterSize = com.mo.moplayer.util.TvUiPreferences.PosterSize.MEDIUM
     private var animationsEnabled = true
+    private val viewportListener = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+        if (bottom - top != oldBottom - oldTop) fitVisibleRows()
+    }
+
+    private fun fitVisibleRows() {
+        recyclerView?.let { view ->
+            for (index in 0 until view.childCount) {
+                (view.getChildViewHolder(view.getChildAt(index)) as? RowViewHolder)?.fitInViewport()
+            }
+        }
+    }
+
+    override fun onCurrentListChanged(previousList: MutableList<ContentRow>, currentList: MutableList<ContentRow>) {
+        super.onCurrentListChanged(previousList, currentList)
+        fitVisibleRows()
+    }
 
     override fun getItemId(position: Int): Long {
         return getItem(position).id.hashCode().toLong()
@@ -35,10 +53,12 @@ class ContentRowAdapter(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
+        recyclerView.addOnLayoutChangeListener(viewportListener)
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        recyclerView.removeOnLayoutChangeListener(viewportListener)
         this.recyclerView = null
     }
 
@@ -109,9 +129,33 @@ class ContentRowAdapter(
             }
         }
 
+        /** Budget against the real viewport and font metrics, including older phone insets. */
+        fun fitInViewport() {
+            val viewport = recyclerView ?: return
+            val available = viewport.height - viewport.paddingTop - viewport.paddingBottom
+            if (available <= 0 || itemCount == 0) return
+            val density = binding.root.resources.displayMetrics.density
+            val titleMargins = binding.tvRowTitle.layoutParams as ViewGroup.MarginLayoutParams
+            binding.tvRowTitle.measure(
+                View.MeasureSpec.makeMeasureSpec((viewport.width - titleMargins.leftMargin - titleMargins.rightMargin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val heading = binding.tvRowTitle.measuredHeight + titleMargins.topMargin + titleMargins.bottomMargin
+            val padding = binding.root.paddingTop + binding.root.paddingBottom
+            val railPadding = binding.rvRowItems.paddingTop + binding.rvRowItems.paddingBottom
+            val preferred = (80 * density).roundToInt()
+            // Preserve readable cards on unusually constrained windows; the outer list can scroll.
+            val minimum = (56 * density).roundToInt() + railPadding
+            val rail = (available / itemCount - heading - padding).coerceIn(minimum.coerceAtMost(preferred), preferred)
+            if (binding.rvRowItems.layoutParams.height != rail) {
+                binding.rvRowItems.layoutParams = binding.rvRowItems.layoutParams.apply { height = rail }
+            }
+            itemAdapter.updateCardHeight(rail - railPadding)
+        }
+
         fun bind(row: ContentRow) {
             itemAdapter.updateUiPreferences(posterSize, animationsEnabled)
             binding.tvRowTitle.text = row.title
+            fitInViewport()
             itemAdapter.submitList(ArrayList(row.items))
         }
     }

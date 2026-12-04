@@ -8,7 +8,7 @@ Kotlin + Jetpack Compose IPTV client for Android TV first, with adaptive phone/t
 | **Namespace** | `com.moalfarras.moplayerpro` |
 | **applicationId** | `com.moalfarras.moplayerpro` (debug: `com.moalfarras.moplayerpro.debug`) |
 | **Product name** | `MoPlayer Pro` |
-| **Build version** | `2.7.3` / code `72` |
+| **Build version** | `2.7.6` / code `76` (Play candidate) |
 
 Open this folder in Android Studio. Before AI-assisted edits, read [AGENTS.md](AGENTS.md). This app is connected to `apps/web`, `apps/admin`, `packages/shared`, and Supabase migrations.
 
@@ -24,3 +24,15 @@ This is the Pro line that evolved from the earlier Compose prototype. The instal
 Updates require a valid matching SHA-256, the exact advertised package/version, and the advertised file size when supplied. Preserve release metadata when publishing; Android also enforces the signing identity during installation.
 
 TV readability uses static Manrope/Cairo weights with bundled SIL OFL notices. See [TV design verification](../../docs/_audit/TV_DESIGN_2026-11-06.md) for typography, labeled navigation, motion and device-test coverage.
+
+## Google Play distribution
+
+Both `play` and `sideload` flavors retain the same applicationId. Use
+`node scripts/run-gradle.mjs pro bundlePlayRelease` from the repository root for
+the signed store AAB. Build APKs in a separate invocation. Existing shorthand
+wrapper tasks such as `assembleDebug` map to `assembleSideloadDebug`; explicit
+Play tasks remain explicit. `verify:android:pro` runs unit tests and Lint for both
+flavors. Play's update panel opens the store and cannot invoke the APK installer.
+The Play flavor requires Android 7.0 (API 24) for Google Play automatic protection
+on paid apps; sideload retains Android 6.0 (API 23).
+See [store readiness and status](../../docs/google-play-readiness.md) before upload.

@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Base64
-import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +19,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.databinding.ActivityDeviceActivationBinding
+import com.mo.moplayer.ui.common.focus.LiquidFocusDelegate
 import com.mo.moplayer.ui.login.LoginActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,19 +93,14 @@ class DeviceActivationActivity : AppCompatActivity() {
                 binding.btnCheckStatus.requestFocus()
             }
         }
-        binding.btnCheckStatus.requestFocus()
-
         addRemoteFeedback(binding.btnCheckStatus)
         addRemoteFeedback(binding.btnAddSource)
+        binding.btnCheckStatus.requestFocus()
     }
 
     private fun addRemoteFeedback(view: View) {
         view.setOnFocusChangeListener { focusedView, hasFocus ->
-            focusedView.animate()
-                .scaleX(if (hasFocus) 1.06f else 1f)
-                .scaleY(if (hasFocus) 1.06f else 1f)
-                .setDuration(150)
-                .start()
+            LiquidFocusDelegate.animateButtonFocus(focusedView, hasFocus)
         }
     }
 
@@ -118,6 +113,11 @@ class DeviceActivationActivity : AppCompatActivity() {
     private fun createActivationCode() {
         if (createInFlight) return
         createInFlight = true
+        deviceCode = ""
+        binding.ivQrCode.setImageDrawable(null)
+        binding.ivQrCode.visibility = View.INVISIBLE
+        binding.qrLoading.visibility = View.VISIBLE
+        binding.tvDeviceCode.setText(R.string.activation_code_placeholder)
         pollHandler.removeCallbacks(createRetryRunnable)
         pollHandler.removeCallbacks(pollRunnable)
         binding.tvActivationStatus.setText(R.string.activation_creating)
@@ -133,6 +133,7 @@ class DeviceActivationActivity : AppCompatActivity() {
                         put("deviceName", "MoPlayer Android TV")
                         put("deviceType", if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) "android-tv" else "android")
                         put("platform", "android")
+                        put("productSlug", "moplayer")
                         put("appVersion", BuildConfig.VERSION_NAME)
                         put("sourcePullToken", getOrCreateSourcePullToken())
                     }.toString()
@@ -149,10 +150,14 @@ class DeviceActivationActivity : AppCompatActivity() {
                 createAttempts = 0
                 deviceCode = result.deviceCode
                 binding.tvDeviceCode.text = deviceCode
-                val qrUrl = "$activationBaseUrl/activate?code=$deviceCode"
+                val language = if (resources.configuration.locales[0].language == "ar") "ar" else "en"
+                val qrUrl = "$activationBaseUrl/$language/activate?product=moplayer&code=$deviceCode"
                 val qr = withContext(Dispatchers.Default) { createQrBitmap(qrUrl, 640) }
                 binding.ivQrCode.setImageBitmap(qr)
-                binding.ivQrCode.alpha = 1f
+                binding.qrLoading.visibility = View.GONE
+                binding.ivQrCode.visibility = View.VISIBLE
+                binding.ivQrCode.alpha = 0f
+                binding.ivQrCode.animate().alpha(1f).setDuration(160).start()
                 activationPrefs.edit()
                     .putString("public_device_code", deviceCode)
                     .putLong("public_device_code_created_at", System.currentTimeMillis())
@@ -166,8 +171,10 @@ class DeviceActivationActivity : AppCompatActivity() {
             } else {
                 // Never show a code the website does not know: it could not be activated.
                 binding.tvDeviceCode.text = getString(R.string.activation_code_placeholder)
-                binding.ivQrCode.setImageDrawable(null)
-                binding.ivQrCode.alpha = 0.22f
+                binding.qrLoading.visibility = View.GONE
+                binding.ivQrCode.setImageResource(R.drawable.ic_live_tv)
+                binding.ivQrCode.visibility = View.VISIBLE
+                binding.ivQrCode.alpha = 0.48f
                 binding.tvActivationStatus.setText(R.string.activation_service_unavailable)
                 binding.tvActivationBody.setText(R.string.activation_service_unavailable_body)
                 setAddSourceEnabled(false)
@@ -201,15 +208,17 @@ class DeviceActivationActivity : AppCompatActivity() {
             createActivationCode()
             return
         }
+        val requestedCode = deviceCode
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    getActivationJson("/api/app/activation/status?code=$deviceCode").let { (code, response) ->
+                    getActivationJson("/api/app/activation/status?product=moplayer&code=$requestedCode").let { (code, response) ->
                         ActivationStatusResult(code, JSONObject(response).optString("status"))
                     }
                 }.getOrDefault(ActivationStatusResult(-1, "error"))
             }
 
+            if (requestedCode != deviceCode || isFinishing || isDestroyed) return@launch
             when (result.status) {
                 "activated" -> {
                     handleActivated()
@@ -292,6 +301,9 @@ class DeviceActivationActivity : AppCompatActivity() {
             } else {
                 connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
             }
+            if (code >= 500 || (code == 404 && !response.trimStart().startsWith("{"))) {
+                throw java.io.IOException("HTTP $code")
+            }
             code to response
         } finally {
             connection.disconnect()
@@ -364,7 +376,7 @@ class DeviceActivationActivity : AppCompatActivity() {
 
     private fun createQrBitmap(value: String, size: Int): Bitmap {
         val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
-            put(EncodeHintType.MARGIN, 1)
+            put(EncodeHintType.MARGIN, 4)
             put(EncodeHintType.CHARACTER_SET, "UTF-8")
         }
         val matrix = QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, size, size, hints)
@@ -376,14 +388,6 @@ class DeviceActivationActivity : AppCompatActivity() {
             }
         }
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
-    }
-
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            finish()
-            return true
-        }
-        return super.onKeyUp(keyCode, event)
     }
 
     override fun onDestroy() {

@@ -96,6 +96,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
 import com.moalfarras.moplayer.core.AppGraph
 import com.moalfarras.moplayer.core.UpdateAction
+import com.moalfarras.moplayer.core.openPlayStore
 import com.moalfarras.moplayer.core.UpdateManager
 import com.moalfarras.moplayer.core.UpdateState
 import com.moalfarras.moplayer.core.primaryUpdateAction
@@ -265,14 +266,16 @@ fun AppBlockScreen(
                         fontSize = tv.readableSp(17f, 16f),
                         lineHeight = tv.readableSp(24f, 22f),
                     )
-                    if (block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
+                    if (block.reason == AppBlockReason.FORCE_UPDATE && !BuildConfig.SIDELOAD_UPDATES) {
+                        PlayUpdateBody(primaryFocus)
+                    } else if (block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
                         ForcedUpdateBody(block.update, updateState, manager, primaryFocus, onExit)
                     } else {
                         RecheckBody(block, primaryFocus, onRetry, onExit)
                     }
                 }
             }
-            if (tv.isTv && block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
+            if (BuildConfig.SIDELOAD_UPDATES && tv.isTv && block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
                 Row(
                     Modifier.padding(horizontal = 30.dp, vertical = 26.dp),
                     horizontalArrangement = Arrangement.spacedBy(28.dp),
@@ -288,7 +291,7 @@ fun AppBlockScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     content()
-                    if (block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
+                    if (BuildConfig.SIDELOAD_UPDATES && block.reason == AppBlockReason.FORCE_UPDATE && block.update != null) {
                         UpdateFallbackPanel(block.update, showQr = !tv.isCompact, modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -296,7 +299,18 @@ fun AppBlockScreen(
         }
     }
     if (showExit) ExitDialog(onDismiss = { showExit = false }, onExit = onExit)
-    (updateState as? UpdateState.NeedsPermission)?.let { InstallPermissionDialog(it, manager) }
+    if (BuildConfig.SIDELOAD_UPDATES) (updateState as? UpdateState.NeedsPermission)?.let { InstallPermissionDialog(it, manager) }
+}
+
+@Composable
+private fun PlayUpdateBody(primaryFocus: FocusRequester? = null) {
+    val u = LocalStrings.current.update
+    val context = LocalContext.current
+    val tv = rememberTvScale()
+    Text(u.playManagedBody, color = Color(0xCCFFFFFF), fontSize = tv.readableSp(15f, 14f))
+    UpdateButton(text = u.openPlayStore, icon = Icons.AutoMirrored.Rounded.OpenInNew,
+        modifier = Modifier.fillMaxWidth(), focusRequester = primaryFocus,
+        onClick = { if (!openPlayStore(context)) Toast.makeText(context, u.playStoreUnavailable, Toast.LENGTH_LONG).show() })
 }
 
 @Composable
@@ -373,6 +387,17 @@ private fun RecheckBody(block: AppBlock, primaryFocus: FocusRequester, onRetry: 
  */
 @Composable
 fun AppUpdatePanel(isTv: Boolean) {
+    if (!BuildConfig.SIDELOAD_UPDATES) {
+        GlassPanel(radius = 16.dp) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val u = LocalStrings.current.update
+                Text(u.playManagedTitle, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(BuildConfig.VERSION_NAME, color = LocalMoVisuals.current.accent)
+                PlayUpdateBody()
+            }
+        }
+        return
+    }
     val manager = rememberUpdateManager()
     val state by manager.state.collectAsStateWithLifecycle()
     val tv = rememberTvScale()

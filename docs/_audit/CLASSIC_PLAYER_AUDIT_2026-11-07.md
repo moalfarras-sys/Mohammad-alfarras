@@ -394,3 +394,60 @@ https://android.googlesource.com/platform/cts.git/+/0c55e5e18e604b0b890dc73e2d63
 - The physical source/TV gate remains pending. Emulator UI/playback success is
   not proof of the owner's exact provider, physical HDR/4K decoding, an in-place
   signed ARM installation, long-duration playback or a completed production OTA.
+
+
+The corrected source subsequently passed **39/39 on the actual Phone API 36
+emulator** in **90.752 seconds**, zero skipped. This complete run includes the
+legacy VLC lifecycle case that failed before the ownership repair, all 30 surface
+cases, horizontal Rows, fonts and current/stale controls. The host printed graphics
+buffer warnings but completed this run; no emulator crash is represented as a pass.
+The new Home matrix also passed all **18/18 cases** (720p/1080p/virtual 4K × two
+languages × three interface sizes), with Settings remote checks in both languages
+at every resolution. The TV emulator's original 1920x1080 size was restored.
+
+### Rebuilt signed premium assets
+
+`assembleSideloadRelease -PincludeX86Abis=false --max-workers=2` passed in 2m32s
+from clean source commit `1538215b84cb4964c1b773309acc1a39dac76c61`.
+All three assets retain package `com.mo.moplayer`, 2.5.3/code 28, the existing
+certificate above, and the expected ARM native libraries. These replace the old
+compact-Home hashes above; no signing key is published.
+
+| Candidate file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| app-sideload-universal-release.apk | 53533987 | d972ab2c4c610ff515b177f64ad9d25ff67cb4c0c05012cc42f544a3d307b072 |
+| app-sideload-arm64-v8a-release.apk | 34380566 | 88840820755a91febc77343664e548367943283b65d1b3cb61ad8a611abf52d9 |
+| app-sideload-armeabi-v7a-release.apk | 34058960 | 69609d228e0ea4a2a38b61904f12a93eca16284f7bbe45a49a683e13f2217b22 |
+
+The three APKs plus SHA256SUMS.txt and source-verification.json have been uploaded
+to a **draft prerelease**, `moplayer-android-2.5.3-rc.1`, targeting that exact source
+commit. Publication/read-back is recorded separately after completion. This is
+not promotion to stable: production OTA metadata, source data and stable Classic
+2.5.1 remain unchanged. The physical real-source gate still applies to stable.
+
+
+### Android 10 CI follow-up (before publication)
+
+Native App Quality run 42414368815 qualified TV API 36 and all other jobs except
+Classic phone API 29. That phone failed two assertions: Home's last Arabic/LARGE
+shelf was 201/239px visible, and the new global session enumeration required a
+permission not held by that image's shell. The immersive-mode input failures are
+resolved; neither new failure is being hidden or counted as passing.
+
+Home now budgets each populated shelf from the actual viewport and measured
+localized heading. Cards shrink only as needed, retain a 2:3 thumbnail, legible
+text, and their existing focus/cover binding. Ordinary larger viewports retain
+72dp cards. The same real UI regression also shrinks the viewport during each
+language/size case and checks complete shelf and title visibility plus D-pad
+reachability. Headings use the semantic localized font.
+
+The system-controller test now obtains its own MediaStyle notification token via
+NotificationManager, rather than enumerating every application's session. It
+retains old/current controller, old Stop intent and stale-state assertions and
+requires no shell identity or added application permission.
+
+The updated complete Phone API 36 suite passed 39/39 in 119.457 seconds, including
+the dynamic viewport/title checks and own-notification-token control. Further
+Android 10/TV, source, asset and CI results are recorded below when complete.
+The draft prerelease assets targeting 1538215b are **superseded** and must be
+replaced before publication; the draft has not been exposed as a stable OTA.

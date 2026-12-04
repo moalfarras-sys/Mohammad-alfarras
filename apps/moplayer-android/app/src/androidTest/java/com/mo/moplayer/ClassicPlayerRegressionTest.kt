@@ -199,6 +199,8 @@ class ClassicPlayerRegressionTest {
         val launcher = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
             .setPackage(BuildConfig.APPLICATION_ID), 0)
         assertNotNull(launcher)
+        assertNotNull(pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(BuildConfig.APPLICATION_ID), 0))
         val info = pm.getPackageInfo(BuildConfig.APPLICATION_ID,
             android.content.pm.PackageManager.GET_CONFIGURATIONS or android.content.pm.PackageManager.GET_PERMISSIONS)
         for (name in listOf("android.software.leanback", "android.hardware.touchscreen")) {
@@ -206,6 +208,11 @@ class ClassicPlayerRegressionTest {
             assertEquals(0, feature.flags and android.content.pm.FeatureInfo.FLAG_REQUIRED)
         }
         assertEquals(BuildConfig.SIDELOAD_UPDATES, info.requestedPermissions.orEmpty().contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+        for (permission in listOf("READ_MEDIA_IMAGES", "READ_EXTERNAL_STORAGE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION")) {
+            assertFalse("Unnecessary sensitive permission: $permission", info.requestedPermissions.orEmpty().contains("android.permission.$permission"))
+        }
+        val providers = pm.getPackageInfo(BuildConfig.APPLICATION_ID, android.content.pm.PackageManager.GET_PROVIDERS).providers.orEmpty()
+        assertEquals(BuildConfig.SIDELOAD_UPDATES, providers.any { it.authority == "${BuildConfig.APPLICATION_ID}.fileprovider" })
     }
 
     @Test fun liveChromeShowsOneBadgeAndHidesUnavailableGuideMetadata() = withPlayer(contentType = "CHANNEL") { scenario, player ->
@@ -235,6 +242,35 @@ class ClassicPlayerRegressionTest {
             if (title != "Second requested item") SystemClock.sleep(100)
         }
         assertEquals("Second requested item", title)
+    }
+
+    @Test fun systemBackDismissesPlayerToolsBeforeHidingControls() = withPlayer { scenario, player ->
+        awaitPlaying(player)
+        instrumentation.setInTouchMode(false)
+        scenario.onActivity { activity ->
+            activity.findViewById<android.view.View>(R.id.btnExternalPlayer).performClick()
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.externalPlayerDialog).visibility)
+        }
+        // The system dispatcher also exercises the Android 16 predictive-back bridge.
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_BACK)
+        scenario.onActivity { activity ->
+            assertFalse(activity.isFinishing)
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.externalPlayerDialog).visibility)
+            activity.findViewById<android.view.View>(R.id.btnSubtitles).performClick()
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+        }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_BACK)
+        scenario.onActivity { activity ->
+            assertFalse(activity.isFinishing)
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.bottomControlsBar).visibility)
+        }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_BACK)
+        scenario.onActivity { activity ->
+            assertFalse(activity.isFinishing)
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.bottomControlsBar).visibility)
+        }
+        awaitPlaying(player)
     }
 
     private fun awaitPaused(player: RunningPlayer) {

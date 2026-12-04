@@ -39,7 +39,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:padding="@dimen/tv_preview_panel_padding"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
         android:gravity="bottom">
 
         <!-- Left Side - Series Poster -->
@@ -71,7 +72,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="18dp"
+            android:layout_marginStart="16dp"
             android:orientation="vertical">
 
             <!-- Series Title -->
@@ -80,7 +81,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/htc_text_primary"
-                android:textSize="22sp"
+                android:textSize="18sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -94,7 +95,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -103,10 +104,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_episode_number"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="4dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="2dp"
                     android:textColor="@color/htc_accent_green"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="S1 E1" />
 
@@ -114,10 +115,10 @@
                     android:id="@+id/tvEpisodeTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:textColor="@color/htc_text_primary"
-                    android:textSize="18sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
@@ -133,7 +134,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="3dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -143,12 +144,12 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_rating_badge_premium"
                     android:gravity="center"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp">
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp">
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
                         android:src="@drawable/ic_star"
                         app:tint="@color/htc_accent_gold"
                         tools:ignore="ContentDescription" />
@@ -159,7 +160,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:textColor="@color/htc_text_primary"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="9.5" />
 
@@ -169,9 +170,9 @@
                     android:id="@+id/tvDuration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:textColor="@color/htc_text_primary"
-                    android:textSize="15sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="58 min" />
 
@@ -179,9 +180,9 @@
                     android:id="@+id/tvYear"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:textColor="@color/htc_accent_green"
-                    android:textSize="15sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="2008" />
 
@@ -192,10 +193,10 @@
                 android:id="@+id/tvEpisodePlot"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:textColor="@color/htc_text_primary"
-                android:textSize="13sp"
-                android:lineSpacingMultiplier="1.25"
+                android:textSize="12sp"
+                android:lineSpacingMultiplier="1.15"
                 android:maxLines="2"
                 android:ellipsize="end"
                 android:shadowColor="#99000000"
@@ -208,13 +209,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/btnPlayPreview"
                     android:layout_width="0dp"
-                    android:layout_height="48dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_button_play"
                     android:drawableStart="@drawable/ic_play"
@@ -226,14 +227,14 @@
                     android:text="@string/movie_play"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_pure_black"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <ImageButton
                     android:id="@+id/btnAddToFavorites"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
                     android:background="@drawable/bg_button_icon"
                     android:contentDescription="@string/movie_add_favorite"
                     android:focusable="true"
@@ -246,8 +247,8 @@
                 <Button
                     android:id="@+id/btnTrailerPreview"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
                     android:background="@drawable/bg_button_secondary"
                     android:drawableStart="@drawable/ic_play"
                     android:drawablePadding="6dp"
@@ -255,7 +256,7 @@
                     android:focusable="true"
                     android:nextFocusLeft="@id/btnAddToFavorites"
                     android:nextFocusDown="@id/rvSeasons"
-                    android:paddingHorizontal="16dp"
+                    android:paddingHorizontal="14dp"
                     android:text="@string/trailer"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_text_primary"

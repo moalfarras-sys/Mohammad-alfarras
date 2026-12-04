@@ -507,7 +507,7 @@ class LoginActivity : AppCompatActivity() {
                     binding.etPasswordClean.requestFocus()
                     true
                 }
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     animateButtonPress(v)
                     attemptXtreamConnect()
                     true
@@ -517,11 +517,22 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnImportM3uClean.setOnKeyListener { v, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
-                animateButtonPress(v)
-                attemptM3uImport()
-                true
-            } else false
+            when {
+                keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN -> {
+                    binding.btnImportM3uLocalClean.requestFocus()
+                    true
+                }
+                keyCode == KeyEvent.KEYCODE_DPAD_UP && event.action == KeyEvent.ACTION_DOWN -> {
+                    binding.etM3uUrlClean.requestFocus()
+                    true
+                }
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
+                    animateButtonPress(v)
+                    attemptM3uImport()
+                    true
+                }
+                else -> false
+            }
         }
         
         binding.btnImportM3uLocalClean.setOnKeyListener { v, keyCode, event ->
@@ -534,7 +545,7 @@ class LoginActivity : AppCompatActivity() {
                     binding.btnImportM3uClean.requestFocus()
                     true
                 }
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     animateButtonPress(v)
                     openM3uFilePicker()
                     true
@@ -547,7 +558,7 @@ class LoginActivity : AppCompatActivity() {
         }
         binding.activationEntryCard.setOnKeyListener { _, keyCode, event ->
             when {
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     binding.btnOpenActivationClean.requestFocus()
                     true
                 }
@@ -945,12 +956,17 @@ class LoginActivity : AppCompatActivity() {
 
     private fun readWebsiteApiResponse(connection: HttpURLConnection): String {
         return try {
-            val stream = if (connection.responseCode < 400) {
+            val code = connection.responseCode
+            val stream = if (code < 400) {
                 connection.inputStream
             } else {
                 connection.errorStream ?: connection.inputStream
             }
-            stream.bufferedReader().use { it.readText() }
+            val body = stream.bufferedReader().use { it.readText() }
+            if (code >= 500 || (code == 404 && !body.trimStart().startsWith("{"))) {
+                throw java.io.IOException("HTTP $code")
+            }
+            body
         } finally {
             connection.disconnect()
         }
@@ -1140,14 +1156,14 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnTabXtreamClean.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 selectTab(LoginViewModel.LoginTab.XTREAM)
                 true
             } else false
         }
 
         binding.btnTabM3uClean.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 selectTab(LoginViewModel.LoginTab.M3U)
                 true
             } else false
@@ -1456,7 +1472,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun navigateToHome() {
-        val intent = Intent(this, HomeActivity::class.java)
+        if (isFinishing || isDestroyed) return
+        val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
+            com.mo.moplayer.ui.settings.SettingsActivity.personalizationIntent(this)
+        } else {
+            Intent(this, HomeActivity::class.java)
+        }
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         @Suppress("DEPRECATION")
@@ -1672,19 +1693,5 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (::binding.isInitialized && !binding.setupChoicePanel.isVisible) {
-                showInitialSetupChoices()
-                return true
-            }
-            if (isTaskRoot) {
-                // Double-back within 2s => show confirmation dialog
-                return exitHelper.onBackPressed()
-            }
-            finish()
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
-    }
+
 }

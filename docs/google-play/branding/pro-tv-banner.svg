@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0a0908" stop-opacity="0"/><stop offset="1" stop-color="#0a0908"/></linearGradient></defs>
+  <image width="1280" height="720" xlink:href="__PRO_BANNER__"/>
+  <rect y="500" width="1280" height="220" fill="url(#shade)"/>
+  <text x="640" y="660" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="78" font-weight="700" letter-spacing="-2" fill="#fff4e5">MoPlayer Pro</text>
+</svg>

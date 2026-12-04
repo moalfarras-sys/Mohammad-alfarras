@@ -65,7 +65,8 @@ internal fun isValidYoutubeId(id: String): Boolean = YoutubeIdPattern.matches(id
 /**
  * The muted, controls-free, inline YouTube trailer of one preview pane.
  *
- * One WebView running YouTube's official IFrame Player API (a ToS-compliant embed) is created
+ * The legacy sideload preview uses YouTube's IFrame Player API. Store builds disable this
+ * cropped, non-interactive presentation before creating a WebView. The legacy WebView is created
  * lazily for the first trailer and then reused: switching titles calls `loadVideoById` instead of
  * rebuilding the WebView and re-downloading the player, and the HTTP/V8 caches stay warm. When no
  * trailer is requested the video is stopped and faded out; after [TRAILER_IDLE_RELEASE_MS] the
@@ -80,6 +81,7 @@ fun PreviewTrailerHost(
     modifier: Modifier = Modifier,
     onError: (itemKey: String) -> Unit = {},
 ) {
+    if (!com.moalfarras.moplayerpro.BuildConfig.YOUTUBE_TRAILER_PREVIEWS) return
     val context = LocalContext.current
     // Ancient system WebViews (e.g. the frozen Chrome 44 on bare AOSP API 23 images) can't run
     // YouTube's modern embed JS, so skip them entirely — the pane just keeps showing its art.
@@ -203,7 +205,7 @@ private fun TrailerWebView(
                                 url.startsWith("https://youtube.com") ||
                                 url.startsWith("https://www.youtube-nocookie.com") ||
                                 url.startsWith("https://www.google.com") ||
-                                url.startsWith("https://moalfarras.space") ||
+                                url.startsWith("https://moalfarras.de") ||
                                 url.startsWith("about:") ||
                                 url.startsWith("data:")
                             )
@@ -277,7 +279,7 @@ private fun TrailerWebView(
 
 /** A real registered https origin used as the WebView base URL AND the IFrame `origin` playerVar.
  *  YouTube rejects playback (error 150/152) when the page origin is a youtube.com spoof. */
-private const val TRAILER_ORIGIN = "https://moalfarras.space"
+private const val TRAILER_ORIGIN = "https://moalfarras.de"
 
 /**
  * Self-contained IFrame Player API page. Center-cropped (cover) to match the art it sits over.

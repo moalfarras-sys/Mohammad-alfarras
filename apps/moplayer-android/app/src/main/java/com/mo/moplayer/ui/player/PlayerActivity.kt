@@ -64,6 +64,7 @@ class PlayerActivity : BaseTvActivity() {
         const val EXTRA_CONTENT_ID = "content_id"
         const val EXTRA_POSTER_URL = "poster_url"
         const val EXTRA_RESUME_POSITION = "resume_position"
+        const val EXTRA_START_FROM_BEGINNING = "start_from_beginning"
         // For series episodes
         const val EXTRA_SERIES_ID = "series_id"
         const val EXTRA_SERIES_NAME = "series_name"
@@ -111,6 +112,7 @@ class PlayerActivity : BaseTvActivity() {
     private var contentId: String = ""
     private var posterUrl: String? = null
     private var resumePosition: Long = 0
+    private var startFromBeginning: Boolean = false
     
     // For series episodes
     private var seriesId: String? = null
@@ -165,7 +167,6 @@ class PlayerActivity : BaseTvActivity() {
     private var lastRetryTime = 0L
     private val RETRY_BACKOFF_MS = LivePlaybackRetryPolicy.DEFAULT_BASE_DELAY_MS
     private var liveRetryScheduled = false
-    private var useHttpFallbackForApi24Stream = false
     private var activePlaybackToken = 0L
     private var isDestroying = false
     private var openTimeoutRunnable: Runnable? = null
@@ -268,6 +269,7 @@ class PlayerActivity : BaseTvActivity() {
             contentId = intent.getStringExtra(EXTRA_CONTENT_ID) ?: streamUrl
             posterUrl = intent.getStringExtra(EXTRA_POSTER_URL)
             resumePosition = intent.getLongExtra(EXTRA_RESUME_POSITION, 0)
+            startFromBeginning = intent.getBooleanExtra(EXTRA_START_FROM_BEGINNING, false)
         }
         
         // Series episode extras
@@ -300,7 +302,7 @@ class PlayerActivity : BaseTvActivity() {
             binding.tvSubtitle.text = contentTypeLabel()
             updatePlaybackChrome()
 
-            if (resumePosition == 0L && contentId.isNotEmpty()) {
+            if (!startFromBeginning && resumePosition == 0L && contentId.isNotEmpty()) {
                 resumePosition = loadSavedPositionSuspend()
             }
 
@@ -411,7 +413,7 @@ class PlayerActivity : BaseTvActivity() {
         binding.tvTitle.text = title
         binding.tvSubtitle.text = contentTypeLabel()
 
-        if (resumePosition == 0L && contentId.isNotEmpty()) {
+        if (!startFromBeginning && resumePosition == 0L && contentId.isNotEmpty()) {
             resumePosition = loadSavedPositionSuspend()
         }
 
@@ -750,9 +752,7 @@ class PlayerActivity : BaseTvActivity() {
                             MediaPlayer.Event.EncounteredError -> {
                                 cancelPlaybackOpenTimeout()
                                 setLoadingOverlayVisible(false)
-                                if (tryApi24HttpFallbackAfterPlaybackError()) {
-                                    return@runOnUiThread
-                                } else if (isLiveStream) {
+                                if (isLiveStream) {
                                     handleLiveStreamError()
                                 } else {
                                     showPlaybackError(getString(R.string.player_stream_error_with_external_hint))
@@ -899,7 +899,7 @@ class PlayerActivity : BaseTvActivity() {
                 return
             }
 
-            val playbackUrl = getVlcPlaybackUrl(streamUrl)
+            val playbackUrl = if (isLiveStream) livePlaybackUrl(streamUrl, liveRetryCount) else streamUrl
             val media = Media(libVLC, Uri.parse(playbackUrl))
             val hardwareEnabledForThisDevice = vlcHardwareAccelerationEnabled
             media.setHWDecoderEnabled(hardwareEnabledForThisDevice, false)
@@ -948,7 +948,7 @@ class PlayerActivity : BaseTvActivity() {
             }
 
             runCatching {
-                if (mediaPlayer?.isPlaying == true || liveRetryCount > 0 || useHttpFallbackForApi24Stream) {
+                if (mediaPlayer?.isPlaying == true || liveRetryCount > 0) {
                     mediaPlayer?.stop()
                 }
             }
@@ -979,20 +979,6 @@ class PlayerActivity : BaseTvActivity() {
     private fun isSupportedStreamScheme(url: String): Boolean {
         val scheme = runCatching { Uri.parse(url).scheme?.lowercase(Locale.ROOT) }.getOrNull()
         return scheme in setOf("http", "https", "rtmp", "rtsp", "udp", "rtp", "file", "content")
-    }
-
-    private fun getVlcPlaybackUrl(url: String): String {
-        val liveAdjustedUrl = if (isLiveStream) livePlaybackUrl(url, liveRetryCount) else url
-        if (!api24SafePlayerMode || !useHttpFallbackForApi24Stream) return liveAdjustedUrl
-        val parsed = runCatching { Uri.parse(liveAdjustedUrl) }.getOrNull() ?: return liveAdjustedUrl
-        val host = parsed.host.orEmpty()
-        val isAppHost = host.contains("moalfarras.space", ignoreCase = true) ||
-            host.contains("vercel.app", ignoreCase = true)
-        return if (parsed.scheme.equals("https", ignoreCase = true) && !isAppHost) {
-            parsed.buildUpon().scheme("http").build().toString()
-        } else {
-            liveAdjustedUrl
-        }
     }
 
     private fun livePlaybackUrl(url: String, attempt: Int): String {
@@ -1065,31 +1051,6 @@ class PlayerActivity : BaseTvActivity() {
     private fun handleLiveStreamEnded() {
         // IPTV sometimes reports EndReached when the segment list stalls briefly.
         handleLiveStreamError()
-    }
-
-    private fun tryApi24HttpFallbackAfterPlaybackError(): Boolean {
-        if (!api24SafePlayerMode || useHttpFallbackForApi24Stream) return false
-
-        val parsed = runCatching { Uri.parse(streamUrl) }.getOrNull() ?: return false
-        val host = parsed.host.orEmpty()
-        val isAppHost = host.contains("moalfarras.space", ignoreCase = true) ||
-            host.contains("vercel.app", ignoreCase = true)
-        if (!parsed.scheme.equals("https", ignoreCase = true) || isAppHost) {
-            return false
-        }
-
-        useHttpFallbackForApi24Stream = true
-        liveRetryCount = 0
-        setLoadingOverlayVisible(true)
-        binding.errorOverlay.visibility = View.GONE
-        android.util.Log.w("PlayerActivity", "Retrying API24 stream with HTTP fallback after HTTPS playback error")
-        val retryToken = activePlaybackToken
-        handler.postDelayed({
-            if (retryToken == activePlaybackToken && !isFinishing && !isDestroyed) {
-                playStream()
-            }
-        }, 350L)
-        return true
     }
 
     private fun handleLiveStreamError() {
@@ -1655,7 +1616,6 @@ class PlayerActivity : BaseTvActivity() {
         LivePlaybackRetryPolicy.reset()
         liveRetryCount = 0
         liveRetryScheduled = false
-        useHttpFallbackForApi24Stream = false
         contentId = channel.channelId
         streamUrl = channel.streamUrl
         title = channel.name
@@ -1931,24 +1891,44 @@ class PlayerActivity : BaseTvActivity() {
         }
     }
 
+    override fun handleBackNavigation() {
+        if (binding.externalPlayerDialog.visibility == View.VISIBLE) {
+            hideExternalPlayerDialog()
+            return
+        }
+        if (optionSheetVisible) {
+            hideOptionSheet()
+            return
+        }
+        if (channelDrawerVisible) {
+            hideChannelDrawer()
+            return
+        }
+        if (binding.errorOverlay.visibility == View.VISIBLE) {
+            finish()
+            return
+        }
+        if (controlsVisible) {
+            hideControls()
+            return
+        }
+        if (pipModeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isPlaybackActive()) {
+            enterPipMode()
+            return
+        }
+        super.handleBackNavigation()
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         // Handle external player dialog first
         if (binding.externalPlayerDialog.visibility == View.VISIBLE) {
-            if (keyCode == KeyEvent.KEYCODE_BACK) {
-                hideExternalPlayerDialog()
-                return true
-            }
             return super.onKeyDown(keyCode, event)
         }
         if (optionSheetVisible) {
-            if (keyCode == KeyEvent.KEYCODE_BACK) {
-                hideOptionSheet()
-                return true
-            }
             return super.onKeyDown(keyCode, event)
         }
         if (channelDrawerVisible) {
-            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MENU) {
+            if (keyCode == KeyEvent.KEYCODE_MENU) {
                 hideChannelDrawer()
                 return true
             }
@@ -1981,26 +1961,6 @@ class PlayerActivity : BaseTvActivity() {
                 }
                 // Let default focus navigation handle up/down
                 return super.onKeyDown(keyCode, event)
-            }
-            
-            KeyEvent.KEYCODE_BACK -> {
-                if (binding.errorOverlay.visibility == View.VISIBLE) {
-                    finish()
-                    return true
-                }
-                if (controlsVisible) {
-                    hideControls()
-                    return true
-                }
-                // Enter PIP mode on back press if playing (Android 8.0+) - only if PIP is enabled in settings
-                if (pipModeEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isPlaybackActive()) {
-                    enterPipMode()
-                    return true
-                }
-                // PIP disabled or not supported - close the player properly
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
             }
             
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {

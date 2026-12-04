@@ -514,11 +514,6 @@ class SeriesActivity : BaseTvActivity() {
                 )
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_SEARCH -> {
                 openSearch()
                 return true

@@ -168,3 +168,5 @@ MoPlayer Pro design follow-up: [cinematic and remote UX audit](docs/_audit/PRO_C
 MoPlayer Pro 2.7.5: [Home, multilingual search and real-TV qualification](docs/_audit/PRO_SMART_SYNC_TV_2026-11-06.md).
 
 MoPlayer Classic: [playback ownership, premium layouts/cards, compact Home, remote navigation and qualification status](docs/_audit/CLASSIC_PLAYER_AUDIT_2026-11-07.md).
+
+Google Play Android candidates: [builds, store materials and submission status](docs/google-play-readiness.md). Keep Play and sideload updates separate; local AABs are not published store listings.

@@ -1,0 +1,12 @@
+{
+  "applicationId": "com.moalfarras.moplayerpro",
+  "category": "VIDEO_PLAYERS",
+  "website": "https://moalfarras.space/en/apps/moplayer2",
+  "supportEmail": "mohammad.alfarras@gmail.com",
+  "privacyPolicy": "https://moalfarras.space/en/privacy",
+  "submissionStatus": "not-submitted",
+  "locales": [
+    "en-US",
+    "ar"
+  ]
+}

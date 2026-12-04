@@ -61,20 +61,31 @@ class MovieDetailViewModel @Inject constructor(
                     _isFavorite.value = favoriteStatus
 
                     // Check watch history
-                    val history = watchHistoryRepository.getWatchHistory(movieId)
-                    if (history != null && !history.completed) {
-                        val progress = if (history.durationMs > 0) {
-                            ((history.positionMs * 100) / history.durationMs).toInt()
-                        } else 0
-                        _watchProgress.value = progress
-                        _savedPosition.value = history.positionMs
-                    }
+                    refreshWatchProgress(movieId)
                 }
             } catch (e: Exception) {
                 // Handle error
             } finally {
                 _isLoading.value = false
             }
+        }
+    }
+
+    fun refreshWatchProgress(movieId: String) {
+        viewModelScope.launch {
+            runCatching { watchHistoryRepository.getWatchHistory(movieId) }
+                .onSuccess { history ->
+                    if (history != null && !history.completed && history.positionMs > 0L) {
+                        val progress = if (history.durationMs > 0) {
+                            ((history.positionMs * 100) / history.durationMs).toInt().coerceIn(0, 100)
+                        } else 0
+                        _watchProgress.value = progress
+                        _savedPosition.value = history.positionMs
+                    } else {
+                        _watchProgress.value = 0
+                        _savedPosition.value = 0L
+                    }
+                }
         }
     }
 

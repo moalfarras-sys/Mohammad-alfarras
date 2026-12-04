@@ -108,3 +108,19 @@ System MediaSession callbacks and notification PendingIntents retain the owner
 that created them; old state publications cannot adopt a newer generation.
 On owned fresh QA phone emulators, acknowledge immersive-mode confirmation before
 injecting keys. Never add INJECT_EVENTS to the app or remove focus assertions.
+
+## Play / sideload boundaries
+
+Run unit tests and Lint for both flavors with the root verification command.
+Use explicit `bundlePlayRelease` for Google Play, in a separate invocation from
+split APK tasks. Play must never run an external APK installer, request unknown
+sources, or register its installer components. Store update UI opens Google Play;
+keep remote configuration/activation operational. Never change product identity,
+rotate the existing signing key, assume Console version codes, or claim a local
+bundle is a published app. See `../../docs/google-play-readiness.md`.
+
+Target36 Back events go through BaseThemedActivity.handleBackNavigation and the
+OnBackPressedDispatcher. Overlays close before controls/navigation/exit. Do not
+reintroduce raw KEYCODE_BACK Activity handlers or suppress GestureBackNavigation.
+Keep actual row heights adaptive to measured Home viewport and localized titles;
+late Settings content must keep the focused action inside its scroll viewport.

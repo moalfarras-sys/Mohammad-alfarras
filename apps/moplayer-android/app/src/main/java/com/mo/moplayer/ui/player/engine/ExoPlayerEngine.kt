@@ -82,6 +82,11 @@ class ExoPlayerEngine(
 
     private var attachedView: View? = null
     private var released = false
+    private var behindLiveWindowRetries = 0
+
+    private companion object {
+        const val MAX_BEHIND_LIVE_WINDOW_RETRIES = 2
+    }
 
     override val playbackState: Int
         get() = exoPlayer.playbackState
@@ -121,6 +126,7 @@ class ExoPlayerEngine(
     }
 
     override fun play(url: String, title: String, startPositionMs: Long) {
+        behindLiveWindowRetries = 0
         val lower = url.lowercase()
         val builder = MediaItem.Builder().setUri(url)
         when {
@@ -288,6 +294,9 @@ class ExoPlayerEngine(
 
     private inner class PlayerListener : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) {
+                behindLiveWindowRetries = 0
+            }
             callbacks.toList().forEach { it.onPlaybackStateChanged(state) }
             // STATE_BUFFERING is the canonical stall signal — far less noisy than isLoading.
             callbacks.toList().forEach { it.onBuffering(state == Player.STATE_BUFFERING) }
@@ -298,6 +307,15 @@ class ExoPlayerEngine(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (isLive &&
+                error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
+                behindLiveWindowRetries < MAX_BEHIND_LIVE_WINDOW_RETRIES
+            ) {
+                behindLiveWindowRetries++
+                exoPlayer.seekToDefaultPosition()
+                exoPlayer.prepare()
+                return
+            }
             val engineError = when (error.errorCode) {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,

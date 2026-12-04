@@ -31,7 +31,7 @@
         </shape>
     </item>
     <!-- Top highlight shimmer -->
-    <item android:top="1dp" android:left="32dp" android:right="32dp">
+    <item android:gravity="top|fill_horizontal" android:height="1dp" android:top="1dp" android:left="32dp" android:right="32dp">
         <shape android:shape="rectangle">
             <corners android:radius="1dp" />
             <gradient
@@ -44,7 +44,7 @@
         </shape>
     </item>
     <!-- Inner glass reflection -->
-    <item android:top="2dp" android:left="12dp" android:right="12dp">
+    <item android:gravity="top|fill_horizontal" android:height="20dp" android:top="2dp" android:left="12dp" android:right="12dp">
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/dock_corner_radius" />
             <gradient

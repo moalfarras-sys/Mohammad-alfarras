@@ -35,6 +35,13 @@ class ContentItemAdapter(
     private var recyclerView: RecyclerView? = null
     private var animationsEnabled = true
     private var posterSize = TvUiPreferences.PosterSize.MEDIUM
+    private var cardHeightPx = 0
+
+    fun updateCardHeight(height: Int) {
+        if (height <= 0 || cardHeightPx == height) return
+        cardHeightPx = height
+        visibleHolders { it.applyMetrics() }
+    }
 
     init { setHasStableIds(true) }
 
@@ -128,6 +135,10 @@ class ContentItemAdapter(
             }
             val widthPx = (width * density).roundToInt()
             if (binding.root.layoutParams.width != widthPx) binding.root.layoutParams = binding.root.layoutParams.apply { this.width = widthPx }
+            val heightPx = cardHeightPx.takeIf { it > 0 } ?: (72 * density).roundToInt()
+            if (binding.root.layoutParams.height != heightPx) binding.root.layoutParams = binding.root.layoutParams.apply { height = heightPx }
+            val thumbnailWidth = (heightPx * 2f / 3f).roundToInt()
+            if (binding.ivPoster.layoutParams.width != thumbnailWidth) binding.ivPoster.layoutParams = binding.ivPoster.layoutParams.apply { this.width = thumbnailWidth }
             binding.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (posterSize == TvUiPreferences.PosterSize.LARGE) 13.5f else 13f)
         }
 

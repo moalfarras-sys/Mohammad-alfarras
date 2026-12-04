@@ -108,6 +108,7 @@ class VideoPreviewManager(private val context: Context) {
                 // Create media and play
                 val media = Media(libVLC, Uri.parse(previewUrl))
                 player.media = media
+                media.release()
                 player.play()
 
                 listener?.onPreviewStarted()

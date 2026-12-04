@@ -1,0 +1,29 @@
+{
+  "prepared": "2026-11-12",
+  "media3": {
+    "repository": "https://github.com/androidx/media",
+    "tag": "1.11.1",
+    "commit": "8c6678b657ede1e7883fc164ef73ed483c7796c3",
+    "licence": "Apache-2.0",
+    "localPatch": "truehd-layout.patch",
+    "patchSha256": "085ea5ede05108addc893e00776586f182e0d4b3c62dab4d2d03024a9f8af6e6"
+  },
+  "ffmpeg": {
+    "repository": "https://github.com/FFmpeg/FFmpeg",
+    "tag": "n6.1.6",
+    "commit": "f1e3a2bf7a2f2cde936d1ed97f09a26853d20125",
+    "note": "6.1 maintained branch, codec API same major as upstream README6.0; exact JNI runtime compatibility must be tested",
+    "requestedLicence": "LGPL-2.1-or-later (configure gates verified at build; no claim before bytes exist)"
+  },
+  "ndk": {
+    "package": "ndk;28.2.13676358",
+    "url": "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip",
+    "size": 722261334,
+    "sha1": "a7b54a5de87fecd125a17d54f73c446199e72a64",
+    "note": "pinned reproducible 16KB-supporting compiler; old release archived by Google, not latest toolchain",
+    "sha256": "dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f",
+    "archiveVerified": true,
+    "installedClangMatchesVerifiedArchive": true,
+    "clangSha256": "6156dd4e5e466333197a00b8d20bca72c292186643b749dcaaa3aa9164afb1de"
+  }
+}

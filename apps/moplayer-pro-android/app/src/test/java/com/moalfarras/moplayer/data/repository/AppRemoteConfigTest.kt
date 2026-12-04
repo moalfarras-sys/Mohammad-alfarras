@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppRemoteConfigTest {
-    private val base = "https://moalfarras.space"
+    private val base = "https://moalfarras.de"
 
     private val routeBody = """
         {"source":"supabase","product":"moplayer2","config":{
@@ -126,6 +126,6 @@ class AppRemoteConfigTest {
         minimumVersionCode = minimumVersionCode,
         latestVersionCode = latestVersionCode,
         latestVersionName = "2.7.0",
-        downloadUrl = "https://moalfarras.space/api/app/download/latest?product=moplayer2",
+        downloadUrl = "https://moalfarras.de/api/app/download/latest?product=moplayer2",
     )
 }

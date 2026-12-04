@@ -43,6 +43,7 @@
                     tools:ignore="ContentDescription" />
 
                 <TextView
+                    android:id="@+id/settingsTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_md"
@@ -787,6 +788,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/setupHeading"
                         android:text="@string/settings_ui"
                         android:textColor="@color/htc_text_primary"
                         android:textSize="@dimen/settings_section_title_size"
@@ -796,6 +798,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_8"
+                        android:id="@+id/setupIntro"
                         android:text="@string/settings_ui_intro"
                         android:textColor="@color/htc_text_secondary"
                         android:textSize="14sp"
@@ -1061,6 +1064,13 @@
                         android:textColor="@color/htc_text_tertiary"
                         android:textSize="13sp" />
 
+                    <HorizontalScrollView
+                        android:id="@+id/accentStrip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fillViewport="true"
+                        android:focusable="false"
+                        android:scrollbars="none">
                     <!-- Color Chips Container -->
                     <LinearLayout
                         android:id="@+id/colorChipsContainer"
@@ -1073,6 +1083,7 @@
                         <!-- Color chips will be added programmatically -->
                         <View
                             android:id="@+id/colorChipGreen"
+                            android:contentDescription="@string/setup_green"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1085,6 +1096,7 @@
 
                         <View
                             android:id="@+id/colorChipCyan"
+                            android:contentDescription="@string/setup_cyan"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1097,6 +1109,7 @@
 
                         <View
                             android:id="@+id/colorChipPurple"
+                            android:contentDescription="@string/setup_purple"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1109,6 +1122,7 @@
 
                         <View
                             android:id="@+id/colorChipOrange"
+                            android:contentDescription="@string/setup_orange"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1121,6 +1135,7 @@
 
                         <View
                             android:id="@+id/colorChipGold"
+                            android:contentDescription="@string/setup_gold"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1133,6 +1148,7 @@
 
                         <View
                             android:id="@+id/colorChipPink"
+                            android:contentDescription="@string/setup_pink"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1145,6 +1161,7 @@
 
                         <View
                             android:id="@+id/colorChipBlue"
+                            android:contentDescription="@string/setup_blue"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="@dimen/spacing_sm"
@@ -1157,6 +1174,7 @@
 
                         <View
                             android:id="@+id/colorChipWhite"
+                            android:contentDescription="@string/setup_white"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:background="@drawable/bg_color_chip_white"
@@ -1167,6 +1185,7 @@
                             android:nextFocusDown="@id/etCustomImageUrl" />
 
                     </LinearLayout>
+                    </HorizontalScrollView>
 
                     <!-- Custom Background Image Section -->
                     <TextView
@@ -2290,6 +2309,21 @@
                         </LinearLayout>
 
                     </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnPrivacyPolicy"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/settings_button_height"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/selector_card_focus"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/rvCategories"
+                        android:nextFocusUp="@id/btnWhatsApp"
+                        android:text="@string/about_privacy_policy"
+                        android:textAllCaps="false"
+                        android:textColor="@color/htc_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
                     <!-- Copyright -->
                     <TextView

@@ -103,3 +103,17 @@ backoff. Resolve series episode keys with the same seriesId-or-id fallback as th
 repository. Continue watching selects one latest played episode per source/series
 before paging and must never delete older progress to hide duplicate cards. Run
 Room and local HTTP refresh integration tests after changing catalog queries.
+
+## Play / sideload boundaries
+
+Run unit tests and Lint for both flavors with the root verification command.
+Use explicit `bundlePlayRelease` for Google Play, in a separate invocation from
+split APK tasks. Play must never run an external APK installer, request unknown
+sources, or register its installer components. Store update UI opens Google Play;
+keep remote configuration/activation operational. Never change product identity,
+rotate the existing signing key, assume Console version codes, or claim a local
+bundle is a published app. See `../../docs/google-play-readiness.md`.
+
+Store screenshots must wait for Compose semantics and committed UI, not just a
+view-model section change. Use a file:-identified local fixture with sync state;
+never create a fake network source that produces a misleading sync-failed notice.

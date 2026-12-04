@@ -23,7 +23,7 @@ const classicFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "How do I add my source?",
       answer:
-        "Open the app and choose website activation. Scan the QR code on the TV with your phone and enter your Xtream or M3U details at moalfarras.space/activate; the TV continues on its own. You can also type the details directly on the TV.",
+        "Open the app and choose website activation. Scan the QR code on the TV with your phone and enter your Xtream or M3U details at moalfarras.de/activate; the TV continues on its own. You can also type the details directly on the TV.",
     },
     {
       question: "Does the TV guide (EPG) work with M3U playlists?",
@@ -38,7 +38,7 @@ const classicFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "How do I update?",
       answer:
-        "Settings › App update checks moalfarras.space for the latest version and verifies the file size and SHA-256 before installing. You can also download the newest APK from this page or moalfarras.space/mp at any time; it installs over the old version and keeps your source.",
+        "Settings › App update checks for the latest version and verifies the file size and SHA-256 before installing. You can also download the newest APK from this page or moalfarras.de/mp at any time; it installs over the old version and keeps your source.",
     },
     {
       question: "Is MoPlayer on Google Play?",
@@ -59,7 +59,7 @@ const classicFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "كيف أضيف مصدري؟",
       answer:
-        "افتح التطبيق واختر التفعيل عبر الموقع. امسح رمز QR الظاهر على التلفزيون بهاتفك وأدخل بيانات Xtream أو M3U عبر moalfarras.space/activate، فيكمل التلفزيون وحده. ويمكنك أيضاً كتابة البيانات مباشرة على التلفزيون.",
+        "افتح التطبيق واختر التفعيل عبر الموقع. امسح رمز QR الظاهر على التلفزيون بهاتفك وأدخل بيانات Xtream أو M3U عبر moalfarras.de/activate، فيكمل التلفزيون وحده. ويمكنك أيضاً كتابة البيانات مباشرة على التلفزيون.",
     },
     {
       question: "هل يعمل دليل البرامج (EPG) مع قوائم M3U؟",
@@ -74,7 +74,7 @@ const classicFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "كيف أحدّث التطبيق؟",
       answer:
-        "من الإعدادات › تحديث التطبيق يتحقق MoPlayer من أحدث إصدار على moalfarras.space ويتأكد من حجم الملف و SHA-256 قبل التثبيت. ويمكنك أيضاً تنزيل أحدث APK من هذه الصفحة أو من moalfarras.space/mp في أي وقت؛ فيُثبَّت فوق الإصدار القديم ويحتفظ بمصدرك.",
+        "من الإعدادات › تحديث التطبيق يتحقق MoPlayer من أحدث إصدار ويتأكد من حجم الملف و SHA-256 قبل التثبيت. ويمكنك أيضاً تنزيل أحدث APK من هذه الصفحة أو من moalfarras.de/mp في أي وقت؛ فيُثبَّت فوق الإصدار القديم ويحتفظ بمصدرك.",
     },
     {
       question: "هل MoPlayer موجود على Google Play؟",
@@ -102,11 +102,11 @@ const proFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "How do I activate MoPlayer Pro?",
       answer:
-        "Choose QR Code on the sign-in screen, scan it with your phone and add your source at moalfarras.space/activate. You can also sign in with M3U or Xtream directly on the TV.",
+        "Choose QR Code on the sign-in screen, scan it with your phone and add your source at moalfarras.de/activate. You can also sign in with M3U or Xtream directly on the TV.",
     },
     {
       question: "Is it on Google Play?",
-      answer: "No. Download the signed APK from this page, moalfarras.space/mp2 or the GitHub Releases of the project.",
+      answer: "No. Download the signed APK from this page, moalfarras.de/mp2 or the GitHub Releases of the project.",
     },
   ],
   ar: [
@@ -127,11 +127,11 @@ const proFaqs: Record<Locale, FaqEntry[]> = {
     {
       question: "كيف أفعّل MoPlayer Pro؟",
       answer:
-        "اختر QR Code في شاشة الدخول، وامسحه بهاتفك، ثم أضف مصدرك عبر moalfarras.space/activate. ويمكنك أيضاً الدخول بـ M3U أو Xtream مباشرة على التلفزيون.",
+        "اختر QR Code في شاشة الدخول، وامسحه بهاتفك، ثم أضف مصدرك عبر moalfarras.de/activate. ويمكنك أيضاً الدخول بـ M3U أو Xtream مباشرة على التلفزيون.",
     },
     {
       question: "هل هو موجود على Google Play؟",
-      answer: "لا. نزّل ملف APK الموقّع من هذه الصفحة أو من moalfarras.space/mp2 أو من GitHub Releases الخاص بالمشروع.",
+      answer: "لا. نزّل ملف APK الموقّع من هذه الصفحة أو من moalfarras.de/mp2 أو من GitHub Releases الخاص بالمشروع.",
     },
   ],
 };

@@ -1,11 +1,11 @@
 import { join } from "node:path";
 
+import { SITE_URL } from "@/content/site";
 import type { Metadata } from "next";
 
 import { seoData } from "@/content/seo-data";
 import type { Locale } from "@/types/cms";
 
-const BASE_URL = "https://moalfarras.space";
 const BRAND = "Mohammad Alfarras";
 
 /** Open Graph and Twitter titles include the brand; document titles use the root template. */
@@ -31,20 +31,20 @@ export async function pageMetadata(locale: Locale, slug: string): Promise<Metada
     title: copy.title,
     description: copy.description,
     keywords: copy.keywords,
-    metadataBase: new URL(BASE_URL),
+    metadataBase: new URL(SITE_URL),
     alternates: {
-      canonical: `${BASE_URL}${localizedPath}`,
+      canonical: `${SITE_URL}${localizedPath}`,
       languages: {
-        ar: `${BASE_URL}${altAr}`,
-        en: `${BASE_URL}${altEn}`,
-        "x-default": `${BASE_URL}${altAr}`,
+        ar: `${SITE_URL}${altAr}`,
+        en: `${SITE_URL}${altEn}`,
+        "x-default": `${SITE_URL}${altAr}`,
       },
     },
     openGraph: {
       type: "website",
       locale: localeTag,
       alternateLocale: [altLocaleTag],
-      url: `${BASE_URL}${localizedPath}`,
+      url: `${SITE_URL}${localizedPath}`,
       title: resolvedTitle,
       description: copy.description,
       siteName: "Mohammad Alfarras | محمد الفراس",
@@ -62,7 +62,7 @@ export async function pageMetadata(locale: Locale, slug: string): Promise<Metada
 }
 
 /** The site's generated share card — a real 1200×630 PNG. */
-const GENERATED_CARD = { url: `${BASE_URL}/opengraph-image`, width: 1200, height: 630 };
+const GENERATED_CARD = { url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630 };
 const socialImageCache = new Map<string, { url: string; width: number; height: number }>();
 
 /**
@@ -99,5 +99,5 @@ async function socialImage(path: string) {
 
 function absoluteImageUrl(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
-  return `${BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }

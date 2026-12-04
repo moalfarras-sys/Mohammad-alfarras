@@ -1,4 +1,4 @@
-import { readSiteSetting, upsertSiteSetting } from "@/lib/content/store";
+import { getSiteSetting, readSiteSetting, readSnapshot, upsertSiteSetting } from "@/lib/content/store";
 import { selectReleaseAsset } from "@/lib/release-asset-selection";
 import { hasDatabaseUrl, queryRows } from "@/lib/server-db";
 import { createSupabaseAdminClient, createSupabaseDataClient, hasSupabasePublicEnv } from "@/lib/supabase/client";
@@ -100,7 +100,7 @@ const fallbackProduct: AppProduct = {
   short_description:
     "MoPlayer Classic is a player only: it reads the Xtream Codes account or M3U link you already have and organises it into Live TV, Movies and Series. It runs on Android 7.0 or newer and keeps your source on the device.",
   long_description:
-    "MoPlayer Classic plays your own Xtream Codes or M3U source on Android TV boxes, TVs, phones and tablets in landscape: Live TV with an EPG guide, Movies, Series, Favorites and Search. Add your source by scanning a QR code with your phone at moalfarras.space/activate.",
+    "MoPlayer Classic plays your own Xtream Codes or M3U source on Android TV boxes, TVs, phones and tablets in landscape: Live TV with an EPG guide, Movies, Series, Favorites and Search. Add your source by scanning a QR code with your phone at moalfarras.de/activate.",
   support_email: "Mohammad.Alfarras@gmail.com",
   support_whatsapp: "https://wa.me/4917623419358",
   support_url: null,
@@ -114,18 +114,18 @@ const fallbackProduct: AppProduct = {
   feature_highlights: [
     { title: "Live TV with EPG", body: "Channel groups, quick zapping and a programme guide for your Xtream or M3U source.", icon: "tv" },
     { title: "Movies and Series", body: "Browse your provider's video library with posters, details, seasons and episodes.", icon: "zap" },
-    { title: "QR activation", body: "Scan the QR code on the TV and add your source from your phone at moalfarras.space/activate instead of typing long links with the remote.", icon: "shield" },
+    { title: "QR activation", body: "Scan the QR code on the TV and add your source from your phone at moalfarras.de/activate instead of typing long links with the remote.", icon: "shield" },
     { title: "Favorites and Search", body: "Pin channels and titles to Favorites and search across Live TV, Movies and Series.", icon: "box" },
   ],
   how_it_works: [
     { title: "Install the APK", body: "Download the universal APK from this page on any Android 7.0+ TV, box, phone or tablet." },
-    { title: "Add your source", body: "Scan the QR code shown in the app and send your Xtream or M3U details from moalfarras.space/activate." },
+    { title: "Add your source", body: "Scan the QR code shown in the app and send your Xtream or M3U details from moalfarras.de/activate." },
     { title: "Watch", body: "Browse Live TV with the EPG guide, Movies and Series with the remote or touch." },
   ],
   install_steps: [
     { title: "Download the APK", body: "Download the latest universal APK from this page. It runs on Android 7.0 or newer." },
     { title: "Allow installation", body: "If Android asks, allow installs from your browser or file manager for this download." },
-    { title: "Activate with QR (recommended)", body: "Open MoPlayer Classic, scan the QR code on screen with your phone and add your Xtream or M3U source at moalfarras.space/activate. The source is sent to the TV once and saved only on the device." },
+    { title: "Activate with QR (recommended)", body: "Open MoPlayer Classic, scan the QR code on screen with your phone and add your Xtream or M3U source at moalfarras.de/activate. The source is sent to the TV once and saved only on the device." },
     { title: "Or sign in on the TV", body: "You can also type your Xtream details or M3U link directly in the app." },
   ],
   compatibility_notes: [
@@ -188,7 +188,7 @@ const fallbackFaqs: AppFaq[] = [
     id: "faq-4",
     product_slug: "moplayer",
     question: "How do I add my Xtream or M3U source?",
-    answer: "Open the app, scan the QR code on the TV with your phone and enter your source at moalfarras.space/activate. You can also type it directly in the app.",
+    answer: "Open the app, scan the QR code on the TV with your phone and enter your source at moalfarras.de/activate. You can also type it directly in the app.",
     sort_order: 4,
     created_at: now,
   },
@@ -227,13 +227,13 @@ const fallbackProductBySlug: Record<string, AppProduct> = {
     ],
     how_it_works: [
       { title: "Install MoPlayer Pro", body: "Download the universal APK from this page on any Android 6.0+ TV, box or phone." },
-      { title: "Activate with QR", body: "Scan the QR code shown in the app and add your source from moalfarras.space/activate." },
+      { title: "Activate with QR", body: "Scan the QR code shown in the app and add your source from moalfarras.de/activate." },
       { title: "Watch", body: "Browse live TV, movies and series with the remote." },
     ],
     install_steps: [
       { title: "Download MoPlayer Pro", body: "Use the MoPlayer Pro release card on this page." },
       { title: "Allow installation", body: "Enable install from trusted sources if Android asks." },
-      { title: "Activate with QR", body: "Open MoPlayer Pro, scan the QR code with your phone and add a source you are allowed to use at moalfarras.space/activate." },
+      { title: "Activate with QR", body: "Open MoPlayer Pro, scan the QR code with your phone and add a source you are allowed to use at moalfarras.de/activate." },
     ],
     compatibility_notes: [
       "Android 6.0 or newer (API 23+)",
@@ -523,6 +523,30 @@ export async function readAppEcosystem(productSlug = "moplayer"): Promise<AppEco
     return readLegacyAppSettings(slug);
   }
 }
+export async function readAppSupportContacts() {
+  const slugs = ["moplayer2", "moplayer"] as const;
+  const result = hasSupabasePublicEnv()
+    ? await createSupabaseDataClient()
+      .from("app_products")
+      .select("slug, support_email, support_whatsapp")
+      .in("slug", [...slugs])
+      .abortSignal(AbortSignal.timeout(2500))
+    : null;
+
+  const contacts = result?.data ?? [];
+  const snapshot = contacts.length < slugs.length ? await readSnapshot() : null;
+  const [pro, classic] = slugs.map((slug) => {
+    const fallback = fallbackFor(slug).product;
+    return contacts.find((product) => product.slug === slug)
+      ?? (snapshot ? getSiteSetting(snapshot, `${slug}_app_product`, fallback) : fallback);
+  });
+
+  return {
+    email: pro.support_email || classic.support_email || fallbackFor("moplayer2").product.support_email,
+    whatsapp: pro.support_whatsapp || classic.support_whatsapp,
+  };
+}
+
 export async function readManagedAppEcosystems(): Promise<AppEcosystemData[]> {
   return Promise.all(managedApps.map((app) => readAppEcosystem(app.slug)));
 }

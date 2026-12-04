@@ -17,7 +17,7 @@ export function App({ locale, release, siteOrigin }: PageData) {
       <nav aria-label={ar ? "التنقل" : "Navigation"}>
         <a href="#mira">{ar ? "ميرا" : "Mira"}</a>
         <a href="#download">{ar ? "التنزيل" : "Download"}</a>
-        <a href={release.repoUrl} target="_blank" rel="noopener noreferrer">{ar ? "المصدر" : "Source"}</a>
+        <a href="#themes">{ar ? "المظاهر" : "Themes"}</a>
         <a href={ar ? "/en/" : "/ar/"} lang={ar ? "en" : "ar"} hrefLang={ar ? "en" : "ar"}>{ar ? "English" : "العربية"}</a>
       </nav>
     </header>

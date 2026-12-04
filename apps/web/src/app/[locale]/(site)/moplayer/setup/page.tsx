@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoPlayerActivationPage } from "@/components/app/moplayer-activation-page";
 import { isLocale } from "@/lib/i18n";
 import { repairMojibakeDeep } from "@/lib/text-cleanup";
 import "@/styles/route-activation.css";
 import type { Locale } from "@/types/cms";
-
-const SITE_URL = "https://moalfarras.space";
 
 const meta = {
   en: {

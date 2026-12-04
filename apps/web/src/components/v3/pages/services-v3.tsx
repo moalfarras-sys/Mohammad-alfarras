@@ -108,12 +108,12 @@ export function ServicesV3({ model }: { model: SiteViewModel }) {
   // The process "result" uses a real client project from the work data (SEEL), with a fallback
   // to the first client project that ships both screenshots.
   const resultProject =
-    model.projects.find((project) => project.slug === "seel") ??
+    model.projects.find((project) => project.slug === "seeltransport") ??
     model.projects.find((project) => project.gallery.some((src) => src.includes("-mobile.")));
   const resultMobile = resultProject?.gallery.find((src) => src.includes("-mobile."));
 
   // Three real mobile screenshots for the basics block (Arabic RTL + German LTR client sites).
-  const phoneShots = ["alhasakah", "mbkservice", "schnell"]
+  const phoneShots = ["alhasakah-net", "mbkservice", "schnellsicherumzug"]
     .map((slug) => model.projects.find((project) => project.slug === slug))
     .map((project) => (project ? { title: project.title, src: project.gallery.find((src) => src.includes("-mobile.")) } : null))
     .filter((entry): entry is { title: string; src: string } => Boolean(entry?.src));

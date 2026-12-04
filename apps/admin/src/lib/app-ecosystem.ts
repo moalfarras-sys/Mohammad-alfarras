@@ -180,7 +180,7 @@ const fallbackProduct: AppProduct = {
   short_description:
     "MoPlayer Classic is a player only: it reads the Xtream Codes account or M3U link you already have and organises it into Live TV, Movies and Series. It runs on Android 7.0 or newer and keeps your source on the device.",
   long_description:
-    "MoPlayer Classic plays your own Xtream Codes or M3U source on Android TV boxes, TVs, phones and tablets in landscape: Live TV with an EPG guide, Movies, Series, Favorites and Search. Add your source by scanning a QR code with your phone at moalfarras.space/activate.",
+    "MoPlayer Classic plays your own Xtream Codes or M3U source on Android TV boxes, TVs, phones and tablets in landscape: Live TV with an EPG guide, Movies, Series, Favorites and Search. Add your source by scanning a QR code with your phone at moalfarras.de/activate.",
   support_email: "Mohammad.Alfarras@gmail.com",
   support_whatsapp: "https://wa.me/4917623419358",
   support_url: null,
@@ -194,18 +194,18 @@ const fallbackProduct: AppProduct = {
   feature_highlights: [
     { title: "Live TV with EPG", body: "Channel groups, quick zapping and a programme guide for your Xtream or M3U source.", icon: "tv" },
     { title: "Movies and Series", body: "Browse your provider's video library with posters, details, seasons and episodes.", icon: "zap" },
-    { title: "QR activation", body: "Scan the QR code on the TV and add your source from your phone at moalfarras.space/activate instead of typing long links with the remote.", icon: "shield" },
+    { title: "QR activation", body: "Scan the QR code on the TV and add your source from your phone at moalfarras.de/activate instead of typing long links with the remote.", icon: "shield" },
     { title: "Favorites and Search", body: "Pin channels and titles to Favorites and search across Live TV, Movies and Series.", icon: "box" },
   ],
   how_it_works: [
     { title: "Install the APK", body: "Download the universal APK from this page on any Android 7.0+ TV, box, phone or tablet." },
-    { title: "Add your source", body: "Scan the QR code shown in the app and send your Xtream or M3U details from moalfarras.space/activate." },
+    { title: "Add your source", body: "Scan the QR code shown in the app and send your Xtream or M3U details from moalfarras.de/activate." },
     { title: "Watch", body: "Browse Live TV with the EPG guide, Movies and Series with the remote or touch." },
   ],
   install_steps: [
     { title: "Download the APK", body: "Download the latest universal APK from this page. It runs on Android 7.0 or newer." },
     { title: "Allow installation", body: "If Android asks, allow installs from your browser or file manager for this download." },
-    { title: "Activate with QR (recommended)", body: "Open MoPlayer Classic, scan the QR code on screen with your phone and add your Xtream or M3U source at moalfarras.space/activate. The source is sent to the TV once and saved only on the device." },
+    { title: "Activate with QR (recommended)", body: "Open MoPlayer Classic, scan the QR code on screen with your phone and add your Xtream or M3U source at moalfarras.de/activate. The source is sent to the TV once and saved only on the device." },
     { title: "Or sign in on the TV", body: "You can also type your Xtream details or M3U link directly in the app." },
   ],
   compatibility_notes: [
@@ -293,8 +293,8 @@ export async function readAdminHealthStatus(): Promise<AdminHealthStatus> {
     supabase: false,
     storage: false,
     smtp: isMailerConfigured(),
-    websiteDomain: process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space",
-    adminDomain: process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.space",
+    websiteDomain: process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de",
+    adminDomain: process.env.NEXT_PUBLIC_ADMIN_APP_URL || "https://admin.moalfarras.de",
     generatedAt: new Date().toISOString(),
   };
 
@@ -346,8 +346,8 @@ export const fallbackRuntimeConfig: AppRuntimeConfig = {
     promoMessage: "",
     promoUrl: "",
   },
-  supportUrl: "https://moalfarras.space/en/contact",
-  privacyUrl: "https://moalfarras.space/privacy",
+  supportUrl: "https://moalfarras.de/en/contact",
+  privacyUrl: "https://moalfarras.de/privacy",
   update: {
     latestVersionName: classicRelease.versionName,
     latestVersionCode: classicRelease.versionCode,
@@ -445,7 +445,7 @@ const fallbackRuntimeConfigBySlug: Record<string, AppRuntimeConfig> = {
     backgroundUrl: "/images/moplayer-pro-home.webp",
     syncIntervalMinutes: 60,
     sourceProtocolFallback: true,
-    supportUrl: "https://moalfarras.space/en/support",
+    supportUrl: "https://moalfarras.de/en/support",
     footballProviderMode: "auto",
     footballLeagueIds: [39, 140, 135, 78, 61, 2, 3, 848, 1, 15],
     footballLeagueKeywords: ["world cup", "fifa", "champions league", "europa", "premier", "la liga", "serie a", "bundesliga", "ligue 1"],
@@ -467,7 +467,7 @@ const fallbackRuntimeConfigBySlug: Record<string, AppRuntimeConfig> = {
       announcement: true,
       promoTitle: "MoPlayer Pro live season",
       promoMessage: "Weather, football, posters, and premium TV surfaces are controlled from Admin.",
-      promoUrl: "https://moalfarras.space/en/apps/moplayer2",
+      promoUrl: "https://moalfarras.de/en/apps/moplayer2",
     },
     update: {
       latestVersionName: proRelease.versionName,

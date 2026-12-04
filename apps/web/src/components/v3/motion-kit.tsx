@@ -299,9 +299,9 @@ export function CountUp({
   const reduce = useReducedMotion();
   const [display, setDisplay] = useState(() => format(0));
   useEffect(() => {
-    if (!inView || reduce) return;
+    if (!inView && !reduce) return;
     const controls = animate(0, value, {
-      duration,
+      duration: reduce ? 0 : duration,
       ease: easeOut,
       onUpdate: (latest) => setDisplay(format(latest)),
     });
@@ -310,7 +310,7 @@ export function CountUp({
   }, [inView, value, reduce]);
   return (
     <span ref={ref} className={className}>
-      {reduce ? format(value) : display}
+      {display}
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { formatFileSize, readReleaseFacts, type Lang, type ReleaseFacts } from "@/lib/moplayer-release-facts";
 
 /**
- * https://moalfarras.space/tv — the TV-first download page.
+ * https://moalfarras.de/tv — the TV-first download page.
  *
  * Built for the simple built-in browser of the Downloader app (and any TV
  * browser driven by a D-pad), so it is deliberately NOT a React page: it is a
@@ -180,7 +180,7 @@ ${card(pro, lang, "pro", firstFocus === "dl-pro")}
 </div>
 <div class="steps">
   <p class="step"><b>${escapeHtml(t.installTitle)}</b>${escapeHtml(t.install)}</p>
-  <p class="step"><b>QR</b>${escapeHtml(t.activate)} <a href="${activatePath}" dir="ltr">moalfarras.space/activate</a></p>
+  <p class="step"><b>QR</b>${escapeHtml(t.activate)} <a href="${activatePath}" dir="ltr">moalfarras.de/activate</a></p>
 </div>
 </main>
 <footer class="foot">

@@ -11,6 +11,7 @@ import { BrowserShot, CtaBand, Eyebrow, LoadSequence, PhoneShot } from "./v3-pag
 import { ScrollLayer, StatCount } from "./v3-page-motion";
 import { categoryOf, hostOf, mobileShotOf, orderProjects } from "./work-data";
 import { WorkGallery } from "./work-gallery";
+import { AlhasakahAppSection } from "./alhasakah-app-section";
 
 const copy = {
   en: {
@@ -43,6 +44,7 @@ const copy = {
 
 export function WorkV3({ locale, projects }: { locale: Locale; projects: SiteProject[] }) {
   const t = copy[locale];
+  const hasakahProject = projects.find((project) => hostOf(project.href) === "alhasakah.net");
   const ordered = orderProjects(projects);
   const clients = ordered.filter((project) => categoryOf(project) !== "products" && hostOf(project.href));
   const withShots = clients.filter((project) => mobileShotOf(project));
@@ -50,7 +52,7 @@ export function WorkV3({ locale, projects }: { locale: Locale; projects: SitePro
   const productCount = ordered.filter((project) => categoryOf(project) === "products").length;
 
   // Hero collage: a German client site in front, an Arabic platform behind, another client on the phone.
-  const main = withShots.find((project) => project.slug === "seel") ?? withShots[0];
+  const main = withShots.find((project) => project.slug === "seeltransport") ?? withShots[0];
   const back = withShots.find((project) => project !== main && categoryOf(project) === "platforms") ?? withShots[1];
   const phone =
     withShots.find((project) => project !== main && project !== back && categoryOf(project) === "websites") ??
@@ -111,6 +113,8 @@ export function WorkV3({ locale, projects }: { locale: Locale; projects: SitePro
           ) : null}
         </div>
       </section>
+
+      <AlhasakahAppSection locale={locale} caseHref={hasakahProject ? withLocale(locale, `work/${hasakahProject.slug}`) : undefined} />
 
       <section className="v3p-section v3w-gallery-section" id="gallery">
         <div className="st-container">

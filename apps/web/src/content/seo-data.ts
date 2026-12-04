@@ -130,13 +130,13 @@ export const seoData = {
     },
     privacy: {
       title: "Privacy",
-      description: "How moalfarras.space handles contact requests, support messages, product data, downloads, and related services.",
+      description: "How moalfarras.de handles contact requests, support messages, product data, downloads, and related services.",
       image: "/images/logo.png",
-      keywords: ["privacy policy", "data handling", "moalfarras.space", "data protection"],
+      keywords: ["privacy policy", "data handling", "moalfarras.de", "data protection"],
     },
     apps: {
       title: "Apps & Products",
-      description: "Explore MoPlayer Classic, MoPlayer Pro, PC releases, activation, official downloads, support, and product updates.",
+      description: "Discover MoPlayer for Android TV and Windows, Al-Hasakah Guide on Google Play, and MoOS. Find official downloads, activation and support.",
       image: "/images/moplayer-pro-hero.webp",
       keywords: [
         "MoPlayer",
@@ -151,6 +151,8 @@ export const seoData = {
         "Windows media player",
         "app activation",
         "official downloads",
+        "Al-Hasakah Guide",
+        "MoOS",
         "media player apps",
       ],
     },
@@ -285,13 +287,13 @@ export const seoData = {
     },
     privacy: {
       title: "الخصوصية",
-      description: "كيفية تعامل moalfarras.space مع طلبات التواصل ورسائل الدعم وبيانات المنتجات والتنزيلات والخدمات المرتبطة.",
+      description: "كيفية تعامل moalfarras.de مع طلبات التواصل ورسائل الدعم وبيانات المنتجات والتنزيلات والخدمات المرتبطة.",
       image: "/images/logo.png",
-      keywords: ["سياسة الخصوصية", "معالجة البيانات", "moalfarras.space", "حماية البيانات"],
+      keywords: ["سياسة الخصوصية", "معالجة البيانات", "moalfarras.de", "حماية البيانات"],
     },
     apps: {
       title: "التطبيقات والمنتجات",
-      description: "استكشف MoPlayer Classic وMoPlayer Pro وإصدارات الكمبيوتر والتفعيل والتنزيلات الرسمية والدعم والتحديثات.",
+      description: "اكتشف MoPlayer لأندرويد وويندوز، ودليل الحسكة على Google Play، ونظام MoOS. روابط التنزيل الرسمية والتفعيل والدعم في مكان واحد.",
       image: "/images/moplayer-pro-hero.webp",
       keywords: [
         "MoPlayer",
@@ -306,6 +308,8 @@ export const seoData = {
         "مشغل ويندوز",
         "تفعيل التطبيق",
         "تنزيلات رسمية",
+        "دليل الحسكة",
+        "MoOS",
         "تطبيقات مشغل وسائط",
       ],
     },

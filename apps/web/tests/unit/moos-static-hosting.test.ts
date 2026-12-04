@@ -36,9 +36,9 @@ describe("independent MoOS hosting", () => {
       expect(response.headers.get("Location")).toBe(asset === "iso" ? release.iso.url : asset === "signature" ? release.iso.signatureUrl : release.iso.checksumUrl);
     }
   });
-  it("keeps scripts on the independent site and refuses unknown requests", () => {
+  it("keeps scripts on the request origin and refuses unknown requests", () => {
     const response = downloadResponse(request("type=nvidia"), release);
-    expect(response.headers.get("Location")).toBe("https://moos-site.moalfarras-moos.workers.dev/downloads/moos/moos-install.sh");
+    expect(response.headers.get("Location")).toBe("/downloads/moos/moos-install.sh");
     expect(downloadResponse(request("type=arm"), release).status).toBe(400);
     expect(downloadResponse(request("type=garbage"), release).status).toBe(400);
     expect(downloadResponse(request("type=iso&asset=unknown"), release).status).toBe(400);
@@ -56,25 +56,27 @@ describe("independent MoOS hosting", () => {
     expect(config).not.toHaveProperty("r2_buckets");
     expect(config).not.toHaveProperty("routes");
   });
-  it("moves only MoOS entrypoints before the Next proxy and application routes", async () => {
+  it("serves guides and the download endpoint on the public site", async () => {
+    const rewrites = await nextConfig.rewrites!();
+    if (Array.isArray(rewrites) || !rewrites.beforeFiles) throw new Error("Expected rewrites before filesystem routes");
+    const guides = rewrites.beforeFiles.find((rule) => rule.source.includes(":guide"))!;
+    const match = getPathMatch(guides.source, { strict: true });
+    expect(match("/downloads/moos/installation")).toEqual({ guide: "installation" });
+    expect(match("/downloads/moos/installation-en")).toEqual({ guide: "installation-en" });
+    expect(match("/downloads/moos/private.env")).toBe(false);
+    expect(match("/downloads/moos/file.iso")).toBe(false);
+    expect(rewrites.beforeFiles.map((rule) => rule.source)).toEqual([
+      "/downloads/moos/:guide(installation|installation-en)",
+      "/downloads/moos/guide-assets/:path*",
+      "/downloads/moos/:asset(latest-moos\\.json|delivery-proof\\.json|moos-install\\.sh|moos-cloud-install\\.sh)",
+      "/api/os/download",
+    ]);
+  });
+  it("redirects legacy MoOS pages to their same-domain replacements", async () => {
     const redirects = await nextConfig.redirects!();
-    const moos = redirects.filter((rule) => rule.destination.startsWith("https://moos-site.moalfarras-moos.workers.dev"));
-    expect(moos.map((rule) => rule.source)).toEqual(["/:locale(en|ar)/apps/moos", "/:locale(en|ar)/moos", "/moos", "/api/os/download", "/downloads/moos/:asset(latest-moos\\.json|delivery-proof\\.json|moos-install\\.sh|moos-cloud-install\\.sh)"]);
-    expect(moos.every((rule) => rule.permanent === false)).toBe(true);
-    expect(redirects.find((rule) => rule.source === "/:locale(en|ar)/admin")?.destination).toBe("https://admin.moalfarras.space");
+    const legacy = redirects.find((rule) => rule.source === "/:locale(en|ar)/apps/moos");
+    expect(legacy).toMatchObject({ destination: "/:locale/moos", permanent: true });
+    expect(redirects.find((rule) => rule.source === "/:locale(en|ar)/admin")?.destination).toBe("https://admin.moalfarras.de");
     expect(redirects.find((rule) => rule.source === "/downloads/moplayer2/app-release.apk")?.destination).toBe("/api/app/download/latest?product=moplayer2");
   });
-  it("redirects the four real MoOS metadata/scripts while preserving unrelated products", async () => {
-    const redirects = await nextConfig.redirects!();
-    const rule = redirects.find((item) => item.source.startsWith("/downloads/moos/"))!;
-    const match = getPathMatch(rule.source, { strict: true });
-    for (const asset of ["latest-moos.json", "delivery-proof.json", "moos-install.sh", "moos-cloud-install.sh"]) {
-      expect(match(`/downloads/moos/${asset}`)).toEqual({ asset });
-    }
-    for (const path of ["/downloads/moplayer2/app-release.apk", "/api/app/config", "/downloads/moos/private.env", "/downloads/moos/latest-moosXjson", "/downloads/moos/file.iso"]) {
-      expect(match(path)).toBe(false);
-    }
-    expect(rule.destination).toBe("https://moos-site.moalfarras-moos.workers.dev/downloads/moos/:asset");
-  });
-
 });

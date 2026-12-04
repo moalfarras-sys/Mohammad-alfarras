@@ -17,7 +17,7 @@ import { PageHeader, StatCard } from "@/components/admin/ui";
 import { UpdatedToast } from "@/components/admin/updated-toast";
 import type { AdminAppData } from "@/types/app-ecosystem";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 function formatCount(value?: number | null) {
   return Number(value ?? 0).toLocaleString();

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AppWindow, Mail, MessageCircle, Shield } from "lucide-react";
 
 import { SITE_URL } from "@/content/site";
-import { readAppEcosystem } from "@/lib/app-ecosystem";
+import { readAppSupportContacts } from "@/lib/app-ecosystem";
 import { readSnapshot } from "@/lib/content/store";
 import { isLocale } from "@/lib/i18n";
 import { breadcrumbJsonLd, jsonLdString, webPageJsonLd } from "@/lib/seo-jsonld";
@@ -187,11 +187,9 @@ export default async function LocalizedSupportPage({
 
   const loc = locale as Locale;
   const copy = supportPageCopy[loc];
-  const [classic, pro] = await Promise.all([readAppEcosystem("moplayer"), readAppEcosystem("moplayer2")]);
+  const { email: supportEmail, whatsapp: supportWhatsapp } = await readAppSupportContacts();
   const query = (await searchParams) ?? {};
   const isSent = query.support === "sent";
-  const supportEmail = pro.product.support_email || classic.product.support_email;
-  const supportWhatsapp = pro.product.support_whatsapp || classic.product.support_whatsapp;
   const breadcrumb = breadcrumbJsonLd(loc, [
     { name: loc === "ar" ? "الرئيسية" : "Home", path: `/${loc}` },
     { name: copy.eyebrow as string, path: `/${loc}/support` },

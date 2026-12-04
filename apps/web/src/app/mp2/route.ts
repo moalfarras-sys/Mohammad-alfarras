@@ -1,7 +1,7 @@
 import { shortLinkHandler } from "@/lib/latest-apk-download";
 import { appTvInstall } from "@moalfarras/shared/app-releases";
 
-// https://moalfarras.space/mp2 — permanent, remote-typeable link to the latest
+// https://moalfarras.de/mp2 — permanent, remote-typeable link to the latest
 // MoPlayer Pro APK (product `moplayer2`). Downloader codes point here, so it
 // must keep working for every future release.
 export const dynamic = "force-dynamic";

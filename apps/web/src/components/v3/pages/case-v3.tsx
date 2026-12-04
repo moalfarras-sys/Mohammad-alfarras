@@ -1,13 +1,14 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Mail, Smartphone } from "lucide-react";
 
 import type { SiteViewModel } from "@/components/site/site-view-model";
 import { Reveal, SplitHeadline, Stagger, TiltCard } from "@/components/v3/motion-kit";
 import { caseStudyCopy } from "@/content/work";
 import { repairMojibakeDeep } from "@/lib/text-cleanup";
 
+import { AlhasakahAppSection } from "./alhasakah-app-section";
 import { AskAssistantButton } from "./ask-assistant-button";
 import { Eyebrow, LoadSequence, PhoneShot, SectionHead } from "./v3-page-parts";
 import { ScrollLayer } from "./v3-page-motion";
@@ -105,6 +106,7 @@ export function CaseV3({ model, slug }: { model: SiteViewModel; slug: string }) 
                     {project.ctaLabel}
                   </a>
                 ) : null}
+                {host === "alhasakah.net" ? <a href="#alhasakah-app" className="st-btn st-btn--ghost"><Smartphone size={17} aria-hidden />{ar ? "حمّل التطبيق" : "Get the Android app"}</a> : null}
                 <Link href={`/${locale}/contact`} prefetch={false} className="st-btn st-btn--ghost">
                   <Mail size={17} aria-hidden />
                   {t.similar}
@@ -143,6 +145,8 @@ export function CaseV3({ model, slug }: { model: SiteViewModel; slug: string }) 
           </LoadSequence>
         </div>
       </section>
+
+      {host === "alhasakah.net" ? <AlhasakahAppSection locale={locale} /> : null}
 
       {project.metrics.length ? (
         <section className="v3p-section v3c-metrics-section" aria-label={t.signals}>

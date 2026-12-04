@@ -169,7 +169,7 @@ export function createDefaultCvBuilder(snapshot: CmsSnapshot): CvBuilderData {
       ),
       email: String(contact.email ?? "mohammad.alfarras@gmail.com"),
       phone: String(contact.phone ?? "+49 176 23419358"),
-      website: "https://moalfarras.space",
+      website: "https://moalfarras.de",
       portrait: String(cvLinks.portrait ?? "/images/portrait.jpg"),
     },
     summary: {
@@ -313,7 +313,7 @@ export function createDefaultCvBuilder(snapshot: CmsSnapshot): CvBuilderData {
       },
     ],
     links: [
-      { id: "link-site", label_ar: "الموقع", label_en: "Website", url: "https://moalfarras.space" },
+      { id: "link-site", label_ar: "الموقع", label_en: "Website", url: "https://moalfarras.de" },
       { id: "link-youtube", label_ar: "يوتيوب", label_en: "YouTube", url: "https://www.youtube.com/@Moalfarras" },
       { id: "link-github", label_ar: "غيت هب", label_en: "GitHub", url: "https://github.com/moalfarras-sys" },
       { id: "link-whatsapp", label_ar: "واتساب", label_en: "WhatsApp", url: "https://wa.me/4917623419358" },

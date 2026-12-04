@@ -160,9 +160,11 @@ async function readSnapshotFromSupabase(): Promise<CmsSnapshot | null> {
 
   try {
     const supabase = hasSupabasePublicEnv() ? createSupabaseDataClient() : createSupabaseAdminClient();
+    const signal = AbortSignal.timeout(5000);
+    const select = (table: string) => supabase.from(table).select("*").abortSignal(signal);
     const selectOptional = async <T extends Record<string, unknown>>(table: string, orderBy?: string): Promise<T[]> => {
       try {
-        let query = supabase.from(table).select("*");
+        let query = select(table);
         if (orderBy) {
           query = query.order(orderBy);
         }
@@ -197,28 +199,28 @@ async function readSnapshotFromSupabase(): Promise<CmsSnapshot | null> {
       siteSettings,
       auditLogs,
     ] = await Promise.all([
-      supabase.from("pages").select("*").order("slug"),
-      supabase.from("page_translations").select("*"),
-      supabase.from("sections").select("*").order("sort_order"),
-      supabase.from("section_translations").select("*"),
-      supabase.from("page_blocks").select("*").order("sort_order"),
-      supabase.from("page_block_translations").select("*"),
-      supabase.from("navigation_items").select("*").order("sort_order"),
-      supabase.from("navigation_translations").select("*"),
-      supabase.from("media_assets").select("*"),
-      supabase.from("youtube_videos").select("*").order("sort_order"),
-      supabase.from("work_projects").select("*").order("sort_order"),
-      supabase.from("work_project_translations").select("*"),
-      supabase.from("experiences").select("*").order("sort_order"),
-      supabase.from("experience_translations").select("*"),
-      supabase.from("certifications").select("*").order("sort_order"),
-      supabase.from("certification_translations").select("*"),
-      supabase.from("service_offerings").select("*").order("sort_order"),
-      supabase.from("service_offering_translations").select("*"),
-      supabase.from("contact_channels").select("*").order("sort_order"),
-      supabase.from("contact_channel_translations").select("*"),
-      supabase.from("site_settings").select("*"),
-      supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(200),
+      select("pages").order("slug"),
+      select("page_translations"),
+      select("sections").order("sort_order"),
+      select("section_translations"),
+      select("page_blocks").order("sort_order"),
+      select("page_block_translations"),
+      select("navigation_items").order("sort_order"),
+      select("navigation_translations"),
+      select("media_assets"),
+      select("youtube_videos").order("sort_order"),
+      select("work_projects").order("sort_order"),
+      select("work_project_translations"),
+      select("experiences").order("sort_order"),
+      select("experience_translations"),
+      select("certifications").order("sort_order"),
+      select("certification_translations"),
+      select("service_offerings").order("sort_order"),
+      select("service_offering_translations"),
+      select("contact_channels").order("sort_order"),
+      select("contact_channel_translations"),
+      select("site_settings"),
+      select("audit_logs").order("created_at", { ascending: false }).limit(200),
     ]);
     const [workProjectMedia, workProjectMetrics] = await Promise.all([
       selectOptional<WorkProjectMedia>("work_project_media", "sort_order"),

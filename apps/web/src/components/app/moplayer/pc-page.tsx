@@ -42,7 +42,7 @@ const copy = {
     smart:
       "The installer is not code-signed yet, so Windows SmartScreen may show “Windows protected your PC”. Choose More info › Run anyway only if the file came from this page; you can compare its SHA-256 above.",
     activateTitle: "Activate in seconds",
-    activateBody: "Open MoPlayer PC, scan the QR code with your phone and add your source at moalfarras.space/activate.",
+    activateBody: "Open MoPlayer PC, scan the QR code with your phone and add your source at moalfarras.de/activate.",
     androidTitle: "Looking for the TV app?",
     androidBody: "MoPlayer Classic and MoPlayer Pro run on Android TV, Google TV and Fire TV.",
     androidCta: "See all MoPlayer apps",
@@ -80,7 +80,7 @@ const copy = {
     smart:
       "المثبّت غير موقّع رقمياً بعد، لذلك قد يعرض Windows SmartScreen رسالة “Windows protected your PC”. اختر More info ثم Run anyway فقط إذا نزّلت الملف من هذه الصفحة، ويمكنك مطابقة SHA-256 أعلاه.",
     activateTitle: "فعّل خلال ثوانٍ",
-    activateBody: "افتح MoPlayer PC، وامسح رمز QR بهاتفك، ثم أضف مصدرك عبر moalfarras.space/activate.",
+    activateBody: "افتح MoPlayer PC، وامسح رمز QR بهاتفك، ثم أضف مصدرك عبر moalfarras.de/activate.",
     androidTitle: "تبحث عن تطبيق التلفزيون؟",
     androidBody: "يعمل MoPlayer Classic و MoPlayer Pro على Android TV و Google TV و Fire TV.",
     androidCta: "كل تطبيقات MoPlayer",

@@ -175,12 +175,12 @@ export function DualTvInstall({ classic, pro, locale }: { classic: ReleaseFacts;
   const steps = isAr
     ? [
         "ثبّت تطبيق Downloader من AFTVnews من متجر التلفزيون (مجاني).",
-        "اكتب رمز التطبيق الذي تريده واضغط Go، أو اكتب الرابط القصير.",
+        "اكتب رمز التطبيق واضغط Go لفتح صفحته، ثم اختر تنزيل APK للنسخة التي تريدها. أو اكتب الرابط القصير لبدء التنزيل مباشرةً.",
         "اضغط تثبيت، ثم افتح التطبيق وفعّله عبر QR من هاتفك.",
       ]
     : [
         "Install Downloader by AFTVnews from your TV's app store (free).",
-        "Type the code of the app you want and press Go — or type the short link.",
+        "Type the app code and press Go to open its page, then choose Download APK for your edition. Or type the short link to start the download directly.",
         "Press Install, open the app and activate it with QR from your phone.",
       ];
   const items = [
@@ -212,7 +212,7 @@ export function DualTvInstall({ classic, pro, locale }: { classic: ReleaseFacts;
               <p className="mt-6 text-sm text-white/60">
                 {isAr ? "صفحة واحدة للتلفزيون فيها التطبيقان:" : "One TV page with both apps:"}{" "}
                 <a href={tvInstallPagePath} className={cx(styles.focusRing, styles.code, "rounded px-1 font-bold text-white hover:underline")} dir="ltr">
-                  moalfarras.space/tv
+                  moalfarras.de/tv
                 </a>
               </p>
             </div>

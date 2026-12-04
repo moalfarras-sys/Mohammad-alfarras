@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install MoOS | Desktop and cloud</title>
+  <meta name="description" content="Try MoOS from a USB drive, set up a new Oracle A1 server, or install MoOS Cloud on an x86‑64 server.">
+  <link rel="canonical" href="https://moalfarras.de/downloads/moos/installation-en">
+  <link rel="alternate" hreflang="ar" href="https://moalfarras.de/downloads/moos/installation">
+  <link rel="alternate" hreflang="en" href="https://moalfarras.de/downloads/moos/installation-en">
+  <link rel="alternate" hreflang="x-default" href="https://moalfarras.de/downloads/moos/installation">
+  <link rel="icon" href="/images/moos/moos-logo.png">
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body class="liquid-site mo3 mo3-guide" dir="ltr">
+<a class="moos-skip" href="#choose-setup">Skip to content</a>
+<header class="st-container">
+  <div class="mo3-guide-bar">
+    <a class="moos-static-brand" href="https://moalfarras.de/en/moos" aria-label="MoOS home">
+      <img src="/images/moos/moos-logo.png" alt="" width="32" height="32">MoOS
+    </a>
+    <a href="/downloads/moos/installation" lang="ar" hreflang="ar">العربية</a>
+  </div>
+  <div class="mo3-guide-hero">
+    <div class="mo3-guide-intro">
+      <h1 class="mo3-title">Get started with <span class="v3-accent">MoOS</span></h1>
+      <p class="mo3-body">Try MoOS from a USB drive or get it running on your server.</p>
+    </div>
+    <nav id="choose-setup" class="mo3-guide-picker" aria-label="Setup options" tabindex="-1">
+      <a href="#desktop"><strong>Try it on a PC</strong><span>USB for Intel or AMD</span></a>
+      <a href="#arm"><strong>Set up Oracle A1</strong><span>New server · ARM64</span></a>
+      <a href="#cloud"><strong>Install MoOS Cloud</strong><span>New server · x86‑64</span></a>
+    </nav>
+    <img class="mo3-guide-cover" src="/images/moos/install/usb-cover.webp" alt="" width="1280" height="720" fetchpriority="high">
+  </div>
+</header>
+<main id="main" tabindex="-1" class="st-container mo3-guide-paths">
+  <section id="desktop">
+    <h2>Install MoOS on an Intel or AMD PC</h2>
+    <ul class="mo3-guide-needs" aria-label="What you need"><li><bdi>Intel / AMD x86‑64</bdi></li><li>UEFI</li><li><bdi>16 GB USB drive</bdi></li></ul>
+    <div class="actions">
+      <a class="primary-action st-btn st-btn--primary" href="/api/os/download?type=iso">Download the signed ISO</a>
+      <a href="/api/os/download?type=iso&amp;asset=checksum">SHA-256</a>
+      <a href="/api/os/download?type=iso&amp;asset=signature">Signature file</a>
+    </div>
+    <ol>
+      <li><strong>Prepare a USB drive.</strong> Verify the desktop ISO’s checksum and signature. Back up the 16 GB USB drive before flashing it with <a href="https://etcher.balena.io/">balenaEtcher</a>.</li>
+      <li><strong>Boot and try MoOS.</strong> Choose the USB entry in your UEFI boot menu. Select a language and click <bdi>Try MoOS first</bdi> to test your hardware. Open <bdi>Install MoOS</bdi> from the live desktop when ready.
+        <figure>
+          <a href="/images/moos/install/desktop-welcome-en.webp"><img src="/images/moos/install/desktop-welcome-en.webp" alt="MoOS Setup welcome screen with the Try MoOS first button" width="800" height="800" loading="lazy" decoding="async"></a>
+          <figcaption>MoOS 1216 installer welcome screen.</figcaption>
+        </figure>
+      </li>
+      <li><strong>Choose a disk and account.</strong> Back up your files and check the target by name and size. Select <bdi>Keep my current system</bdi> and choose a separate blank drive to keep your current system. Installation erases the selected drive. Create your account, review the summary and hold to confirm.
+        <figure>
+          <a href="/images/moos/install/desktop-storage-en.webp"><img src="/images/moos/install/desktop-storage-en.webp" alt="MoOS Setup showing the entire-drive and separate-drive installation options" width="1280" height="800" loading="lazy" decoding="async"></a>
+          <figcaption>Entire-drive and separate-drive installation options.</figcaption>
+        </figure>
+      </li>
+      <li><strong>Sign in.</strong> Remove the USB when prompted. Restart and sign in to complete MoOS setup.</li>
+    </ol>
+    <p class="section-link"><a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46786453704">Offline installation and first-boot results</a>.</p>
+    <a class="section-link mo3-guide-back" href="#choose-setup">Choose another setup</a>
+  </section>
+  <section id="arm">
+    <div class="mo3-guide-section-head">
+      <div>
+        <h2>Install MoOS on Oracle A1</h2>
+        <p>Set up a new server and connect from your computer. You’ll need an Oracle Cloud account and a GitHub account to download the disk.</p>
+        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529#artifacts">Open the MoOS ARM download page</a>
+        <p class="mo3-guide-note">Build 44.20261202.1159 · About 2.9 GB · Sign in to GitHub to download <code>moos-arm-qcow2</code></p>
+      </div>
+      <img src="/images/moos/install/cloud-disk-cover.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+    </div>
+    <ol class="mo3-guide-steps">
+      <li>
+        <h3>Extract the disk</h3>
+        <p>Extract the ZIP file, then extract the file ending in <code>.qcow2.zst</code>. On Windows, use <bdi>Extract Here</bdi> in <a href="https://www.7-zip.org/">7‑Zip</a>. You’ll upload the resulting <code>.qcow2</code> file in the next step.</p>
+        <details>
+          <summary>Verify and extract on Linux or WSL</summary>
+          <p>Open a terminal in the extracted folder and run:</p>
+          <pre dir="ltr"><code>sha256sum -c SHA256SUMS &amp;&amp;
+  zstd -d moos-arm-*.qcow2.zst</code></pre>
+        </details>
+      </li>
+      <li>
+        <h3>Add the disk to Oracle</h3>
+        <p>Open the <a href="https://cloud.oracle.com/">Oracle Cloud Console</a>. Search for <bdi>Buckets</bdi>, create an Object Storage bucket, then click <bdi>Upload</bdi> and select your <code>.qcow2</code> file.</p>
+        <p>Search for <bdi>Custom images</bdi> and click <bdi>Import image</bdi>. Select your bucket and the file you uploaded, then use these values:</p>
+        <dl class="mo3-guide-fields">
+          <div><dt>Operating system</dt><dd>Linux</dd></div>
+          <div><dt>Image type</dt><dd>QCOW2</dd></div>
+          <div><dt>Launch mode</dt><dd>Paravirtualized</dd></div>
+        </dl>
+        <p>Wait for <bdi>Available</bdi>. Open the image, set <bdi>Firmware</bdi> to <code>UEFI_64</code> under <bdi>Edit image capabilities</bdi>, and check that <code>VM.Standard.A1.Flex</code> is a compatible shape.</p>
+      </li>
+      <li>
+        <h3>Create your server</h3>
+        <p>Go to <bdi>Instances → Create instance</bdi>. Select your MoOS image under <bdi>My images</bdi>, then choose <bdi>Ampere</bdi> and <code>VM.Standard.A1.Flex</code>. Start with 1 OCPU, 6 GB RAM and a 50 GB boot volume if your account permits.</p>
+        <p>Assign a <bdi>Public IPv4</bdi> address on a public subnet with internet access, and allow TCP port 22 from your IP. Under <bdi>Add SSH keys</bdi>, choose <bdi>Generate a key pair for me</bdi>, then <bdi>Save Private Key</bdi>. Keep that file on your computer.</p>
+        <p class="mo3-guide-note">Check <a href="https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm">Always Free eligibility</a> and storage costs in your account before you create the server.</p>
+        <p>Want to use the desktop from a browser? <a href="#arm-password">Set an administration password before clicking Create</a>.</p>
+        <details>
+          <summary>Set an administration password for sudo</summary>
+          <p id="arm-password">Run <code>openssl passwd -6</code> on your computer and enter a new password at the prompt. Replace <code>PASTE_HASH_HERE</code> with the resulting hash. Enter this configuration as the server's <bdi>Initialization script</bdi> when creating the instance. Use the SSH key to sign in and the password for administration.</p>
+          <pre dir="ltr"><code>#cloud-config
+chpasswd:
+  expire: false
+  users:
+        - {name: moos, password: "PASTE_HASH_HERE", type: hash}
+ssh_pwauth: false</code></pre>
+        </details>
+      </li>
+      <li>
+        <h3>Sign in to MoOS</h3>
+        <p>Once the server shows <bdi>Running</bdi>, copy its <bdi>Public IPv4</bdi> address. Open your terminal and replace <code>KEY_FILE</code> with the saved key’s path and <code>SERVER_IP</code> with that address:</p>
+        <pre dir="ltr"><code>ssh -i "KEY_FILE" moos@SERVER_IP</code></pre>
+        <p>When your session opens as <code>moos</code>, the server is ready. For a graphical session, <a href="#remote">open the desktop in a browser</a>.</p>
+      </li>
+    </ol>
+    <div class="mo3-guide-support">
+      <details>
+        <summary>If the download or first boot fails</summary>
+        <p>If the download expires, use the <a href="https://github.com/moalfarras-sys/moos-image/actions/workflows/build-arm.yml?query=branch%3Amain+is%3Asuccess">successful ARM runs</a> and choose a release with a successful <bdi>Promote boot-proven ARM image</bdi> job. If the region is out of capacity, try another availability domain. If the server is running but you can’t connect, check <code>UEFI_64</code>, the public IP and the port 22 rule. <a href="https://github.com/moalfarras-sys/moos-image/blob/refs/heads/main/docs/MOOS_ARM_ORACLE.md">Detailed Oracle guide</a></p>
+      </details>
+      <details>
+        <summary>View the actual boot screen</summary>
+        <figure>
+          <a href="/images/moos/install/arm-test-boot.webp"><img src="/images/moos/install/arm-test-boot.webp" alt="MoOS ARM login screen during the boot test" width="640" height="480" loading="lazy" decoding="async"></a>
+          <figcaption>MoOS ARM 1159 boot test. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529">Test results</a></figcaption>
+        </figure>
+      </details>
+    </div>
+    <a class="section-link mo3-guide-back" href="#choose-setup">Choose another setup</a>
+  </section>
+  <section id="cloud">
+    <div class="mo3-guide-section-head">
+      <div>
+        <h2>Install MoOS Cloud on a new server</h2>
+        <p>Start with a blank disk on an x86‑64 VM. The installer verifies MoOS and provisions your key for the first SSH connection.</p>
+        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh">Open the installer</a>
+        <p class="mo3-guide-note">MoOS Cloud 44.20261201.1216 · 32 GiB disk or larger · UEFI boot</p>
+      </div>
+      <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
+    </div>
+    <ol class="mo3-guide-steps">
+      <li>
+        <h3>Prepare a blank disk and SSH key</h3>
+        <p>Boot a separate Linux rescue system in UEFI mode and attach a blank disk your host can boot. The rescue system needs internet access, Podman, <a href="https://docs.sigstore.dev/cosign/system_config/installation/">Cosign</a> and enforcing SELinux.</p>
+        <p>Use an existing Ed25519 key or create one on your computer with <code>ssh-keygen -t ed25519</code>. Copy only the <code>.pub</code> file to the rescue system as <code>moos.pub</code>. Keep the private key on your computer.</p>
+      </li>
+      <li>
+        <h3>Install MoOS on the blank disk</h3>
+        <p>Run <code>lsblk</code> to identify the new disk by name and size. From the directory containing <code>moos.pub</code>, run the commands below. Replace <code>/dev/vdb</code> with your new disk:</p>
+        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh
+sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
+        <p>Check the disk name and SSH key fingerprint. Then type <code>INSTALL /dev/vdb</code>, using your disk name. The installer refuses a disk that already has partitions or a system and tells you when it is finished.</p>
+      </li>
+      <li>
+        <h3>Boot and connect</h3>
+        <p>In your host’s control panel, exit rescue mode and select the MoOS disk for UEFI boot. Use a network that supplies an address by DHCP and allow TCP port 22 from your IP. Open a terminal on your computer and substitute your private key file and server address:</p>
+        <pre dir="ltr"><code>ssh -i KEY_FILE root@SERVER_IP
+rpm-ostree status</code></pre>
+        <p>Check the installed MoOS version. <a href="https://github.com/moalfarras-sys/moos-image/blob/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/docs/MOOS_CLOUD_INSTALL.md">Hosting requirements and installation test</a></p>
+      </li>
+    </ol>
+    <details>
+      <summary>Update an existing MoOS Cloud server</summary>
+      <p>Sign in over SSH and run:</p>
+      <pre dir="ltr"><code>sudo systemctl start moos-auto-update.service
+moai-do check-update</code></pre>
+      <p>When the check shows a staged update, <a href="#update-ssh">restart and reconnect over SSH</a>. For a regular desktop account, follow the <a href="#remote">browser desktop steps</a>.</p>
+    </details>
+    <a class="section-link mo3-guide-back" href="#choose-setup">Choose another setup</a>
+  </section>
+  <section id="remote">
+    <h2>Open the desktop in a browser</h2>
+    <p>Run the commands in your SSH session on your own Cloud or Oracle A1 server. Set a Mawj PIN, authorize the server in your private Tailscale network and start the desktop. This enables automatic local console sign-in for your account.</p>
+    <pre dir="ltr"><code>sudo moos-cloud-desktop set-pin "$USER"
+sudo tailscale up
+sudo moos-cloud-desktop on "$USER"</code></pre>
+    <p>Sign in to the same <a href="https://tailscale.com/download">Tailscale</a> network on your phone or computer. Open the HTTPS address printed by the last command and enter your Mawj PIN. Keep desktop access inside that private network.</p>
+  </section>
+  <section id="nvidia">
+    <h2>MoOS · NVIDIA</h2>
+    <p>NVIDIA is a separate signed system image. Update an existing MoOS NVIDIA installation through the updater below. First installation or migration from another OS needs a separately qualified guide; the desktop ISO is not an NVIDIA installer. The retired conversion script does not install it.</p>
+  </section>
+  <section id="update">
+    <h2>Update an existing MoOS installation</h2>
+    <p>Open System Settings → Updates, or run <code>moai-do update</code> in your terminal. The updater stages the official signed image for your edition. Save your work and restart through the MoOS power interface to apply it; the previous deployment remains available for rollback.</p>
+    <h3 id="update-ssh">Restart over SSH</h3>
+    <p>After the update is staged, save your work and restart. Reconnect over SSH once the server is back up.</p>
+    <pre dir="ltr"><code>sudo systemctl --check-inhibitors=yes reboot</code></pre>
+  </section>
+</main>
+<footer class="st-container mo3-guide-footer">
+  <a href="#update">System updates</a><a href="#remote">Remote desktop</a><a href="#nvidia">NVIDIA devices</a>
+</footer>
+</body>
+</html>

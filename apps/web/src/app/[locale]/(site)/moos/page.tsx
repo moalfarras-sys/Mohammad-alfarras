@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoosV3 } from "@/components/v3/moos-v3";
 import { isLocale } from "@/lib/i18n";
-import { readLatestMoosRelease } from "@/lib/moos-release";
+import { readPublishedMoosRelease } from "@/lib/moos-release";
 import { breadcrumbJsonLd, jsonLdString } from "@/lib/seo-jsonld";
-
-const SITE_URL = "https://moalfarras.space";
 
 export async function generateMetadata({
   params,
@@ -111,7 +110,7 @@ export default async function MoosRoute({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const release = await readLatestMoosRelease();
+  const release = await readPublishedMoosRelease();
   const isAr = locale === "ar";
 
   const softwareJsonLd = {

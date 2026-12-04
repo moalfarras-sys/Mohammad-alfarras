@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_URL } from "@/content/site";
 import { MoPlayerClassicPage } from "@/components/app/moplayer/classic-page";
 import { classicShots } from "@/components/app/moplayer/shots";
 import { getMoPlayerFaqs } from "@/content/apps";
@@ -17,8 +18,6 @@ import {
 } from "@/lib/seo-jsonld";
 import type { Locale } from "@/types/cms";
 import { androidRequirementLabel } from "@moalfarras/shared/app-releases";
-
-const SITE_URL = "https://moalfarras.space";
 
 const localizedMeta = {
   ar: {

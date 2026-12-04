@@ -42,8 +42,8 @@ export default async function AppsRoute({ params }: { params: Promise<{ locale: 
     "apps",
     loc === "ar" ? "تطبيقات محمد الفراس" : "Mohammad Alfarras — Apps",
     loc === "ar"
-      ? "منظومة تطبيقات ومنتجات رقمية بُنيت بنفس مستوى الموقع."
-      : "A small ecosystem of focused products built to the same standard as the site.",
+      ? "MoPlayer لأندرويد وويندوز، ودليل الحسكة على Google Play، ونظام MoOS مع روابط التنزيل الرسمية."
+      : "MoPlayer for Android and Windows, Al-Hasakah Guide on Google Play, and MoOS with official download links.",
   );
 
   return (

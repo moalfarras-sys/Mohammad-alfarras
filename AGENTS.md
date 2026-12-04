@@ -49,8 +49,8 @@ If a requested change crosses multiple areas, plan the ownership boundaries firs
 
 | Area | Path | Owns |
 | --- | --- | --- |
-| Public site | `apps/web` | `moalfarras.space`, marketing pages, activation UI, public APIs, APK download routes |
-| Admin app | `apps/admin` | `admin.moalfarras.space`, operations UI, app/release/source management |
+| Public site | `apps/web` | `moalfarras.de`, marketing pages, activation UI, public APIs, APK download routes |
+| Admin app | `apps/admin` | `admin.moalfarras.de`, operations UI, app/release/source management |
 | MoPlayer Classic | `apps/moplayer-android` | Classic Android TV app, slug `moplayer`, package `com.mo.moplayer` |
 | MoPlayer Pro | `apps/moplayer-pro-android` | Pro Android/TV app, slug `moplayer2`, package `com.moalfarras.moplayerpro` |
 | Shared product identity | `packages/shared` | Product slugs, release metadata helpers, shared app constants |
@@ -123,20 +123,20 @@ If a check cannot run locally, say exactly which check failed or was skipped and
 
 ## Deployment Rules
 
-- Public Vercel project: `mohammad-alfarras`, root `apps/web`, domain `moalfarras.space`.
-- Admin Vercel project: `moalfarras-admin`, root `apps/admin`, domain `admin.moalfarras.space`.
+- Public Vercel project: `mohammad-alfarras`, root `apps/web`, domain `moalfarras.de`.
+- Admin Vercel project: `moalfarras-admin`, root `apps/admin`, domain `admin.moalfarras.de`.
 - Push to `main` only after verification passes.
 - After deploying, inspect both production domains and at least these routes:
-  - `https://moalfarras.space/en`
-  - `https://moalfarras.space/en/apps/moplayer2`
-  - `https://moalfarras.space/en/activate?product=moplayer2`
-  - `https://moalfarras.space/api/app/config?product=moplayer2`
-  - `https://admin.moalfarras.space`
+  - `https://moalfarras.de/en`
+  - `https://moalfarras.de/en/apps/moplayer2`
+  - `https://moalfarras.de/en/activate?product=moplayer2`
+  - `https://moalfarras.de/api/app/config?product=moplayer2`
+  - `https://admin.moalfarras.de`
 
 ## Change Discipline
 
 - Keep edits inside the owning app/package whenever possible.
-- `apps/web` must not contain public admin UI. Legacy `/en/admin/*` and `/ar/admin/*` routes redirect to `admin.moalfarras.space`; admin UI lives only in `apps/admin`.
+- `apps/web` must not contain public admin UI. Legacy `/en/admin/*` and `/ar/admin/*` routes redirect to `admin.moalfarras.de`; admin UI lives only in `apps/admin`.
 - Provider/server credentials are QR handoff only. Do not store Xtream/M3U server URLs, usernames, passwords, playlist URLs, or EPG URLs permanently in Supabase. The app must fetch a fresh QR-delivered source once, save it locally, and then disconnect/ack so only non-sensitive status can remain briefly.
 - If changing duplicated ecosystem fallback logic in `apps/web/src/lib/app-ecosystem.ts`, check whether `apps/admin/src/lib/app-ecosystem.ts` also needs the same product data.
 - Prefer shared helpers in `packages/shared` over copy-pasting slug/product logic.

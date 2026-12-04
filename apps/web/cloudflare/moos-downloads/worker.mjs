@@ -1,8 +1,10 @@
 // Stream only the qualified public release. The R2 bucket and upload credentials
 // remain private; this endpoint has no upload, listing, or arbitrary-object route.
-const retiredPrefixes = ["/releases/44.20261007.1011/x86_64/", "/releases/44.20261009.1018/x86_64/", "/releases/44.20261010.1022/x86_64/"];
+const retiredPrefixes = ["/releases/44.20261007.1011/x86_64/", "/releases/44.20261009.1018/x86_64/", "/releases/44.20261010.1022/x86_64/", "/releases/44.20261014.1046/x86_64/"];
 const previousPrefix = "/releases/44.20261011.1026/x86_64/";
-const currentVersion = "44.20261014.1046";
+const release1046Version = "44.20261014.1046";
+const publicMoosPage = "https://moalfarras.de/ar/moos";
+const currentVersion = "44.20261201.1216";
 const currentPrefix = `/releases/${currentVersion}/x86_64/`;
 // Announced grace window for clients already downloading the previous ISO.
 const previousRetiresAt = Date.parse("2026-10-16T12:00:00Z");
@@ -11,7 +13,7 @@ const files = new Map([
   [`${previousPrefix}moos-offline.iso`, { size: 5827133440, type: "application/octet-stream", retiresAt: previousRetiresAt }],
   [`${previousPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8", retiresAt: previousRetiresAt }],
   [`${previousPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8", retiresAt: previousRetiresAt }],
-  [`${currentPrefix}moos-offline.iso`, { size: 5830410240, type: "application/octet-stream" }],
+  [`${currentPrefix}moos-offline.iso`, { size: 6230310912, type: "application/octet-stream" }],
   [`${currentPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8" }],
   [`${currentPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8" }],
 ]);
@@ -41,11 +43,11 @@ const worker = {
     const file = files.get(path);
     // Upload/verification can fail. Never expire the still-advertised release
     // merely because its planned replacement missed the publication deadline.
-    const replacementPublished = env.PUBLISHED_ISO_VERSION === currentVersion;
+    const replacementPublished = [release1046Version, currentVersion].includes(env.PUBLISHED_ISO_VERSION);
     if (retired.has(path) || (replacementPublished && file?.retiresAt && Date.now() >= file.retiresAt)) {
-      return new Response(request.method === 'HEAD' ? null : 'This release has been retired. Choose the current verified release at https://moos-site.moalfarras-moos.workers.dev/ar/\n', {
+      return new Response(request.method === 'HEAD' ? null : `This release has been retired. Choose the current verified release at ${publicMoosPage}\n`, {
         status: 410, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300',
-          Link: '<https://moos-site.moalfarras-moos.workers.dev/ar/>; rel="latest-version"', 'X-Content-Type-Options': 'nosniff' },
+          Link: `<${publicMoosPage}>; rel="latest-version"`, 'X-Content-Type-Options': 'nosniff' },
       });
     }
     if (!file) return new Response('Not found', { status: 404 });

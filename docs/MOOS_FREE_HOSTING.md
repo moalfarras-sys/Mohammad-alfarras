@@ -1,6 +1,14 @@
 # MoOS independent hosting and the Vercel incident
 
-## Ownership and delivery
+## Current public routing
+
+Visitors enter through `/ar/moos` or `/en/moos` on `moalfarras.de`. The web app
+renders those pages with the main site navigation and serves installation guides
+and release endpoints through the static MoOS Worker. The dedicated download
+Worker still streams immutable ISO files from R2. The rest of this document
+records the earlier independent site and hosting incident.
+
+## Independent site setup in October 2026
 
 MoOS's independent public frontend targets
 `https://moos-site.moalfarras-moos.workers.dev`. Build its existing React page
@@ -95,9 +103,9 @@ The broader `verify:production` also includes dashboard/Android checks: record
 their actual outcomes, including any Windows Gradle command that cannot execute
 on Linux; no Android release is implied by this frontend deployment.
 
-Before release, record the public Worker deployment/version, then run the
-eight-view browser review against that public URL and verify old MoOS entrypoint
-redirects after the Vercel deployment. Store authenticated account JSON only in
+Before release, record the public Worker deployment/version. Review both
+public `moalfarras.de` pages and guides on desktop and mobile, then verify the
+legacy MoOS aliases and ISO redirects through the public domain. Store authenticated account JSON only in
 the private incident directory, never repository docs. Remove the isolated
 temporary env-pull file after the Blob operation; preserve managed CLI login.
 

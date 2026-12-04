@@ -23,7 +23,7 @@ import { resolveAdminAssetUrl } from "@/lib/asset-url";
 import type { WebsiteMediaAsset } from "@/lib/website-cms";
 import type { AdminAppData } from "@/types/app-ecosystem";
 
-const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.space").replace(/\/$/, "");
+const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 const fallbackImage = "/images/moplayer-pro-home.webp";
 const fallbackStore = "/en/apps/moplayer-ios#app-store-coming-soon";
 const fallbackActivation = "/en/activate?product=moplayer2&platform=ios";

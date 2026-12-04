@@ -1,9 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { buildSiteModel } from "@/components/site/site-model";
-import { siteLastModified } from "@/content/site-data";
-
-const BASE = "https://moalfarras.space";
+import { SITE_URL } from "@/content/site";
 
 type RouteDef = {
   path: string;
@@ -42,17 +40,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/download-disclaimer", priority: 0.35, changeFrequency: "yearly" },
   ];
 
+  // The page and project models do not supply modification dates per URL.
   const localized = (["ar", "en"] as const).flatMap((locale) =>
     [...localizedRoutes, ...legalRoutes].map<MetadataRoute.Sitemap[number]>((route) => ({
-      url: `${BASE}/${locale}${route.path}`,
-      lastModified: new Date(siteLastModified),
+      url: `${SITE_URL}/${locale}${route.path}`,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: {
         languages: {
-          ar: `${BASE}/ar${route.path}`,
-          en: `${BASE}/en${route.path}`,
-          "x-default": `${BASE}/ar${route.path}`,
+          ar: `${SITE_URL}/ar${route.path}`,
+          en: `${SITE_URL}/en${route.path}`,
+          "x-default": `${SITE_URL}/ar${route.path}`,
         },
       },
     })),
@@ -64,27 +62,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // lists a /work/<slug> that 404s, nor hides a real one.
   const workModel = await buildSiteModel({ locale: "ar", slug: "work" });
   const seenSlugs = new Set<string>();
-  // The project model carries no per-project update date, so every /work URL
-  // shares the site-wide lastModified stamp.
   const projectRoutes = workModel.projects
     .filter((project) => project.slug && !seenSlugs.has(project.slug) && seenSlugs.add(project.slug))
     .map((project) => ({ slug: project.slug }));
 
   const localizedProjects = (["ar", "en"] as const).flatMap((locale) =>
     projectRoutes.map<MetadataRoute.Sitemap[number]>((project) => ({
-      url: `${BASE}/${locale}/work/${project.slug}`,
-      lastModified: new Date(siteLastModified),
+      url: `${SITE_URL}/${locale}/work/${project.slug}`,
       changeFrequency: "monthly",
       priority: 0.82,
       alternates: {
         languages: {
-          ar: `${BASE}/ar/work/${project.slug}`,
-          en: `${BASE}/en/work/${project.slug}`,
-          "x-default": `${BASE}/ar/work/${project.slug}`,
+          ar: `${SITE_URL}/ar/work/${project.slug}`,
+          en: `${SITE_URL}/en/work/${project.slug}`,
+          "x-default": `${SITE_URL}/ar/work/${project.slug}`,
         },
       },
     })),
   );
 
-  return [...localized, ...localizedProjects];
+  const guidePaths = {
+    ar: "/downloads/moos/installation",
+    en: "/downloads/moos/installation-en",
+  };
+  const guides = Object.values(guidePaths).map((path) => ({
+    url: `${SITE_URL}${path}`,
+    alternates: {
+      languages: {
+        ar: `${SITE_URL}${guidePaths.ar}`,
+        en: `${SITE_URL}${guidePaths.en}`,
+        "x-default": `${SITE_URL}${guidePaths.ar}`,
+      },
+    },
+  }));
+
+  return [...localized, ...localizedProjects, ...guides];
 }

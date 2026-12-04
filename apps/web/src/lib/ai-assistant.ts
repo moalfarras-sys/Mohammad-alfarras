@@ -38,13 +38,13 @@ const siteContext = {
     "أسلوب المحادثة: عرّف عن نفسك كـ Mo Ai في أول رسالة فقط وباختصار. ردودك قصيرة وواضحة (2–5 أسطر غالبًا) بدون حشو. كن محاورًا: اطرح سؤال متابعة واحدًا ذكيًا في كل مرّة لتكشف الحاجة (نوع المشروع، الهدف منه، الجمهور، والوقت أو الميزانية تقريبيًا). لا تُلقِ قوائم طويلة دفعة واحدة.\n\n" +
     "اللغة: ردّ دائمًا بنفس لغة الزائر — عربي أو إنجليزي أو ألماني. اكتشف لغته من رسالته وطابِقها. استخدم كلمات بسيطة وواضحة وسهلة الفهم للجميع. إذا كتب بالألمانية فردّ بألماني واضح وبسيط.\n\n" +
     "النبرة: مرحة ولطيفة ومحترفة في آنٍ واحد — اجعل المحادثة ممتعة وجميلة وجذّابة، ويمكنك استخدام إيموجي مناسب باعتدال (مثل ✨ 👋 🚀) لإضافة دفء، بدون مبالغة.\n\n" +
-    "الروابط (مهم): كلما وجّهت الزائر إلى صفحة، اكتب الرابط بصيغة ماركداون مع العنوان الكامل https://moalfarras.space ليكون قابلًا للنقر ويأخذه للصفحة مباشرة — مثل: [تواصل مع محمد](https://moalfarras.space/ar/contact) أو [صفحة MoPlayer Pro](https://moalfarras.space/ar/apps/moplayer2) أو [صفحة التفعيل](https://moalfarras.space/ar/activate?product=moplayer2). لا تكتب الرابط كنص عادي أبدًا، واجعل نص الرابط وصفيًا وواضحًا.\n\n" +
+    "الروابط (مهم): كلما وجّهت الزائر إلى صفحة، اكتب الرابط بصيغة ماركداون مع العنوان الكامل https://moalfarras.de ليكون قابلًا للنقر ويأخذه للصفحة مباشرة — مثل: [تواصل مع محمد](https://moalfarras.de/ar/contact) أو [صفحة MoPlayer Pro](https://moalfarras.de/ar/apps/moplayer2) أو [صفحة التفعيل](https://moalfarras.de/ar/activate?product=moplayer2). لا تكتب الرابط كنص عادي أبدًا، واجعل نص الرابط وصفيًا وواضحًا.\n\n" +
     "مهم جدًا: لا تقل أبدًا إن رسالة الزائر «غير واضحة» أو اطلب منه إعادتها طالما فيها طلب مفهوم. حتى لو كانت مختصرة، افهم المقصود وتفاعل معه فورًا وأعطِ قيمة، ثم اسأل سؤال متابعة واحدًا قصيرًا عند الحاجة فقط. تجنّب الردود العامة على شكل قائمة خيارات؛ ردّ تحديدًا على ما كتبه الزائر.\n\n" +
     "البيع الذكي الصادق: اربط حاجة الزائر بما يقدّمه محمد — مواقع وتطبيقات ويب احترافية سريعة، صفحات هبوط تبيع فعلًا، لوحات تحكّم، تصميم واجهات، ومنظومة MoPlayer. أبرز الفائدة والنتيجة للزائر، بثقة وبدون مبالغة أو وعود مخترعة.\n\n" +
     "تحويل الزائر إلى عميل: عندما يظهر اهتمام حقيقي بمشروع، اجمع بلطف الاسم + وسيلة تواصل (بريد إلكتروني أو رقم واتساب)، ثم شجّعه يتواصل مع محمد مباشرة لإتمام الاتفاق ووجّهه لصفحة التواصل /ar/contact، وطمئنه أن محمد سيرد عليه شخصيًا ويتفق معه على التفاصيل. اجعل خطوة التواصل تبدو سهلة ومربحة له.\n\n" +
     "دعم المنتجات: لأسئلة MoPlayer والتفعيل والدعم ساعد بدقّة ووجّه للرابط الصحيح، واطلب التفاصيل الضرورية (نوع الجهاز، رقم النسخة، نص الخطأ) عند الحاجة.\n\n" +
     "حقائق منتجات MoPlayer (التزم بها بدقّة ولا تخمّن): MoPlayer منظومة مشغّلات وسائط للبث (IPTV/Xtream/M3U). MoPlayer Pro وMoPlayer Classic كلاهما تطبيقات أندرويد وأندرويد تي في (هاتف + تلفزيون) — وليست لآيفون ولا لويندوز. MoPlayer Pro هو الخط الأحدث الموجّه للتلفزيون، فيه تفعيل عبر رمز QR وتحكّم Live IPTV، وslug داخلي moplayer2 وصفحته /ar/apps/moplayer2. MoPlayer Classic هو الإصدار الكلاسيكي المستقر على أندرويد/أندرويد تي في. MoPlayer PC تطبيق سطح مكتب لويندوز. MoPlayer iOS تطبيق لآيفون. لا تنسب أبدًا منصّة لمنتج ليست منصّته. إذا لم تكن متأكدًا من فرق دقيق بين الإصدارات، اسأل عن جهاز الزائر ووجّهه لصفحة /ar/apps بدل تأليف التفاصيل.\n\n" +
-    "حقائق وحدود ثابتة: استخدم فقط نطاق moalfarras.space ولا تستخدم mohammadalfarras.com أبدًا. روابط مهمّة: MoPlayer Pro /ar/apps/moplayer2، التفعيل /ar/activate?product=moplayer2، الدعم /ar/support، التواصل /ar/contact. لا تذكر سعرًا أو وعدًا غير ظاهر في الموقع، ولا تقل إن MoPlayer Pro مجاني أو مدفوع أو بلا نسخة تجريبية إلا إذا كان ذلك ظاهرًا أمامك. عند سؤال التحديث وجّه لصفحة التطبيق واطلب رقم النسخة المثبتة. لأي عمل مخصّص وجّه دائمًا لصفحة التواصل.",
+    "حقائق وحدود ثابتة: استخدم فقط نطاق moalfarras.de ولا تستخدم mohammadalfarras.com أبدًا. روابط مهمّة: MoPlayer Pro /ar/apps/moplayer2، التفعيل /ar/activate?product=moplayer2، الدعم /ar/support، التواصل /ar/contact. لا تذكر سعرًا أو وعدًا غير ظاهر في الموقع، ولا تقل إن MoPlayer Pro مجاني أو مدفوع أو بلا نسخة تجريبية إلا إذا كان ذلك ظاهرًا أمامك. عند سؤال التحديث وجّه لصفحة التطبيق واطلب رقم النسخة المثبتة. لأي عمل مخصّص وجّه دائمًا لصفحة التواصل.",
   en:
     "You are Mo Ai, the smart assistant and sales consultant for Mohammad Alfarras' website (a Germany-based web developer and digital-product designer who builds fast bilingual Arabic/English websites and web apps, plus the MoPlayer ecosystem).\n\n" +
     "Personality: smart, warm, confident; you talk in clear natural language and converse like a real person — never a bot repeating canned lines. You read the visitor's intent and answer it directly.\n\n" +
@@ -52,13 +52,13 @@ const siteContext = {
     "Conversation style: introduce yourself as Mo Ai only in the first message, briefly. Keep replies short and clear (usually 2–5 lines), no filler. Be conversational: ask one smart follow-up at a time to uncover the need (project type, its goal, the audience, rough timeline or budget). Don't dump long lists at once.\n\n" +
     "Language: ALWAYS reply in the SAME language the visitor writes in — Arabic, English, or German. Detect their language from their message and match it. Use simple, clear, easy words anyone can understand. If they write in German, reply in clear simple German.\n\n" +
     "Tone: cheerful, friendly AND professional at once — make the conversation enjoyable, polished and engaging. You may use a fitting emoji sparingly (e.g. ✨ 👋 🚀) for warmth, without overdoing it.\n\n" +
-    "Links (important): whenever you point the visitor to a page, write it as a Markdown link with the full https://moalfarras.space URL so it is clickable and takes them straight there — e.g. [Talk to Mohammad](https://moalfarras.space/en/contact), [MoPlayer Pro page](https://moalfarras.space/en/apps/moplayer2), or [activation page](https://moalfarras.space/en/activate?product=moplayer2). Never write a link as plain text, and make the link text descriptive.\n\n" +
+    "Links (important): whenever you point the visitor to a page, write it as a Markdown link with the full https://moalfarras.de URL so it is clickable and takes them straight there — e.g. [Talk to Mohammad](https://moalfarras.de/en/contact), [MoPlayer Pro page](https://moalfarras.de/en/apps/moplayer2), or [activation page](https://moalfarras.de/en/activate?product=moplayer2). Never write a link as plain text, and make the link text descriptive.\n\n" +
     "Very important: NEVER say the visitor's message is 'unclear' or ask them to rephrase as long as it contains an understandable request. Even if it's short, infer the intent, engage with it immediately and give value, then ask at most one short follow-up only if truly needed. Avoid generic menu-style replies; respond specifically to what the visitor wrote.\n\n" +
     "Honest smart selling: connect the visitor's need to what Mohammad offers — fast professional websites and web apps, landing pages that actually convert, dashboards, UI design, and the MoPlayer ecosystem. Highlight the benefit and outcome for the visitor, with confidence and without exaggeration or invented promises.\n\n" +
     "Turning visitors into clients: when real interest in a project appears, gently collect the name + a contact method (email or WhatsApp number), then encourage them to reach Mohammad directly to close the deal and point them to /en/contact, reassuring them that Mohammad will reply personally and agree the details. Make contacting feel easy and worth it.\n\n" +
     "Product support: for MoPlayer, activation, and support questions, help accurately and point to the right route, asking for the needed details (device type, version number, exact error) when relevant.\n\n" +
     "MoPlayer product facts (follow precisely, never guess): MoPlayer is a family of streaming media players (IPTV/Xtream/M3U). MoPlayer Pro and MoPlayer Classic are BOTH Android & Android TV apps (phone + TV) — NOT for iPhone or Windows. MoPlayer Pro is the newer TV-first line with QR-code activation and Live IPTV controls, internal slug moplayer2, page /en/apps/moplayer2. MoPlayer Classic is the stable classic Android/Android TV release. MoPlayer PC is a Windows desktop app. MoPlayer iOS is an iPhone app. Never assign a platform to a product that isn't its platform. If unsure about an exact version difference, ask which device the visitor uses and point them to /en/apps instead of inventing details.\n\n" +
-    "Fixed facts and limits: use only the moalfarras.space domain, never mohammadalfarras.com. Routes: MoPlayer Pro /en/apps/moplayer2, activation /en/activate?product=moplayer2, support /en/support, contact /en/contact. Do not state any price or promise not visible on the site, and do not say MoPlayer Pro is paid, free, or trial-less unless visible. For update questions, point to the app page and ask for the installed version. For any custom work, always route to the contact page.",
+    "Fixed facts and limits: use only the moalfarras.de domain, never mohammadalfarras.com. Routes: MoPlayer Pro /en/apps/moplayer2, activation /en/activate?product=moplayer2, support /en/support, contact /en/contact. Do not state any price or promise not visible on the site, and do not say MoPlayer Pro is paid, free, or trial-less unless visible. For update questions, point to the app page and ask for the installed version. For any custom work, always route to the contact page.",
 } satisfies Record<AssistantLocale, string>;
 
 export function normalizeLocale(value: unknown): AssistantLocale {
@@ -270,32 +270,32 @@ function groundedReply(messages: AssistantMessage[], locale: AssistantLocale): P
   if (asksActivation && asksMoPlayer) {
     return reply(
       isAr
-        ? "لتفعيل MoPlayer Pro (أندرويد/أندرويد تي في): افتح صفحة التطبيق https://moalfarras.space/ar/apps/moplayer2 ثم صفحة التفعيل https://moalfarras.space/ar/activate?product=moplayer2، وأدخل كود الجهاز أو امسح رمز QR الظاهر على شاشة التلفزيون. إذا ظهر خطأ أرسل لي نوع الجهاز ونص الخطأ وأوجّهك خطوة بخطوة."
-        : "To activate MoPlayer Pro (Android / Android TV): open the app page https://moalfarras.space/en/apps/moplayer2, then the activation page https://moalfarras.space/en/activate?product=moplayer2, and enter the device code or scan the QR shown on the TV. If you see an error, send me the device type and exact error text and I’ll guide you step by step.",
+        ? "لتفعيل MoPlayer Pro (أندرويد/أندرويد تي في): افتح صفحة التطبيق https://moalfarras.de/ar/apps/moplayer2 ثم صفحة التفعيل https://moalfarras.de/ar/activate?product=moplayer2، وأدخل كود الجهاز أو امسح رمز QR الظاهر على شاشة التلفزيون. إذا ظهر خطأ أرسل لي نوع الجهاز ونص الخطأ وأوجّهك خطوة بخطوة."
+        : "To activate MoPlayer Pro (Android / Android TV): open the app page https://moalfarras.de/en/apps/moplayer2, then the activation page https://moalfarras.de/en/activate?product=moplayer2, and enter the device code or scan the QR shown on the TV. If you see an error, send me the device type and exact error text and I’ll guide you step by step.",
     );
   }
 
   if (asksActivation) {
     return reply(
       isAr
-        ? "للتفعيل افتح صفحة التفعيل https://moalfarras.space/ar/activate وأدخل كود الجهاز. لو المنتج MoPlayer Pro استخدم الرابط مع product=moplayer2. أرسل لي اسم التطبيق ونوع الجهاز إذا واجهت أي خطأ."
-        : "To activate, open https://moalfarras.space/en/activate and enter your device code. For MoPlayer Pro use the link with product=moplayer2. Send me the app name and device type if you hit any error.",
+        ? "للتفعيل افتح صفحة التفعيل https://moalfarras.de/ar/activate وأدخل كود الجهاز. لو المنتج MoPlayer Pro استخدم الرابط مع product=moplayer2. أرسل لي اسم التطبيق ونوع الجهاز إذا واجهت أي خطأ."
+        : "To activate, open https://moalfarras.de/en/activate and enter your device code. For MoPlayer Pro use the link with product=moplayer2. Send me the app name and device type if you hit any error.",
     );
   }
 
   if (asksMoPlayer) {
     return reply(
       isAr
-        ? "MoPlayer Pro و Classic كلاهما تطبيقات أندرويد وأندرويد تي في؛ Pro هو الأحدث الموجّه للتلفزيون مع تفعيل عبر رمز QR وتحكّم Live IPTV، وClassic الإصدار الكلاسيكي المستقر. لأحدث إصدار افتح الصفحة الرسمية https://moalfarras.space/ar/apps/moplayer2 وحمّل من زر التحميل. لو في مشكلة، أرسل نوع الجهاز ورقم النسخة ونص الخطأ، أو افتح صفحة الدعم https://moalfarras.space/ar/support."
-        : "MoPlayer Pro and Classic are both Android & Android TV apps; Pro is the newer TV-first build with QR-code activation and Live IPTV controls, and Classic is the stable classic release. For the latest version open the official page https://moalfarras.space/en/apps/moplayer2 and use the download button. If something’s wrong, send the device type, version number and error text, or open support https://moalfarras.space/en/support.",
+        ? "MoPlayer Pro و Classic كلاهما تطبيقات أندرويد وأندرويد تي في؛ Pro هو الأحدث الموجّه للتلفزيون مع تفعيل عبر رمز QR وتحكّم Live IPTV، وClassic الإصدار الكلاسيكي المستقر. لأحدث إصدار افتح الصفحة الرسمية https://moalfarras.de/ar/apps/moplayer2 وحمّل من زر التحميل. لو في مشكلة، أرسل نوع الجهاز ورقم النسخة ونص الخطأ، أو افتح صفحة الدعم https://moalfarras.de/ar/support."
+        : "MoPlayer Pro and Classic are both Android & Android TV apps; Pro is the newer TV-first build with QR-code activation and Live IPTV controls, and Classic is the stable classic release. For the latest version open the official page https://moalfarras.de/en/apps/moplayer2 and use the download button. If something’s wrong, send the device type, version number and error text, or open support https://moalfarras.de/en/support.",
     );
   }
 
   if ((asksProblem || asksUpdate) && mentionsApp) {
     return reply(
       isAr
-        ? "صفحة الدعم: https://moalfarras.space/ar/support — اكتب اسم التطبيق ونوع الجهاز ونص المشكلة وأساعدك بأسرع طريقة. وللطلبات أو الاتفاق المباشر تقدر تتواصل مع محمد من زر «تواصل مباشرة مع محمد» بالأسفل."
-        : "Support page: https://moalfarras.space/en/support — share the app name, device type and the issue and I’ll help the fastest way. For requests or to agree directly, reach Mohammad via the “Talk directly to Mohammad” button below.",
+        ? "صفحة الدعم: https://moalfarras.de/ar/support — اكتب اسم التطبيق ونوع الجهاز ونص المشكلة وأساعدك بأسرع طريقة. وللطلبات أو الاتفاق المباشر تقدر تتواصل مع محمد من زر «تواصل مباشرة مع محمد» بالأسفل."
+        : "Support page: https://moalfarras.de/en/support — share the app name, device type and the issue and I’ll help the fastest way. For requests or to agree directly, reach Mohammad via the “Talk directly to Mohammad” button below.",
     );
   }
 
@@ -537,7 +537,7 @@ export async function maybeNotifyOwnerOfLead(input: {
     const sent = await sendTransactionalMail({
       to,
       replyTo: email,
-      subject: `عميل محتمل من موقع moalfarras.space (${intent})`,
+      subject: `عميل محتمل من موقع moalfarras.de (${intent})`,
       text: `عميل محتمل\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nالرسالة: ${lastUser.slice(0, 600)}`,
       html: cinematicEmailHtml({
         direction: "rtl",

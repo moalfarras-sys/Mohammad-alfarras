@@ -1,0 +1,8 @@
+{
+  "name": "moalfarras-football",
+  "main": "worker.mjs",
+  "account_id": "73a194363e5c5d6d7556d177d6929c6f",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "preview_urls": false
+}

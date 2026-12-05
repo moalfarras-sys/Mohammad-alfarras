@@ -48,8 +48,9 @@ class FavoritesActivity : BaseTvActivity() {
         binding = ActivityFavoritesBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setupHeaderAndFilters()
+        // The list must exist before the default filter is applied, or opening Favorites crashes.
         setupRecyclerView()
+        setupHeaderAndFilters()
         observeViewModel()
 
         binding.animatedBackground.pauseAnimation()
@@ -158,6 +159,7 @@ class FavoritesActivity : BaseTvActivity() {
     }
 
     private fun applyFavoritesFilter(shouldAutoFocus: Boolean) {
+        if (!::favoritesAdapter.isInitialized) return
         val filter = selectedFilter
         val filtered = if (filter == null) {
             allFavorites

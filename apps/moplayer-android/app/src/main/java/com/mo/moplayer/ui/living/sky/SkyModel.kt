@@ -36,8 +36,8 @@ enum class SkyLayer { FULL, WEATHER_ONLY }
 enum class SkyQuality(val frameNanos: Long, val particleScale: Float, val maxDrops: Int) {
     STATIC(Long.MAX_VALUE, 0.55f, 8),
     LOW(50_000_000L, 0.38f, 6),
-    MEDIUM(33_000_000L, 0.66f, 14),
-    HIGH(28_000_000L, 1f, 22)
+    MEDIUM(40_000_000L, 0.66f, 14),
+    HIGH(33_000_000L, 1f, 22)
 }
 
 object SkyMath {
@@ -86,6 +86,21 @@ object SkyMath {
         val noon = rise + (set - rise) / 2
         val sinceNoon = Math.floorMod(c.nowMs - noon, DAY_MS)
         return sinceNoon < DAY_MS / 2
+    }
+
+    /**
+     * Where the moon is on its arc (0 rising .. 1 setting), or null while it is below the
+     * horizon. The moon transits about phase x 24.84 h after solar noon, so a full moon rides
+     * high at midnight and a waning crescent only appears before dawn.
+     */
+    fun moonArc(c: SkyConditions): Float? {
+        val (rise, set) = sunTimes(c)
+        val noon = rise + (set - rise) / 2
+        val transit = noon + (moonPhase(c.nowMs) * 89_424_000f).toLong()
+        val diff = Math.floorMod(c.nowMs - transit + DAY_MS / 2, DAY_MS) - DAY_MS / 2
+        val half = 22_320_000L // 6.2 h above the horizon either side of transit
+        if (abs(diff) > half) return null
+        return (diff + half).toFloat() / (2 * half)
     }
 
     /** Moon age as a fraction of the synodic month: 0 new, 0.25 first quarter, 0.5 full. */
@@ -297,7 +312,10 @@ data class SkyRecipe(
             val night = SkyMath.smoothstep(0.02f, -0.2f, h)
             val phase = SkyMath.moonPhase(c.nowMs)
             val sun = SkyMath.smoothstep(-0.07f, 0.04f, h) * (1f - cover * 0.88f) * (1f - fog * 0.7f)
-            val moon = SkyMath.smoothstep(0.08f, -0.08f, h) * (1f - cover * 0.82f) * (1f - fog * 0.6f) *
+            // A daytime moon is real but pale; below the horizon it is not drawn at all.
+            val moonUp = SkyMath.moonArc(c) != null
+            val moon = (if (moonUp) 0.3f + 0.7f * SkyMath.smoothstep(0.08f, -0.08f, h) else 0f) *
+                (1f - cover * 0.82f) * (1f - fog * 0.6f) *
                 if (SkyMath.moonIllumination(phase) < 0.03f) 0f else 1f
             return SkyRecipe(
                 cloudCover = cover,

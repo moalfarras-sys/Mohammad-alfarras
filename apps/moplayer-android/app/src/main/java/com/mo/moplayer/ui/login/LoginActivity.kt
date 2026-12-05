@@ -1478,7 +1478,7 @@ class LoginActivity : AppCompatActivity() {
     private fun navigateToHome() {
         if (isFinishing || isDestroyed) return
         val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
-            com.mo.moplayer.ui.appearance.AppearanceActivity.intent(this, firstSetup = true)
+            com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = true)
         } else {
             Intent(this, HomeActivity::class.java)
         }

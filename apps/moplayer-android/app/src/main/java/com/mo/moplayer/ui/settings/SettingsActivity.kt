@@ -153,6 +153,9 @@ class SettingsActivity : BaseTvActivity() {
         binding.btnAppearanceStyle.setOnClickListener {
             startActivity(com.mo.moplayer.ui.appearance.AppearanceActivity.intent(this))
         }
+        binding.btnLivingSetup.setOnClickListener {
+            startActivity(com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = false))
+        }
         binding.root.viewTreeObserver.addOnGlobalLayoutListener(panelLayoutVisibility)
         binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(panelFocusVisibility)
 

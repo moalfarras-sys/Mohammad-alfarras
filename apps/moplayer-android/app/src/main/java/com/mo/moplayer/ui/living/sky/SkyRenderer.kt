@@ -32,7 +32,8 @@ import kotlin.random.Random
  */
 internal class SkySimulation(seed: Long) {
     private val rnd = Random(seed)
-    val sprites = SkySprites()
+    var sprites = SkySprites()
+        private set
 
     private var w = 0f
     private var h = 0f
@@ -121,7 +122,11 @@ internal class SkySimulation(seed: Long) {
         if (recipe.glassDrops > 0f && wiper < 0f) wiper = 0f
     }
 
-    fun release() = sprites.release()
+    fun release() {
+        sprites.release()
+        sprites = SkySprites()
+        tintCache.clear()
+    }
 
     private fun rainCount() = (MAX_RAIN * recipe.rain * quality.particleScale).roundToInt()
     private fun snowCount() = (MAX_SNOW * recipe.snow * quality.particleScale).roundToInt()
@@ -340,7 +345,8 @@ internal class SkySimulation(seed: Long) {
             val r = Random(seed)
             val p1 = r.nextFloat() * 6f; val p2 = r.nextFloat() * 6f; val p3 = r.nextFloat() * 6f
             val steps = 64
-            path.moveTo(0f, h)
+            val floor = min(h, horizon * 1.6f)
+            path.moveTo(0f, floor)
             for (i in 0..steps) {
                 val x = w * i / steps
                 val u = i.toFloat() / steps
@@ -348,11 +354,11 @@ internal class SkySimulation(seed: Long) {
                 path.lineTo(x, y)
                 if (cap != null) { if (i == 0) cap.moveTo(x, y) else cap.lineTo(x, y) }
             }
-            path.lineTo(w, h)
+            path.lineTo(w, floor)
             path.close()
         }
-        ridge(ridgeFar, horizon * 0.98f, horizon * 0.2f, 11, ridgeCap)
-        ridge(ridgeNear, horizon * 1.04f, horizon * 0.12f, 23, null)
+        ridge(ridgeFar, horizon * 0.98f, horizon * 0.14f, 11, ridgeCap)
+        ridge(ridgeNear, horizon * 1.04f, horizon * 0.08f, 23, null)
     }
 
     private fun tint(color: Int): ColorFilter =
@@ -363,18 +369,29 @@ internal class SkySimulation(seed: Long) {
 
     // ───────────────────────────── drawing ─────────────────────────────
 
-    fun DrawScope.drawSky(palette: SkyPalette, layer: SkyLayer) {
+    /**
+     * Slow-changing scenery: gradient, sun, moon, distant stars and ridges. The host keeps it
+     * in a cached offscreen layer, so it is only re-rendered when the palette or weather changes.
+     */
+    fun DrawScope.drawStatic(palette: SkyPalette, layer: SkyLayer) {
+        if (w <= 0f || layer != SkyLayer.FULL) return
+        drawGradient(palette)
+        drawStars(twinkling = false)
+        drawSun(palette)
+        drawMoon()
+        drawRidges(palette)
+    }
+
+    /** Everything that moves each frame, drawn above the cached scenery. */
+    fun DrawScope.drawDynamic(palette: SkyPalette, layer: SkyLayer) {
         if (w <= 0f) return
         val full = layer == SkyLayer.FULL
         if (full) {
-            drawGradient(palette)
-            drawStars()
-            drawSun(palette)
-            drawMoon()
+            drawStars(twinkling = true)
             drawClouds(palette, backLayer = true, alphaScale = 1f)
-            drawRidges(palette)
             drawFog(palette, 1f)
             drawClouds(palette, backLayer = false, alphaScale = 1f)
+            drawChromeScrim(palette)
         } else {
             drawClouds(palette, backLayer = false, alphaScale = 0.55f)
             drawFog(palette, 0.7f)
@@ -416,21 +433,45 @@ internal class SkySimulation(seed: Long) {
         }
     }
 
-    private fun DrawScope.drawStars() {
+    /** Keeps white clock and widget text readable on bright snow, fog and noon skies. */
+    private fun DrawScope.drawChromeScrim(p: SkyPalette) {
+        val mid = p.mid
+        val lum = (((mid shr 16) and 0xFF) * 0.299f + ((mid shr 8) and 0xFF) * 0.587f + (mid and 0xFF) * 0.114f) / 255f
+        val a = ((lum - 0.22f) * 0.85f).coerceIn(0f, 0.42f)
+        if (a < 0.02f) return
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color(0xFF060B16).copy(alpha = a),
+                0.5f to Color(0xFF060B16).copy(alpha = a * 0.6f),
+                0.82f to Color(0xFF060B16).copy(alpha = a * 0.42f),
+                1f to Color.Transparent,
+                startY = 0f,
+                endY = horizon * 1.25f
+            ),
+            size = androidx.compose.ui.geometry.Size(w, horizon * 1.25f)
+        )
+    }
+
+    private fun DrawScope.drawStars(twinkling: Boolean) {
         val vis = recipe.starVisibility
         if (vis < 0.02f) return
         val count = (MAX_STARS * (0.4f + 0.6f * quality.particleScale)).toInt()
+        val animated = quality != SkyQuality.STATIC
         for (i in 0 until count) {
+            // A few bright stars twinkle above the ridges; the rest stay in the cached layer.
+            val twinkler = animated && i < TWINKLERS
+            if (twinkler != twinkling) continue
             val s = stars[i]
-            val twinkle = if (quality == SkyQuality.STATIC) 0.8f else 0.55f + 0.45f * sin(time * s.speed + s.phase)
+            val y = if (twinkler) s.ny / 0.62f * horizon * 0.68f else s.ny / 0.62f * horizon * 1.02f
+            val alpha = if (twinkler) 0.55f + 0.45f * sin(time * s.speed + s.phase) else 0.78f
             drawCircle(
                 color = if (s.warm) WARM_STAR else Color.White,
-                radius = s.r * dp,
-                center = Offset(s.nx * w, s.ny * h),
-                alpha = (vis * twinkle).coerceIn(0f, 1f)
+                radius = s.r * dp * if (twinkler) 1.15f else 1f,
+                center = Offset(s.nx * w, y),
+                alpha = (vis * alpha).coerceIn(0f, 1f)
             )
         }
-        if (shootingProgress >= 0f) {
+        if (twinkling && shootingProgress >= 0f) {
             val p = shootingProgress
             val len = 120f * dp
             val head = Offset(shootingX + p * 260f * dp, shootingY + p * 90f * dp)
@@ -448,13 +489,13 @@ internal class SkySimulation(seed: Long) {
         val prog = SkyMath.arcProgress(conditions)
         val r = (horizon * 0.17f).coerceIn(10f * dp, 34f * dp)
         val cx = w * (0.1f + 0.8f * prog)
-        val cy = horizon + r * 0.35f - sin(prog * PI.toFloat()) * horizon * 0.72f
+        val cy = horizon + r * 0.35f - sin(prog * PI.toFloat()) * horizon * 0.46f
         val glow = sprites.glow
         drawSprite(glow, cx, cy, r * 9f, r * 9f, 0.5f * vis, tint(p.glow))
         drawSprite(glow, cx, cy, r * 3.2f, r * 3.2f, 0.85f * vis, tint(p.sunCore))
         if (recipe.sunRays > 0.15f && quality != SkyQuality.LOW) {
             rays.reset()
-            val spin = if (quality == SkyQuality.STATIC) 0f else time * 0.03f
+            val spin = 0.2f
             val reach = horizon * 2.4f
             for (i in 0 until 9) {
                 val a = spin + i * (2f * PI.toFloat() / 9f)
@@ -475,10 +516,10 @@ internal class SkySimulation(seed: Long) {
     private fun DrawScope.drawMoon() {
         val vis = recipe.moonVisibility
         if (vis < 0.02f) return
-        val prog = SkyMath.arcProgress(conditions)
+        val prog = SkyMath.moonArc(conditions) ?: return
         val r = (horizon * 0.12f).coerceIn(8f * dp, 22f * dp)
         val cx = w * (0.12f + 0.76f * prog)
-        val cy = horizon * 0.95f - sin(prog * PI.toFloat()) * horizon * 0.62f
+        val cy = horizon * 0.95f - sin(prog * PI.toFloat()) * horizon * 0.5f
         drawSprite(sprites.glow, cx, cy, r * 7f, r * 7f, 0.32f * vis, tint(0xFFB8C8F0.toInt()))
         drawCircle(MOON_DARK, r, Offset(cx, cy), alpha = 0.55f * vis)
         buildMoonPath(cx, cy, r, recipe.moonPhase)
@@ -517,8 +558,8 @@ internal class SkySimulation(seed: Long) {
         for (i in 0 until count) {
             val c = clouds[i]
             if ((c.layer == 0) != backLayer) continue
-            val cw = w * (0.2f + 0.16f * c.scale) * (0.85f + cover * 0.4f)
-            val ch = cw * SkySprites.CLOUD_H / SkySprites.CLOUD_W
+            val ch = horizon * (0.42f + 0.22f * c.scale) * (0.85f + cover * 0.35f)
+            val cw = ch * SkySprites.CLOUD_W / SkySprites.CLOUD_H
             val cx = c.x * w
             val cy = horizon * (0.1f + c.yFrac * 0.85f) + c.layer * horizon * 0.08f
             val alpha = (0.45f + 0.22f * c.layer) * min(1f, cover * 1.4f) * alphaScale
@@ -529,7 +570,7 @@ internal class SkySimulation(seed: Long) {
     private fun DrawScope.drawRidges(p: SkyPalette) {
         drawPath(ridgeFar, Color(p.ridgeFar))
         if (recipe.snow > 0f) {
-            drawPath(ridgeCap, SNOW_CAP, style = Stroke(width = 2.2f * dp, cap = StrokeCap.Round, join = StrokeJoin.Round), alpha = 0.55f)
+            drawPath(ridgeCap, SNOW_CAP, style = Stroke(width = 1.4f * dp, cap = StrokeCap.Round, join = StrokeJoin.Round), alpha = 0.3f)
         }
         drawPath(ridgeNear, Color(p.ridgeNear))
         drawRect(
@@ -572,9 +613,9 @@ internal class SkySimulation(seed: Long) {
                 color = Color.White,
                 start = Offset(s.x, s.y),
                 end = Offset(s.x + dx, s.y + s.len),
-                strokeWidth = (0.7f + s.layer * 0.45f) * dp,
+                strokeWidth = (0.85f + s.layer * 0.5f) * dp,
                 cap = StrokeCap.Round,
-                alpha = 0.16f + s.layer * 0.12f
+                alpha = 0.2f + s.layer * 0.14f
             )
         }
     }
@@ -636,6 +677,7 @@ internal class SkySimulation(seed: Long) {
         const val MAX_STARS = 110
         const val MAX_CLOUDS = 9
         const val MAX_DROPS = 26
+        const val TWINKLERS = 18
         const val WIPER_SECONDS = 0.8f
         private val WARM_STAR = Color(0xFFFFE2B8)
         private val MOON_LIGHT = Color(0xFFF3EFE2)

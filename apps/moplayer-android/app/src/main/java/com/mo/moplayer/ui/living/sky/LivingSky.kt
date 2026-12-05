@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.AbstractComposeView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -89,13 +92,21 @@ fun LivingSky(state: LivingSkyState, modifier: Modifier = Modifier) {
         onDispose { state.simulation.release() }
     }
 
-    Canvas(modifier.fillMaxSize()) {
-        tick.longValue // Subscribes the draw phase only; composition is untouched per frame.
-        val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
-        val sim = state.simulation
-        sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
-        val palette = blend(from.value, to.value, mix.value)
-        with(sim) { drawSky(palette, state.layer) }
+    Box(modifier.fillMaxSize()) {
+        // Cached scenery: an offscreen layer whose texture is reused until palette or weather changes.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+            val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
+            val sim = state.simulation
+            sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
+            with(sim) { drawStatic(blend(from.value, to.value, mix.value), state.layer) }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            tick.longValue // Subscribes this draw phase only; composition is untouched per frame.
+            val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
+            val sim = state.simulation
+            sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
+            with(sim) { drawDynamic(blend(from.value, to.value, mix.value), state.layer) }
+        }
     }
 }
 
@@ -176,6 +187,9 @@ class LivingSkyView @JvmOverloads constructor(
     }
 
     private fun syncRunning() {
+        // View callbacks can arrive from the super constructor before properties exist.
+        @Suppress("SENSELESS_COMPARISON")
+        if (state == null) return
         state.running = hostRunning && isAttachedToWindow && windowVisibility == VISIBLE && isShown
     }
 }

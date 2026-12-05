@@ -16,7 +16,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mo.moplayer.data.weather.WeatherService
-import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
+import com.mo.moplayer.ui.living.sky.LivingSkyView
+import com.mo.moplayer.ui.living.sky.SkyConditions
+import com.mo.moplayer.ui.living.sky.SkyLayer
+import com.mo.moplayer.ui.living.sky.SkyQuality
 import com.mo.moplayer.ui.home.HomeActivity
 import com.mo.moplayer.util.DisplayScale
 import kotlinx.coroutines.runBlocking
@@ -295,12 +298,12 @@ class ClassicHomeVisualTest {
                     if (args.getString("recordRain") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         scenario.onActivity { activity ->
-                            val sky = activity.findViewById<FullScreenWeatherOverlay>(R.id.weatherOverlay)
+                            val sky = activity.findViewById<LivingSkyView>(R.id.livingSky)
                             sky.visibility = View.VISIBLE
-                            sky.setEffectSettings(WeatherService.EFFECT_QUALITY_HIGH, false, true)
-                            sky.setWeatherData(WeatherService.WeatherCategory.RAINY, true,
-                                FullScreenWeatherOverlay.WeatherFxParams(windSpeedKph = 18.0, precipMm = 4.0, cloud = 85))
-                            sky.triggerWiperSweep()
+                            sky.setRendering(SkyLayer.FULL, SkyQuality.HIGH, lightning = false)
+                            sky.setConditions(SkyConditions(WeatherService.WeatherCategory.RAINY, true,
+                                windKph = 18.0, windDegree = 250, precipMm = 4.0, cloud = 85, humidity = 92))
+                            sky.triggerWiper()
                             android.util.Log.i("ClassicWeatherQA", "Rain scene ready")
                         }
                         SystemClock.sleep(10_000)
@@ -332,31 +335,40 @@ class ClassicHomeVisualTest {
         val hour = 3_600_000L
         val now = System.currentTimeMillis()
         val scenes = WeatherService.WeatherCategory.entries.map { it.name.lowercase(java.util.Locale.ROOT) to it } +
-            listOf("night", "dawn", "dusk").map { it to WeatherService.WeatherCategory.CLEAR }
+            listOf("night", "dawn", "dusk", "golden").map { it to WeatherService.WeatherCategory.CLEAR } +
+            listOf("rain-night" to WeatherService.WeatherCategory.RAINY, "snow-night" to WeatherService.WeatherCategory.SNOWY)
         try {
             for ((name, category) in scenes) {
-                val day = name != "night" && name != "dusk"
+                val day = !name.contains("night") && name != "dusk"
+                val cloud = when (category) {
+                    WeatherService.WeatherCategory.CLEAR -> if (name == "clear") 30 else 10
+                    else -> 85
+                }
                 runBlocking {
                     weather.applyWeatherDebugOverride(WeatherService.WeatherDebugOverride(
                         category, day, 8, 7, 75, 12.0, 245, 16.0,
-                        if (category == WeatherService.WeatherCategory.RAINY) 4.0 else 0.0,
-                        if (category == WeatherService.WeatherCategory.CLEAR) 0 else 85))
+                        if (category == WeatherService.WeatherCategory.RAINY) 4.0 else 0.0, cloud))
                 }
                 instrumentation.waitForIdleSync()
-                val bounds = Rect()
-                scenario.onActivity { activity ->
-                    val sky = activity.findViewById<FullScreenWeatherOverlay>(R.id.weatherOverlay)
-                    val rise = if (name == "dawn") now else now - 6 * hour
-                    val set = if (name == "dusk") now - hour / 4 else now + 6 * hour
-                    sky.setSunTimes(rise, set, "UTC")
-                    assertTrue("Weather horizon hidden for $name", sky.getGlobalVisibleRect(bounds))
+                val (rise, set) = when (name) {
+                    "dawn" -> now - 10 * 60_000L to now + 11 * hour
+                    "golden" -> now - 10 * hour to now + 50 * 60_000L
+                    "dusk" -> now - 12 * hour to now - 12 * 60_000L
+                    else -> if (day) now - 6 * hour to now + 6 * hour else now - 18 * hour to now - 6 * hour
                 }
-                SystemClock.sleep(1200)
+                scenario.onActivity { activity ->
+                    val sky = activity.findViewById<LivingSkyView>(R.id.livingSky)
+                    assertTrue("Living sky hidden for $name", sky.isShown)
+                    sky.setRendering(SkyLayer.FULL, SkyQuality.HIGH, lightning = true)
+                    sky.setConditions(SkyConditions(category, day, now, rise, set, "UTC", 16.0, 245,
+                        if (category == WeatherService.WeatherCategory.RAINY) 4.0 else 0.0, cloud, 75))
+                    if (category == WeatherService.WeatherCategory.RAINY) sky.triggerWiper()
+                }
+                // Let palettes settle, particles spread out and the wiper start its sweep.
+                SystemClock.sleep(if (category == WeatherService.WeatherCategory.RAINY) 2600 else 2400)
                 val frame = instrumentation.uiAutomation.takeScreenshot()
-                val crop = Bitmap.createBitmap(frame, bounds.left, bounds.top, bounds.width(), bounds.height())
                 File(instrumentation.targetContext.getExternalFilesDir(null), "weather-scene-$name.png")
-                    .outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                crop.recycle()
+                    .outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 frame.recycle()
             }
         } finally {

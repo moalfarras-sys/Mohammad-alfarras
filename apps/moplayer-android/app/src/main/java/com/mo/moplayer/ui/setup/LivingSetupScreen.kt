@@ -101,7 +101,7 @@ internal fun LivingSetupScreen(
     val weather = vm.weather
     sky.conditions = when (preview) {
         SkyPreview.LIVE -> weather?.let {
-            SkyConditions(WeatherService.WeatherCategory.entries.firstOrNull { c -> c.name == categoryName(it) } ?: WeatherCategory.CLEAR,
+            SkyConditions(vm.weatherCategory ?: WeatherCategory.CLEAR,
                 it.isDay, now, it.sunriseEpochMs, it.sunsetEpochMs, it.timezone.ifBlank { null }, it.windSpeed, it.windDegree,
                 it.precipMm, it.cloud, it.humidity)
         } ?: SkyConditions(isDay = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 7..18)
@@ -131,13 +131,16 @@ internal fun LivingSetupScreen(
             LivingSky(sky, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to Color.Transparent, 0.35f to Color.Transparent, 1f to Color(draft.mode.background).copy(alpha = 0.72f))))
+            // Keeps the step rail legible over bright snow, fog and noon skies.
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+                0f to Color(draft.mode.background).copy(alpha = 0.62f), 0.26f to Color.Transparent)))
 
             val wide = maxWidth >= 760.dp
             Row(
                 Modifier.fillMaxSize().padding(horizontal = if (wide) 28.dp else 14.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(LivingTokens.gapLarge)
             ) {
-                if (wide) StepRail(step, Modifier.width(170.dp).fillMaxHeight())
+                if (wide) StepRail(step, Modifier.width(150.dp).fillMaxHeight())
                 LivingPanel(Modifier.weight(1f).fillMaxHeight()) {
                     AnimatedContent(
                         targetState = step,
@@ -164,22 +167,9 @@ internal fun LivingSetupScreen(
                     Spacer(Modifier.height(12.dp))
                     NavigationRow(vm, tier, onSkip, onFinish)
                 }
-                if (wide) MiniHome(draft, weather, Modifier.width(290.dp).align(Alignment.CenterVertically))
+                if (wide) MiniHome(draft, weather, Modifier.width(250.dp).align(Alignment.CenterVertically))
             }
         }
-    }
-}
-
-private fun categoryName(data: WeatherService.WeatherData): String {
-    val code = data.conditionCode
-    return when (code) {
-        1000 -> "CLEAR"
-        1003, 1006, 1009 -> "CLOUDY"
-        1030, 1135, 1147 -> "FOGGY"
-        1087, 1273, 1276, 1279, 1282 -> "STORMY"
-        in 1210..1264, 1066, 1069, 1114, 1117 -> "SNOWY"
-        in 1063..1201, in 1240..1246 -> "RAINY"
-        else -> "CLEAR"
     }
 }
 
@@ -213,7 +203,7 @@ private fun StepRail(current: SetupStep, modifier: Modifier) {
 @Composable
 private fun NavigationRow(vm: LivingSetupViewModel, tier: DevicePerformance.Tier, onSkip: () -> Unit, onFinish: (SetupDraft) -> Unit) {
     val step = vm.step
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (step != SetupStep.LANGUAGE) {
             LivingButton(stringResource(R.string.living_setup_back)) { vm.step = SetupStep.entries[step.ordinal - 1] }
         }
@@ -306,9 +296,11 @@ private fun StepContent(
                     subtitle = stringResource(sub), selected = d.backdrop == value) { set { copy(backdrop = value) } }
             }
             Text(stringResource(R.string.living_sky_try), color = LivingTokens.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkyPreview.entries.forEach { p ->
-                    Chip(stringResource(p.title()), selected = preview == p, modifier = Modifier.weight(1f)) { onPreview(p) }
+            SkyPreview.entries.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { p ->
+                        Chip(stringResource(p.title()), selected = preview == p, modifier = Modifier.weight(1f)) { onPreview(p) }
+                    }
                 }
             }
             ToggleOption(stringResource(R.string.living_weather_on), stringResource(R.string.living_weather_on_desc), d.weatherEnabled) {
@@ -532,6 +524,10 @@ private fun FlapClock(format: TvUiPreferences.ClockFormat, large: Boolean) {
     val tileH = if (large) 62.dp else 20.dp
     val font = if (large) 42.sp else 13.sp
     val colors = LocalLivingColors.current
+    // Clock digits read left to right in every language, matching the Home flap clock.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (large) 6.dp else 2.dp)) {
         text.forEachIndexed { i, ch ->
             if (i == 2) Text(":", color = colors.accent, fontSize = font, fontWeight = FontWeight.Bold)
@@ -549,6 +545,7 @@ private fun FlapClock(format: TvUiPreferences.ClockFormat, large: Boolean) {
             Text(if (cal.get(Calendar.AM_PM) == Calendar.AM) "AM" else "PM", color = LivingTokens.inkSoft,
                 fontSize = if (large) 14.sp else 7.sp, fontWeight = FontWeight.Bold)
         }
+    }
     }
 }
 

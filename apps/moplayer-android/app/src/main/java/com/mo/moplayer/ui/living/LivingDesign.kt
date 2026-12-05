@@ -172,10 +172,10 @@ fun LivingOption(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, color = ink, fontSize = 15.sp, fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium,
+            Text(title, color = ink, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
-                Text(subtitle, color = ink.copy(alpha = 0.72f), fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = ink.copy(alpha = 0.72f), fontSize = 11.5.sp, lineHeight = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         if (trailing != null) trailing()
@@ -220,10 +220,10 @@ fun LivingButton(
             .border(1.dp, if (focused) Color.White else LivingTokens.hairline, shape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

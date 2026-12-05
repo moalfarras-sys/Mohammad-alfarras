@@ -193,6 +193,11 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".ui.setup.LivingSetupActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:launchMode="singleTop"

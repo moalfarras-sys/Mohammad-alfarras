@@ -12,7 +12,7 @@ import org.junit.Test
 class LivingSkyModelTest {
     private val hour = 3_600_000L
     // 2026-06-21 00:00 UTC
-    private val midnight = 1_781_913_600_000L
+    private val midnight = 1_782_000_000_000L
     private val rise = midnight + 5 * hour
     private val set = midnight + 21 * hour
 
@@ -36,6 +36,18 @@ class LivingSkyModelTest {
         val phase = SkyMath.moonPhase(1_798_075_680_000L)
         assertEquals(0.5f, phase, 0.03f)
         assertTrue(SkyMath.moonIllumination(phase) > 0.97f)
+    }
+
+    @Test fun moonRisesByPhaseNotByTheClock() {
+        val fullMoon = 1_798_075_680_000L // 2026-12-24 01:28 UTC
+        val arc = SkyMath.moonArc(at(fullMoon, isDay = false))
+        assertTrue("full moon should ride high near midnight", arc != null && arc in 0.35f..0.65f)
+        // Twelve hours later the full moon is below the horizon and must not be drawn.
+        val noonAfter = at(fullMoon + 12 * hour)
+        assertEquals(null, SkyMath.moonArc(noonAfter))
+        assertEquals(0f, SkyRecipe.from(noonAfter).moonVisibility, 0f)
+        // Near new moon (2026-12-09) the moon transits with the sun, so it is down at 01:00.
+        assertEquals(null, SkyMath.moonArc(at(1_796_778_000_000L, isDay = false)))
     }
 
     @Test fun sunsetSkyIsWarmAndNoonSkyIsBlue() {

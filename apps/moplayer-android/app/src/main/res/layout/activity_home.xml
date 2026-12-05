@@ -31,6 +31,13 @@
         android:background="@drawable/living_wallpaper_shade"
         android:visibility="gone" />
 
+    <!-- Living Sky: real sun/moon position, weather, glass drops and wipers behind all content. -->
+    <com.mo.moplayer.ui.living.sky.LivingSkyView
+        android:id="@+id/livingSky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <!-- Retained binding for saved preferences; compact Home keeps the background stable. -->
     <FrameLayout
         android:id="@+id/previewContainer"
@@ -77,6 +84,7 @@
              TOP SIGNALS — weather, match, subscription, clock
              ═══════════════════════════════════════════ -->
         <FrameLayout
+            android:id="@+id/homeHorizonBand"
             android:layout_width="match_parent"
             android:layout_height="@dimen/living_sky_height"
             android:background="@drawable/living_horizon">

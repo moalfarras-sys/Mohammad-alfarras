@@ -3,6 +3,8 @@ package com.mo.moplayer
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +21,6 @@ import com.mo.moplayer.util.TvUiPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,11 +61,14 @@ class ClassicLivingSetupTest {
             frame.recycle()
         }
         fun waitFor(text: String) = compose.waitUntil(8_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        // Keys are only sent once the step has given focus to its first choice, as a remote user would see it.
+        fun focusOn(text: String) = compose.waitUntil(8_000) {
+            compose.onAllNodes(hasText(text, substring = true) and isFocused()).fetchSemanticsNodes().isNotEmpty()
+        }
         fun next() {
             compose.onNodeWithText(res.getString(R.string.living_setup_next)).performClick()
             compose.waitForIdle()
         }
-        fun focusedText(): String? = activity.currentFocus?.let { null }
         val sideways = if (language == "ar") KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         try {
             waitFor(res.getString(R.string.living_language_title))
@@ -72,6 +76,7 @@ class ClassicLivingSetupTest {
             next()
 
             waitFor(res.getString(R.string.living_look_title))
+            focusOn(res.getString(R.string.appearance_cinema))
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN) // Cinema -> Glass
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
             capture("2-look")
@@ -87,18 +92,21 @@ class ClassicLivingSetupTest {
             next()
 
             waitFor(res.getString(R.string.living_clock_title))
+            focusOn(res.getString(R.string.settings_clock_format_24))
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN) // 24h -> 12h
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
             capture("4-clock")
             next()
 
             waitFor(res.getString(R.string.living_library_title))
+            focusOn(res.getString(R.string.living_layout_rows))
             ClassicRemoteInput.press(sideways) // Rows -> Grid
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
             capture("5-library")
             next()
 
             waitFor(res.getString(R.string.living_player_title))
+            focusOn(res.getString(R.string.player_engine_vlc))
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN) // LibVLC -> Media3
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
             capture("6-player")
@@ -113,6 +121,7 @@ class ClassicLivingSetupTest {
             next()
 
             waitFor(res.getString(R.string.living_ready_title))
+            compose.waitUntil(8_000) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
             capture("9-ready")
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER) // "Enter MoPlayer" owns first focus
 
@@ -125,7 +134,6 @@ class ClassicLivingSetupTest {
                 assertEquals(TvUiPreferences.LayoutStyle.GRID, tvUi.layoutStyle.first())
                 assertEquals(PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER, player.playerType.first())
             }
-            assertTrue(focusedText() == null)
         } finally {
             scenario.close()
             runBlocking {

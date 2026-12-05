@@ -1,5 +1,8 @@
 package com.mo.moplayer.ui.home.controllers
 
+import com.mo.moplayer.ui.living.sky.SkyConditions
+import com.mo.moplayer.ui.living.sky.SkyLayer
+import com.mo.moplayer.ui.living.sky.SkyQuality
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Handler
@@ -23,7 +26,6 @@ import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.login.LoginActivity
 import com.mo.moplayer.ui.settings.SettingsActivity
 import com.mo.moplayer.ui.weather.CitySearchDialogHelper
-import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 import com.mo.moplayer.util.BackgroundManager
 import com.mo.moplayer.util.CrashGuard
 import com.mo.moplayer.util.DevicePerformance
@@ -133,6 +135,7 @@ class HomeChromeController(
     }
 
     override fun onResume(owner: LifecycleOwner) {
+        binding.livingSky.setHostRunning(true)
         if (chromeInitialized) {
             startClockLoop()
             startWeatherRefreshLoop()
@@ -141,6 +144,7 @@ class HomeChromeController(
     }
 
     override fun onPause(owner: LifecycleOwner) {
+        binding.livingSky.setHostRunning(false)
         clockHandler.removeCallbacks(clockRunnable)
         weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
         if (chromeInitialized) {
@@ -264,6 +268,11 @@ class HomeChromeController(
     }
 
     private fun setupWeatherOverlay() {
+        // The legacy strip renderer stays in the layout for older screens; Home uses the Living Sky.
+        binding.weatherOverlay.visibility = View.GONE
+        binding.weatherOverlay.pauseAnimation()
+        binding.topBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> syncSkyHorizon() }
+        binding.livingSky.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> syncSkyHorizon() }
         activity.lifecycleScope.launch {
             var weatherWidgetWasVisible: Boolean? = null
             combine(
@@ -272,60 +281,100 @@ class HomeChromeController(
                 },
                 weatherService.weatherEffectsQuality,
                 combine(weatherService.weatherReduceMotion, animationsEnabled) { reduced, motion -> reduced || !motion },
-                weatherService.weatherDisableLightning,
+                combine(weatherService.weatherDisableLightning, backgroundManager.currentTheme) { noLightning, theme ->
+                    noLightning to theme
+                },
                 weatherService.cachedWeather
-            ) { (enabled, mode), quality, reduceMotion, disableLightning, weatherData ->
-                WeatherState(enabled, quality, reduceMotion || mode != ClassicAppearance.LIVING, disableLightning, weatherData, mode != ClassicAppearance.PURE)
+            ) { (enabled, mode), quality, reduceMotion, (disableLightning, wallpaperTheme), weatherData ->
+                WeatherState(enabled, quality, reduceMotion, disableLightning, weatherData, mode, wallpaperTheme)
             }.collect { state ->
                 val weatherVisible = state.enabled && widgetConfig.value.weatherEnabled
-                val effectsAllowed = !CrashGuard.shouldUseSafeMode(activity)
-                val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
                 binding.weatherWidget.visibility = if (weatherVisible) View.VISIBLE else View.GONE
                 if (weatherWidgetWasVisible != weatherVisible) {
                     weatherWidgetWasVisible = weatherVisible
                     binding.root.post { onFocusMapDirty() }
                 }
-                val showOverlay = weatherVisible && state.showHorizon && effectsAllowed &&
-                    effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
-                binding.weatherOverlay.visibility = if (showOverlay) View.VISIBLE else View.GONE
-                if (!showOverlay) {
-                    binding.weatherOverlay.pauseAnimation()
-                }
-                binding.weatherOverlay.setEffectSettings(
-                    quality = state.quality,
-                    reduceMotion = state.reduceMotion,
-                    disableLightning = state.disableLightning
-                )
-                if (showOverlay && isVisualFxStarted() && binding.weatherOverlay.isShown) {
-                    binding.weatherOverlay.startAnimation()
-                }
-                state.weatherData?.let { weatherData ->
-                    val category = weatherService.getWeatherCategory(weatherData.conditionCode)
-                    binding.weatherOverlay.setSunTimes(
-                        weatherData.sunriseEpochMs,
-                        weatherData.sunsetEpochMs,
-                        weatherData.timezone.ifBlank { null }
-                    )
-                    binding.weatherOverlay.setWeatherData(
-                        category = category,
-                        isDay = weatherData.isDay,
-                        params = FullScreenWeatherOverlay.WeatherFxParams(
-                            windSpeedKph = weatherData.windSpeed,
-                            windDegree = weatherData.windDegree,
-                            humidity = weatherData.humidity,
-                            precipMm = weatherData.precipMm,
-                            cloud = weatherData.cloud
-                        )
-                    )
-                    val isPrecipitation = category == WeatherService.WeatherCategory.RAINY ||
-                        category == WeatherService.WeatherCategory.STORMY
-                    if (isPrecipitation && lastWeatherCategory != category && binding.weatherOverlay.isShown) {
-                        binding.weatherOverlay.triggerWiperSweep()
-                    }
-                    lastWeatherCategory = category
-                }
+                applyLivingSky(state, weatherVisible)
             }
         }
+    }
+
+    /**
+     * One environment for Home: the sky follows the real sun and weather, the appearance mode
+     * decides how much of it is shown, and a photo wallpaper keeps only the weather layer.
+     */
+    private fun applyLivingSky(state: WeatherState, weatherVisible: Boolean) {
+        val sky = binding.livingSky
+        val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
+        val showSky = weatherVisible && state.mode != ClassicAppearance.PURE &&
+            !CrashGuard.shouldUseSafeMode(activity) && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
+        val photo = state.wallpaperTheme == BackgroundManager.THEME_CITY_WALLPAPER ||
+            state.wallpaperTheme == BackgroundManager.THEME_CUSTOM_IMAGE
+        val layer = if (photo) SkyLayer.WEATHER_ONLY else SkyLayer.FULL
+        val animated = !state.reduceMotion &&
+            (state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS)
+        val quality = when {
+            !animated -> SkyQuality.STATIC
+            effectiveQuality == WeatherService.EFFECT_QUALITY_HIGH -> SkyQuality.HIGH
+            effectiveQuality == WeatherService.EFFECT_QUALITY_LOW -> SkyQuality.LOW
+            else -> SkyQuality.MEDIUM
+        }
+        sky.setRendering(layer, quality, lightning = !state.disableLightning)
+        sky.setBaseColor(state.mode.background)
+        sky.visibility = if (showSky) View.VISIBLE else View.GONE
+
+        val coversBackground = showSky && layer == SkyLayer.FULL
+        skyCoversBackground = coversBackground
+        binding.animatedBackground.visibility = if (coversBackground) View.INVISIBLE else View.VISIBLE
+        binding.homeHorizonBand.background = if (coversBackground) null else
+            androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)
+
+        val data = state.weatherData
+        val category = data?.let { weatherService.getWeatherCategory(it.conditionCode) }
+        sky.setConditions(
+            if (data == null || category == null) {
+                // No reading yet: show only the real time of day, never invented precipitation.
+                SkyConditions(isDay = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 7..18)
+            } else {
+                SkyConditions(
+                    category = category,
+                    isDay = data.isDay,
+                    sunriseMs = data.sunriseEpochMs,
+                    sunsetMs = data.sunsetEpochMs,
+                    timeZoneId = data.timezone.ifBlank { null },
+                    windKph = data.windSpeed,
+                    windDegree = data.windDegree,
+                    precipMm = data.precipMm,
+                    cloud = data.cloud,
+                    humidity = data.humidity
+                )
+            }
+        )
+        val isPrecipitation = category == WeatherService.WeatherCategory.RAINY ||
+            category == WeatherService.WeatherCategory.STORMY
+        if (isPrecipitation && lastWeatherCategory != category && showSky) sky.triggerWiper()
+        lastWeatherCategory = category
+        syncSkyHorizon()
+    }
+
+    /** The sky window ends where the navigation row ends; content floats over the valley below. */
+    private fun syncSkyHorizon() {
+        val sky = binding.livingSky
+        val anchor = binding.topBar
+        if (sky.height == 0 || anchor.height == 0) return
+        val a = IntArray(2)
+        val b = IntArray(2)
+        anchor.getLocationInWindow(a)
+        sky.getLocationInWindow(b)
+        sky.setHorizon((a[1] - b[1] + anchor.height).toFloat())
+    }
+
+    /** True while an opaque sky hides the static background, so it need not be drawn. */
+    var skyCoversBackground = false
+        private set
+
+    fun setSkyRunning(running: Boolean) {
+        binding.livingSky.setHostRunning(running)
     }
 
     private fun startWeatherRefreshLoop() {
@@ -440,6 +489,7 @@ class HomeChromeController(
         val reduceMotion: Boolean,
         val disableLightning: Boolean,
         val weatherData: WeatherService.WeatherData?,
-        val showHorizon: Boolean
+        val mode: ClassicAppearance,
+        val wallpaperTheme: Int
     )
 }

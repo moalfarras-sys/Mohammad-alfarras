@@ -127,9 +127,9 @@ late Settings content must keep the focused action inside its scroll viewport.
 
 ## Living home presentation
 
-The home clock, weather renderer and clock horizon share the top of
-`activity_home.xml`. Keep content navigation independent of weather data
-availability. Measure rails against the RecyclerView viewport after system
+The home clock and weather widgets share the top of `activity_home.xml`; the
+Living Sky (`livingSky`) paints the whole Home behind them. Keep content
+navigation independent of weather data availability. Measure rails against the RecyclerView viewport after system
 insets and locale scaling. When a short library leaves room, display portrait
 art and a caption. Retain the compact presentation for dense shelves. The
 focused poster must stay reachable after resizing, including in RTL.
@@ -154,12 +154,52 @@ reloads it in an already-open screen. Keep the last valid photo when decoding
 a replacement fails. Run `ClassicAppearanceTest` on a clean emulator profile
 before shipping theme, wallpaper or weather setting changes.
 
+## Living Sky (3.0)
+
+`ui/living/sky` is the single weather and time-of-day renderer for Home and
+the setup preview:
+
+- `SkyModel.kt` is pure Kotlin: sun height from provider sunrise/sunset,
+  moon phase and moon arc (a waning crescent is not up in the evening),
+  palette and weather recipe. `LivingSkyModelTest` covers it; keep new
+  visual rules testable there.
+- `SkySprites` bakes luminance sprites once; `SkyRenderer` keeps particles in
+  fixed pools. Do not allocate shaders, paths or objects per frame.
+- `LivingSky` reads its frame tick only in the draw phase. `SkyQuality.STATIC`
+  never schedules frames; `LivingSkyView.setHostRunning(false)` on pause.
+- `HomeChromeController.applyLivingSky` owns the decision: Pure hides the
+  sky, motion only runs in Living and Glass, reduced motion is STATIC, a city
+  or custom photo keeps only the weather layer. Without a reading the sky
+  shows the real time of day and never invents precipitation.
+- The horizon is the bottom of `topBar`. A brightness-aware scrim keeps the
+  clock and widget text legible on snow, fog and noon skies.
+- Lightning stays at least 6 s apart with gentle amplitude and honours the
+  saved "disable lightning" choice.
+- The legacy `FullScreenWeatherOverlay` remains for Login only. Do not
+  re-enable it on Home.
+
+Run `ClassicHomeVisualTest` with `weatherGallery=true screenshots=true` and
+inspect every scene (day, dawn, golden, dusk, night, rain, storm, snow, fog,
+and the night variants) after changing the sky.
+
 ## Compose migration
 
-The appearance screen is the first Compose for TV screen. Keep it reachable
-from first source setup and the Interface panel. Focus previews a mode.
-Selecting stages it, and Apply saves it. Back and Skip discard staged changes.
-Persist mode IDs by name and keep Living as the default for existing installs.
+Compose screens use `ui/living/LivingDesign.kt` (`LivingTheme`, `LivingPanel`,
+`LivingOption`, `LivingButton`, `LivingSwitch`). Focus scales and lights a
+choice; selection keeps an accent wash, so the two never look alike.
+
+First source setup opens `ui/setup/LivingSetupActivity`, a nine-step wizard
+(language, look, sky, clock, library, player, motion, parental, ready) with
+a live Living Sky and Home preview. Every step writes the stores Settings
+uses. Language applies immediately through recreate, so the draft lives in
+`LivingSetupViewModel`. Sky previews are never saved. Settings > Interface >
+"Personalize MoPlayer" reopens it with `firstSetup = false`.
+`ClassicLivingSetupTest` walks it with the D-pad (`language=en|ar`).
+
+The appearance screen remains the quick editor from the Interface panel.
+Focus previews a mode. Selecting stages it, and Apply saves it. Back and Skip
+discard staged changes. Persist mode IDs by name and keep Living as the
+default for existing installs.
 
 Use `ClassicAppearance` and `ThemeManager.appearance` for both Compose and Views.
 A rendering mode must leave saved provider, parental and player preferences

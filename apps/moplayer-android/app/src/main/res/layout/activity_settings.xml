@@ -873,6 +873,18 @@
                         android:textAllCaps="false"
                         android:textColor="@color/cinematic_text_primary" />
 
+                    <Button
+                        android:id="@+id/btnLivingSetup"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/settings_button_height"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/living_list_surface"
+                        android:stateListAnimator="@null"
+                        android:tag="living_control"
+                        android:text="@string/living_setup_entry"
+                        android:textAllCaps="false"
+                        android:textColor="@color/cinematic_text_primary" />
+
                     <!-- Background Theme -->
                     <LinearLayout
                         android:id="@+id/optionBackground"

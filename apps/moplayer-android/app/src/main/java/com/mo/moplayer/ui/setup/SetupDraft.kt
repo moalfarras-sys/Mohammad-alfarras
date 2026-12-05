@@ -62,5 +62,6 @@ class LivingSetupViewModel : ViewModel() {
     var draft by mutableStateOf(SetupDraft())
     var step by mutableStateOf(SetupStep.LANGUAGE)
     var weather by mutableStateOf<WeatherService.WeatherData?>(null)
+    var weatherCategory by mutableStateOf<WeatherService.WeatherCategory?>(null)
     var cityName by mutableStateOf("")
 }

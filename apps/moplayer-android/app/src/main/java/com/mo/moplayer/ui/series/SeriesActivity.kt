@@ -302,6 +302,7 @@ class SeriesActivity : BaseTvActivity() {
     }
 
     private fun setupSearchButton() {
+        binding.btnBack.setOnClickListener { finish() }
         binding.btnSearch.setOnClickListener { openSearch() }
     }
 
@@ -380,7 +381,9 @@ class SeriesActivity : BaseTvActivity() {
             binding.loadingOverlay.visibility = if (isRefreshing) View.VISIBLE else View.GONE
 
             if (loadState.refresh is LoadState.NotLoading) {
-                if (seriesAdapter.itemCount == 0) {
+                val count = seriesAdapter.itemCount
+                binding.tvItemCount.text = if (count > 0) getString(R.string.favorites_count_format, count) else ""
+                if (count == 0) {
                     binding.networkErrorView.showEmpty(
                             title = getString(R.string.series_empty_title),
                             message = getString(R.string.series_empty_subtitle),
@@ -533,6 +536,9 @@ class SeriesActivity : BaseTvActivity() {
 
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateThemeColor(color)
+        }
         // Update adapter colors for focused items
         if (::seriesAdapter.isInitialized) {
             seriesAdapter.updateThemeColor(color)

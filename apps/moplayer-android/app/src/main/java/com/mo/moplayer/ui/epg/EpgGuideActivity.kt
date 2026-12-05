@@ -8,14 +8,17 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.databinding.ActivityEpgGuideBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.livetv.ArchiveActivity
 import com.mo.moplayer.ui.livetv.LiveTvActivity
+import com.mo.moplayer.util.FocusStyleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -123,9 +126,40 @@ class EpgGuideActivity : BaseTvActivity() {
     }
 
     private fun setupHeaderActions() {
+        binding.btnBack.setOnClickListener { finish() }
         binding.btnPrevDay.setOnClickListener { changeDay(-1) }
         binding.btnNextDay.setOnClickListener { changeDay(1) }
         binding.btnJumpNow.setOnClickListener { jumpToNow() }
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        applyEpgTheme(color, themeManager.appearance.value)
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        applyEpgTheme(getAccentColor(), appearance)
+    }
+
+    private fun applyEpgTheme(color: Int, appearance: ClassicAppearance) {
+        if (color == 0) return
+        if (::guideAdapter.isInitialized) {
+            guideAdapter.updateThemeColor(color, appearance)
+        }
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateThemeColor(color, appearance)
+        }
+        if (::binding.isInitialized) {
+            binding.timeRuler.setAccentColor(color)
+            val padL = binding.btnJumpNow.paddingLeft
+            val padT = binding.btnJumpNow.paddingTop
+            val padR = binding.btnJumpNow.paddingRight
+            val padB = binding.btnJumpNow.paddingBottom
+            binding.btnJumpNow.background = FocusStyleHelper.createChipBackground(this, color, appearance)
+            binding.btnJumpNow.setPadding(padL, padT, padR, padB)
+            binding.btnJumpNow.setTextColor(ContextCompat.getColor(this, R.color.liquid_text_primary))
+        }
     }
 
     private fun changeDay(delta: Int) {

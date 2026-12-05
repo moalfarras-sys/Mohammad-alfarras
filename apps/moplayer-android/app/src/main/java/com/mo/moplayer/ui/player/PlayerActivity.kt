@@ -1,10 +1,12 @@
 package com.mo.moplayer.ui.player
 
+import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -16,7 +18,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Rational
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -26,17 +30,21 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.isVisible
-import com.mo.moplayer.R
+import com.bumptech.glide.Glide
 import com.mo.moplayer.BuildConfig
+import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.ChannelEntity
-import com.mo.moplayer.databinding.ActivityPlayerBinding
+import com.mo.moplayer.data.local.entity.EpisodeEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.data.repository.WatchHistoryRepository
+import com.mo.moplayer.databinding.ActivityPlayerBinding
 import com.mo.moplayer.service.PlaybackService
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.player.engine.PlayerEngine
 import com.mo.moplayer.ui.player.engine.PlayerEngineManager
 import com.mo.moplayer.util.DevicePerformance
+import com.mo.moplayer.util.FocusStyleHelper
 import com.mo.moplayer.util.LivePlaybackRetryPolicy
 import com.mo.moplayer.util.NativeVlcLoader
 import com.mo.moplayer.util.TvRecommendationHelper
@@ -223,6 +231,19 @@ class PlayerActivity : BaseTvActivity() {
     private var liveSupportGeneration = 0L
     private lateinit var performanceTier: DevicePerformance.Tier
 
+    // Live UI polish, touch lock, sleep timer & up-next episode state
+    private var videoWidth = 0
+    private var videoHeight = 0
+    private var isScreenLocked = false
+    private var sleepTimerEndAtMs = 0L
+    private var sleepTimerMinutes = 0
+    private var nextEpisodeEntity: EpisodeEntity? = null
+    private var nextEpisodeShown = false
+    private var nextEpisodeDismissed = false
+    private var nextEpisodeCountdownRemaining = 0
+    private var lastSeekBarAccentColor: Int = 0
+    private lateinit var touchGestureDetector: GestureDetector
+
     // Keep TV awake while a stream is on screen. FLAG_KEEP_SCREEN_ON alone is not enough
     // on some TV boxes that aggressively idle the SoC; pair it with a PARTIAL_WAKE_LOCK
     // for the playback lifecycle.
@@ -308,9 +329,13 @@ class PlayerActivity : BaseTvActivity() {
             }
 
             setupControls()
+            applyPlayerTheme(themeManager.currentAccentColor.value, themeManager.appearance.value)
+            updateEngineBadgeText()
             binding.loadingOverlay.visibility = View.VISIBLE
             if (isLiveStream) {
                 loadLiveSupportData()
+            } else {
+                loadNextEpisodeIfSeries()
             }
 
             // A dead subscription would otherwise spin through buffering + retries before
@@ -545,7 +570,7 @@ class PlayerActivity : BaseTvActivity() {
                         if (isLiveStream) {
                             handleLiveStreamEnded()
                         } else {
-                            finish()
+                            handleVodEnded()
                         }
                     }
                 }
@@ -569,6 +594,11 @@ class PlayerActivity : BaseTvActivity() {
                 updateDuration()
             }
             override fun onVideoSizeChanged(width: Int, height: Int) {
+                if (width > 0 && height > 0) {
+                    videoWidth = width
+                    videoHeight = height
+                    updateEngineBadgeText()
+                }
                 if (engineManager?.isFallbackActive == true && binding.vlcVideoLayout.visibility != View.VISIBLE) {
                     // Switched to VLC fallback; swap surfaces.
                     binding.exoPlayerView.visibility = View.GONE
@@ -721,6 +751,10 @@ class PlayerActivity : BaseTvActivity() {
                                 liveRetryCount = 0
                                 liveRetryScheduled = false
                                 LivePlaybackRetryPolicy.onSuccess()
+                                updateVlcVideoDimensions()
+                            }
+                            MediaPlayer.Event.Vout -> {
+                                updateVlcVideoDimensions()
                             }
                             MediaPlayer.Event.Paused -> {
                                 if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC paused requested=$playbackRequested lifecycle=$pausedForLifecycle")
@@ -733,7 +767,7 @@ class PlayerActivity : BaseTvActivity() {
                                 if (isLiveStream) {
                                     handleLiveStreamEnded()
                                 } else {
-                                    finish()
+                                    handleVodEnded()
                                 }
                             }
                             MediaPlayer.Event.EncounteredError -> {
@@ -777,6 +811,7 @@ class PlayerActivity : BaseTvActivity() {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupControls() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnErrorBack.setOnClickListener { finish() }
@@ -790,9 +825,42 @@ class PlayerActivity : BaseTvActivity() {
         binding.btnGuide.setOnClickListener { toggleChannelDrawer() }
         binding.btnAudio.setOnClickListener { showAudioTrackSheet() }
         binding.btnSubtitles.setOnClickListener { showSubtitleSheet() }
-        binding.btnAspectRatio.setOnClickListener { cycleAspectRatio() }
-        binding.btnSpeed.setOnClickListener { cyclePlaybackSpeed() }
+        binding.btnAspectRatio.setOnClickListener { showAspectRatioSheet() }
+        binding.btnSpeed.setOnClickListener { showSpeedSheet() }
         binding.btnExternalPlayer.setOnClickListener { showExternalPlayerDialog() }
+        binding.btnEngineBadge.setOnClickListener { showEngineSwitchSheet() }
+        binding.btnSleepTimer.setOnClickListener { showSleepTimerSheet() }
+        binding.btnLockScreen.setOnClickListener { setScreenLocked(true) }
+        binding.btnUnlockScreen.setOnClickListener { setScreenLocked(false) }
+        binding.btnPlayNextEpisode.setOnClickListener { playNextEpisode() }
+        binding.btnDismissNextEpisode.setOnClickListener { dismissNextEpisodeCard() }
+
+        touchGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (isScreenLocked) {
+                    flashUnlockButton()
+                } else {
+                    toggleControls()
+                }
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (isScreenLocked || isLiveStream) return false
+                val width = binding.playerTouchLayer.width.takeIf { it > 0 } ?: return false
+                if (e.x < width * 0.5f) {
+                    seekBy(-10_000L)
+                } else {
+                    seekBy(10_000L)
+                }
+                return true
+            }
+        })
+        binding.playerTouchLayer.setOnTouchListener { _, event ->
+            touchGestureDetector.onTouchEvent(event)
+        }
 
         binding.btnRetry.setOnClickListener {
             if (subscriptionExpiredMode) {
@@ -815,6 +883,8 @@ class PlayerActivity : BaseTvActivity() {
                     val duration = currentPlaybackDurationMs()
                     val position = (progress / 100f * duration).toLong()
                     binding.tvPosition.text = formatTime(position)
+                    val current = currentPlaybackPositionMs()
+                    showSeekHud(position - current, position, duration)
                 }
             }
 
@@ -828,6 +898,7 @@ class PlayerActivity : BaseTvActivity() {
                 val position = (progress / 100f * duration).toLong()
                 engineManager?.seekTo(position) ?: run { mediaPlayer?.time = position }
                 seeking = false
+                resetControlsTimeout()
             }
         })
 
@@ -839,6 +910,9 @@ class PlayerActivity : BaseTvActivity() {
 
         listOf(
             binding.btnBack,
+            binding.btnEngineBadge,
+            binding.btnSleepTimer,
+            binding.btnLockScreen,
             binding.btnErrorBack,
             binding.btnPreviousChannel,
             binding.btnRewind,
@@ -856,6 +930,126 @@ class PlayerActivity : BaseTvActivity() {
             view.setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) resetControlsTimeout()
             }
+        }
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        if (::binding.isInitialized) {
+            applyPlayerTheme(getAccentColor().takeIf { it != 0 } ?: themeManager.currentAccentColor.value, appearance)
+        }
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        if (::binding.isInitialized) {
+            applyPlayerTheme(color, themeManager.appearance.value)
+        }
+    }
+
+    private fun setBackgroundPreservingPadding(view: View, drawable: android.graphics.drawable.Drawable) {
+        val l = view.paddingLeft
+        val t = view.paddingTop
+        val r = view.paddingRight
+        val b = view.paddingBottom
+        view.background = drawable
+        view.backgroundTintList = null
+        view.setPadding(l, t, r, b)
+    }
+
+    private fun applyPlayerTheme(accentColor: Int, appearance: ClassicAppearance) {
+        val panelCorner22 = 22f
+        setBackgroundPreservingPadding(
+            binding.bottomControlsBar,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance, cornerRadiusDp = panelCorner22)
+        )
+        setBackgroundPreservingPadding(
+            binding.optionSheetCard,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.channelDrawerPanel,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.errorOverlay,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.externalPlayerCard,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.nextEpisodeCard,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.seekHudPill,
+            FocusStyleHelper.createPanelSurface(this, accentColor, appearance, cornerRadiusDp = 16f)
+        )
+
+        val fgOnAccent = FocusStyleHelper.readableForegroundColor(accentColor)
+        binding.btnPlayPause.background = FocusStyleHelper.createCirclePlayButton(this, accentColor)
+        binding.btnPlayPause.imageTintList = ColorStateList.valueOf(fgOnAccent)
+
+        val iconButtons = listOf(
+            binding.btnBack,
+            binding.btnSleepTimer,
+            binding.btnLockScreen,
+            binding.btnPreviousChannel,
+            binding.btnRewind,
+            binding.btnForward,
+            binding.btnNextChannel,
+            binding.btnGuide,
+            binding.btnSubtitles,
+            binding.btnAudio,
+            binding.btnSpeed,
+            binding.btnAspectRatio,
+            binding.btnExternalPlayer
+        )
+        iconButtons.forEach { btn ->
+            val l = btn.paddingLeft
+            val t = btn.paddingTop
+            val r = btn.paddingRight
+            val b = btn.paddingBottom
+            btn.background = FocusStyleHelper.createGlassIconButton(this, accentColor, appearance)
+            btn.setPadding(l, t, r, b)
+        }
+
+        setBackgroundPreservingPadding(
+            binding.btnEngineBadge,
+            FocusStyleHelper.createChipBackground(this, accentColor, appearance)
+        )
+        setBackgroundPreservingPadding(
+            binding.btnUnlockScreen,
+            FocusStyleHelper.createChipBackground(this, accentColor, appearance)
+        )
+
+        if (lastSeekBarAccentColor != accentColor) {
+            lastSeekBarAccentColor = accentColor
+            binding.seekBar.progressDrawable = FocusStyleHelper.createSeekBarProgressDrawable(this, accentColor)
+            binding.seekBar.thumb = FocusStyleHelper.createSeekBarThumbDrawable(this, accentColor)
+        }
+
+        binding.playerLoadingProgress.indeterminateTintList = ColorStateList.valueOf(accentColor)
+        binding.tvNextEpisodeEyebrow.setTextColor(accentColor)
+        binding.tvSleepTimerBadge.setTextColor(accentColor)
+        binding.ivSeekHudIcon.imageTintList = ColorStateList.valueOf(accentColor)
+        binding.ivUnlockIcon.imageTintList = ColorStateList.valueOf(accentColor)
+
+        val primaryTextColors = buttonStyleHelper.createThemedButtonTextColors()
+        listOf(binding.btnRetry, binding.btnPlayNextEpisode).forEach { btn ->
+            setBackgroundPreservingPadding(btn, buttonStyleHelper.createThemedButtonBackground(this))
+            btn.setTextColor(primaryTextColors)
+        }
+        listOf(
+            binding.btnErrorBack,
+            binding.btnDismissNextEpisode,
+            binding.btnMxPlayer,
+            binding.btnVlcExternal,
+            binding.btnOtherPlayer,
+            binding.btnCancelExternal
+        ).forEach { btn ->
+            setBackgroundPreservingPadding(btn, buttonStyleHelper.createSecondaryButtonBackground(this))
+            btn.setTextColor(getColor(R.color.cinematic_text_primary))
         }
     }
 
@@ -1177,17 +1371,45 @@ class PlayerActivity : BaseTvActivity() {
 
     private fun seekBy(amount: Long) {
         val manager = engineManager
+        val before = currentPlaybackPositionMs()
+        val duration = currentPlaybackDurationMs()
+        val target = if (duration > 0) (before + amount).coerceIn(0, duration) else (before + amount).coerceAtLeast(0)
         if (manager != null) {
             manager.seekBy(amount)
         } else {
-            val currentTime = mediaPlayer?.time ?: 0
-            val duration = mediaPlayer?.length ?: 0
-            val targetTime = currentTime + amount
-            val newTime = if (duration > 0) targetTime.coerceIn(0, duration) else targetTime.coerceAtLeast(0)
-            mediaPlayer?.time = newTime
+            mediaPlayer?.time = target
         }
-        syncPlaybackServiceState()
+        if (!isLiveStream) {
+            showSeekHud(amount, target, duration)
+        }
+        syncPlaybackServiceState(target, duration)
         resetControlsTimeout()
+    }
+
+    private fun showSeekHud(deltaMs: Long, targetPositionMs: Long, durationMs: Long) {
+        val absSec = kotlin.math.abs(deltaMs) / 1000L
+        val formattedDelta = if (absSec >= 60) formatTime(absSec * 1000L) else "${absSec}s"
+        binding.ivSeekHudIcon.setImageResource(
+            if (deltaMs >= 0) R.drawable.ic_forward_10 else R.drawable.ic_replay_10
+        )
+        binding.tvSeekHudDelta.text = getString(
+            if (deltaMs >= 0) R.string.player_seek_delta_forward else R.string.player_seek_delta_backward,
+            formattedDelta
+        )
+        binding.tvSeekHudTarget.text = if (durationMs > 0) {
+            "${formatTime(targetPositionMs)} / ${formatTime(durationMs)}"
+        } else {
+            formatTime(targetPositionMs)
+        }
+        binding.seekHudPill.visibility = View.VISIBLE
+        handler.removeCallbacks(hideSeekHudRunnable)
+        handler.postDelayed(hideSeekHudRunnable, 900L)
+    }
+
+    private val hideSeekHudRunnable = Runnable {
+        if (::binding.isInitialized) {
+            binding.seekHudPill.visibility = View.GONE
+        }
     }
 
     private fun seekToPosition(positionMs: Long) {
@@ -1349,30 +1571,382 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private var aspectRatioIndex = 0
-    private val aspectRatios = arrayOf("16:9", "4:3", "16:10", "2.21:1", "original")
-    private fun cycleAspectRatio() {
-        aspectRatioIndex = (aspectRatioIndex + 1) % aspectRatios.size
-        val mode = when (aspectRatioIndex) {
-            0 -> com.mo.moplayer.ui.player.engine.PlayerEngine.ScaleMode.FIT
-            1 -> com.mo.moplayer.ui.player.engine.PlayerEngine.ScaleMode.FILL
-            2 -> com.mo.moplayer.ui.player.engine.PlayerEngine.ScaleMode.CENTER_CROP
-            else -> com.mo.moplayer.ui.player.engine.PlayerEngine.ScaleMode.ORIGINAL
-        }
-        engineManager?.engine?.setScaleMode(mode) ?: run { mediaPlayer?.aspectRatio = aspectRatios[aspectRatioIndex] }
-        Toast.makeText(this, getString(R.string.player_aspect_format, aspectRatios[aspectRatioIndex]), Toast.LENGTH_SHORT).show()
-        resetControlsTimeout()
+    private val vlcScaleTypes = arrayOf(
+        MediaPlayer.ScaleType.SURFACE_BEST_FIT,
+        MediaPlayer.ScaleType.SURFACE_FILL,
+        MediaPlayer.ScaleType.SURFACE_FIT_SCREEN,
+        MediaPlayer.ScaleType.SURFACE_4_3,
+        MediaPlayer.ScaleType.SURFACE_ORIGINAL
+    )
+    private val scaleModes = arrayOf(
+        PlayerEngine.ScaleMode.FIT,
+        PlayerEngine.ScaleMode.FILL,
+        PlayerEngine.ScaleMode.CENTER_CROP,
+        PlayerEngine.ScaleMode.RATIO_4_3,
+        PlayerEngine.ScaleMode.ORIGINAL
+    )
+
+    private fun showAspectRatioSheet() {
+        val labels = listOf(
+            getString(R.string.player_video_scale_fit),
+            getString(R.string.player_video_scale_fill),
+            getString(R.string.player_video_scale_crop),
+            getString(R.string.player_video_scale_ratio_4_3),
+            getString(R.string.player_video_scale_original)
+        )
+        showOptionSheet(
+            getString(R.string.quality),
+            labels.mapIndexed { index, label ->
+                OptionItem(label = label, selected = index == aspectRatioIndex) {
+                    aspectRatioIndex = index
+                    engineManager?.engine?.setScaleMode(scaleModes[index]) ?: run {
+                        mediaPlayer?.videoScale = vlcScaleTypes[index]
+                    }
+                    hideOptionSheet()
+                    resetControlsTimeout()
+                }
+            }
+        )
     }
 
     private val playbackSpeeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
     private val playbackSpeedLabels = arrayOf("0.5x", "0.75x", "1x", "1.25x", "1.5x", "1.75x", "2x")
     private var currentSpeedIndex = 2 // Default 1x
 
-    private fun cyclePlaybackSpeed() {
-        currentSpeedIndex = (currentSpeedIndex + 1) % playbackSpeeds.size
-        val speed = playbackSpeeds[currentSpeedIndex]
-        engineManager?.setSpeed(speed) ?: run { mediaPlayer?.rate = speed }
-        Toast.makeText(this, getString(R.string.player_speed_format, playbackSpeedLabels[currentSpeedIndex]), Toast.LENGTH_SHORT).show()
-        resetControlsTimeout()
+    private fun showSpeedSheet() {
+        showOptionSheet(
+            getString(R.string.player_speed),
+            playbackSpeedLabels.mapIndexed { index, label ->
+                OptionItem(label = label, selected = index == currentSpeedIndex) {
+                    currentSpeedIndex = index
+                    val speed = playbackSpeeds[index]
+                    engineManager?.setSpeed(speed) ?: run { mediaPlayer?.rate = speed }
+                    hideOptionSheet()
+                    resetControlsTimeout()
+                }
+            }
+        )
+    }
+
+    private fun updateVlcVideoDimensions() {
+        val track = mediaPlayer?.currentVideoTrack ?: return
+        if (track.width > 0 && track.height > 0 && (track.width != videoWidth || track.height != videoHeight)) {
+            videoWidth = track.width
+            videoHeight = track.height
+            updateEngineBadgeText()
+        }
+    }
+
+    private fun isCurrentlyUsingVlc(): Boolean {
+        return engineManager?.isUsingVlc ?: (mediaPlayer != null)
+    }
+
+    private fun updateEngineBadgeText() {
+        if (!::binding.isInitialized) return
+        val engineLabel = getString(
+            if (isCurrentlyUsingVlc()) R.string.player_engine_vlc_short else R.string.player_engine_media3_short
+        )
+        val resLabel = when {
+            videoHeight >= 2160 || videoWidth >= 3840 -> "4K"
+            videoHeight >= 1440 -> "1440p"
+            videoHeight >= 1080 -> "1080p"
+            videoHeight >= 720 -> "720p"
+            videoHeight >= 480 -> "480p"
+            videoHeight > 0 -> "${videoHeight}p"
+            else -> null
+        }
+        binding.btnEngineBadge.text = if (resLabel != null) "$engineLabel • $resLabel" else engineLabel
+    }
+
+    private fun showEngineSwitchSheet() {
+        val usingVlc = isCurrentlyUsingVlc()
+        showOptionSheet(
+            getString(R.string.player_engine_switch),
+            listOf(
+                OptionItem(
+                    label = getString(R.string.player_engine_media3),
+                    selected = !usingVlc
+                ) {
+                    hideOptionSheet()
+                    if (usingVlc) switchPlaybackEngine(useExo = true)
+                },
+                OptionItem(
+                    label = getString(R.string.player_engine_vlc),
+                    selected = usingVlc
+                ) {
+                    hideOptionSheet()
+                    if (!usingVlc) switchPlaybackEngine(useExo = false)
+                }
+            )
+        )
+    }
+
+    private fun switchPlaybackEngine(useExo: Boolean) {
+        val preservedPosition = if (isLiveStream) 0L else currentPlaybackPositionMs().coerceAtLeast(0L)
+        resumePosition = preservedPosition
+        useExoPlayerPrimary = useExo
+        videoWidth = 0
+        videoHeight = 0
+        hasStartedPlayback = false
+        liveRetryCount = 0
+        liveRetryScheduled = false
+        setLoadingOverlayVisible(true)
+
+        activityScope.launch {
+            playerPreferences.setPlayerType(
+                if (useExo) com.mo.moplayer.util.PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER
+                else com.mo.moplayer.util.PlayerPreferences.PLAYER_INTERNAL_VLC
+            )
+        }
+
+        val manager = engineManager
+        if (manager == null) {
+            val oldPlayer = mediaPlayer
+            val oldVlc = libVLC
+            mediaPlayer = null
+            libVLC = null
+            runCatching {
+                oldPlayer?.setEventListener(null)
+                oldPlayer?.detachViews()
+            }
+            Thread({
+                runCatching { oldPlayer?.stop() }
+                runCatching { oldPlayer?.release() }
+                runCatching { oldVlc?.release() }
+            }, "ClassicVlcSwitchRelease").start()
+            initPlaybackEngine()
+        } else {
+            manager.setPrimaryEngine(useExo)
+            restartCurrentStream(startPositionMs = preservedPosition)
+        }
+        updateEngineBadgeText()
+        Toast.makeText(
+            this,
+            getString(
+                R.string.player_switched_engine,
+                getString(if (useExo) R.string.player_engine_media3_short else R.string.player_engine_vlc_short)
+            ),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun showSleepTimerSheet() {
+        val durations = listOf(0, 15, 30, 45, 60, 90)
+        showOptionSheet(
+            getString(R.string.player_sleep_timer),
+            durations.map { minutes ->
+                val label = if (minutes == 0) {
+                    getString(R.string.player_sleep_off)
+                } else {
+                    getString(R.string.player_sleep_minutes, minutes)
+                }
+                OptionItem(label = label, selected = sleepTimerMinutes == minutes) {
+                    setSleepTimer(minutes)
+                    hideOptionSheet()
+                }
+            }
+        )
+    }
+
+    private fun setSleepTimer(minutes: Int) {
+        sleepTimerMinutes = minutes
+        handler.removeCallbacks(sleepTimerTickRunnable)
+        if (minutes <= 0) {
+            sleepTimerEndAtMs = 0L
+            binding.tvSleepTimerBadge.isVisible = false
+            Toast.makeText(this, getString(R.string.player_sleep_cancelled_toast), Toast.LENGTH_SHORT).show()
+            return
+        }
+        sleepTimerEndAtMs = SystemClock.elapsedRealtime() + minutes * 60_000L
+        updateSleepTimerBadge()
+        handler.postDelayed(sleepTimerTickRunnable, 15_000L)
+        Toast.makeText(this, getString(R.string.player_sleep_set_toast, minutes), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateSleepTimerBadge() {
+        if (sleepTimerEndAtMs <= 0L) {
+            binding.tvSleepTimerBadge.isVisible = false
+            return
+        }
+        val remainingMs = sleepTimerEndAtMs - SystemClock.elapsedRealtime()
+        if (remainingMs <= 0L) {
+            binding.tvSleepTimerBadge.isVisible = false
+            saveCurrentProgress()
+            engineManager?.stop() ?: mediaPlayer?.stop()
+            finish()
+            return
+        }
+        val remainingMin = ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+        binding.tvSleepTimerBadge.text = getString(R.string.player_sleep_remaining, remainingMin)
+        binding.tvSleepTimerBadge.isVisible = true
+    }
+
+    private val sleepTimerTickRunnable = object : Runnable {
+        override fun run() {
+            if (isDestroying || isFinishing || isDestroyed || sleepTimerEndAtMs <= 0L) return
+            updateSleepTimerBadge()
+            if (sleepTimerEndAtMs > 0L && !isFinishing) {
+                handler.postDelayed(this, 15_000L)
+            }
+        }
+    }
+
+    private fun setScreenLocked(locked: Boolean) {
+        isScreenLocked = locked
+        handler.removeCallbacks(hideUnlockButtonRunnable)
+        if (locked) {
+            hideControls()
+            flashUnlockButton()
+            Toast.makeText(this, getString(R.string.player_screen_locked), Toast.LENGTH_SHORT).show()
+        } else {
+            binding.btnUnlockScreen.visibility = View.GONE
+            showControls()
+        }
+    }
+
+    private fun flashUnlockButton() {
+        binding.btnUnlockScreen.visibility = View.VISIBLE
+        binding.btnUnlockScreen.requestFocus()
+        handler.removeCallbacks(hideUnlockButtonRunnable)
+        handler.postDelayed(hideUnlockButtonRunnable, 3000L)
+    }
+
+    private val hideUnlockButtonRunnable = Runnable {
+        if (::binding.isInitialized && isScreenLocked) {
+            binding.btnUnlockScreen.visibility = View.GONE
+        }
+    }
+
+    private fun loadNextEpisodeIfSeries() {
+        val sId = seriesId?.takeIf { it.isNotBlank() } ?: return
+        nextEpisodeEntity = null
+        nextEpisodeShown = false
+        nextEpisodeDismissed = false
+        activityScope.launch {
+            val episodes = runCatching { repository.getEpisodes(sId).first() }.getOrNull().orEmpty()
+            if (episodes.isEmpty()) return@launch
+            val sorted = episodes.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber }, { it.episodeId }))
+            val currentIdx = sorted.indexOfFirst { it.episodeId == contentId }.takeIf { it >= 0 }
+                ?: sorted.indexOfFirst {
+                    seasonNumber != null && episodeNumber != null &&
+                        it.seasonNumber == seasonNumber && it.episodeNumber == episodeNumber
+                }
+            if (currentIdx >= 0 && currentIdx + 1 < sorted.size) {
+                nextEpisodeEntity = sorted[currentIdx + 1]
+            }
+        }
+    }
+
+    private fun showNextEpisodeCard(countdownSeconds: Int) {
+        val next = nextEpisodeEntity ?: return
+        if (nextEpisodeDismissed || nextEpisodeShown) return
+        nextEpisodeShown = true
+        nextEpisodeCountdownRemaining = countdownSeconds.coerceAtLeast(3)
+
+        val epLabel = getString(R.string.series_season_episode_short_format, next.seasonNumber, next.episodeNumber)
+        val epTitle = next.title?.takeIf { it.isNotBlank() }?.let { "$epLabel • $it" } ?: epLabel
+        binding.tvNextEpisodeTitle.text = epTitle
+        binding.tvNextEpisodeCountdown.text = getString(R.string.player_starting_in, nextEpisodeCountdownRemaining)
+
+        val thumbUrl = next.cover?.takeIf { it.isNotBlank() } ?: posterUrl
+        if (!thumbUrl.isNullOrBlank()) {
+            Glide.with(this)
+                .load(thumbUrl)
+                .placeholder(R.drawable.ic_movie_placeholder_icon)
+                .error(R.drawable.ic_movie_placeholder_icon)
+                .into(binding.ivNextEpisodeThumb)
+        } else {
+            binding.ivNextEpisodeThumb.setImageResource(R.drawable.ic_movie_placeholder_icon)
+        }
+
+        binding.nextEpisodeCard.visibility = View.VISIBLE
+        binding.btnPlayNextEpisode.requestFocus()
+        handler.removeCallbacks(nextEpisodeCountdownRunnable)
+        handler.postDelayed(nextEpisodeCountdownRunnable, 1000L)
+    }
+
+    private fun dismissNextEpisodeCard() {
+        nextEpisodeDismissed = true
+        handler.removeCallbacks(nextEpisodeCountdownRunnable)
+        binding.nextEpisodeCard.visibility = View.GONE
+    }
+
+    private val nextEpisodeCountdownRunnable = object : Runnable {
+        override fun run() {
+            if (!binding.nextEpisodeCard.isVisible || isDestroying || isFinishing) return
+            nextEpisodeCountdownRemaining--
+            if (nextEpisodeCountdownRemaining <= 0) {
+                playNextEpisode()
+            } else {
+                binding.tvNextEpisodeCountdown.text = getString(R.string.player_starting_in, nextEpisodeCountdownRemaining)
+                handler.postDelayed(this, 1000L)
+            }
+        }
+    }
+
+    private fun markCurrentVodCompleted() {
+        if (contentId.isBlank() || isLiveStream) return
+        val duration = currentPlaybackDurationMs().coerceAtLeast(1L)
+        activityScope.launch {
+            runCatching {
+                watchHistoryRepository.updateWatchProgress(
+                    contentId = contentId,
+                    type = contentType,
+                    name = title,
+                    posterUrl = posterUrl,
+                    positionMs = duration,
+                    durationMs = duration,
+                    seasonNumber = seasonNumber,
+                    episodeNumber = episodeNumber,
+                    seriesId = seriesId,
+                    seriesName = seriesName
+                )
+            }
+        }
+    }
+
+    private fun handleVodEnded() {
+        markCurrentVodCompleted()
+        val next = nextEpisodeEntity
+        if (next != null && !nextEpisodeDismissed) {
+            if (!binding.nextEpisodeCard.isVisible) {
+                showNextEpisodeCard(countdownSeconds = 6)
+            }
+        } else {
+            finish()
+        }
+    }
+
+    private fun playNextEpisode() {
+        val next = nextEpisodeEntity ?: return
+        handler.removeCallbacks(nextEpisodeCountdownRunnable)
+        markCurrentVodCompleted()
+
+        binding.nextEpisodeCard.visibility = View.GONE
+        nextEpisodeEntity = null
+        nextEpisodeShown = false
+        nextEpisodeDismissed = false
+
+        val epTitle = next.title?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.series_season_episode_short_format, next.seasonNumber, next.episodeNumber)
+        val fullTitle = seriesName?.takeIf { it.isNotBlank() }?.let { "$it - $epTitle" } ?: epTitle
+
+        contentId = next.episodeId
+        streamUrl = next.streamUrl
+        title = fullTitle
+        posterUrl = next.cover?.takeIf { it.isNotBlank() } ?: posterUrl
+        seasonNumber = next.seasonNumber
+        episodeNumber = next.episodeNumber
+        resumePosition = 0L
+        videoWidth = 0
+        videoHeight = 0
+
+        binding.tvTitle.text = fullTitle
+        binding.tvSubtitle.text = contentTypeLabel()
+        updateEngineBadgeText()
+        restartCurrentStream(startPositionMs = 0L)
+        syncPlaybackServiceState(0L, 0L)
+        loadNextEpisodeIfSeries()
     }
 
     private fun showExternalPlayerDialog() {
@@ -1388,6 +1962,9 @@ class PlayerActivity : BaseTvActivity() {
         optionSheetVisible = true
         binding.tvOptionSheetTitle.text = title
         binding.optionSheetContent.removeAllViews()
+        val selectedTextColors = buttonStyleHelper.createThemedButtonTextColors()
+        val unselectedTextColor = getColor(R.color.cinematic_text_primary)
+        var initialFocusView: View? = null
         items.forEachIndexed { index, item ->
             val button = Button(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -1396,21 +1973,29 @@ class PlayerActivity : BaseTvActivity() {
                 ).also { lp ->
                     lp.topMargin = if (index == 0) 0 else 8
                 }
-                background = getDrawable(if (item.selected) R.drawable.bg_button_play else R.drawable.bg_button_secondary)
-                text = item.label
+                background = if (item.selected) {
+                    buttonStyleHelper.createThemedButtonBackground(this@PlayerActivity)
+                } else {
+                    buttonStyleHelper.createSecondaryButtonBackground(this@PlayerActivity)
+                }
+                text = if (item.selected) "✓  ${item.label}" else item.label
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                setPadding(22, 16, 22, 16)
                 isAllCaps = false
-                setTextColor(
-                    if (item.selected) resources.getColor(R.color.htc_pure_black, theme)
-                    else resources.getColor(R.color.cinematic_text_primary, theme)
-                )
+                if (item.selected) {
+                    setTextColor(selectedTextColors)
+                } else {
+                    setTextColor(unselectedTextColor)
+                }
                 setOnClickListener { item.onClick.invoke() }
             }
             binding.optionSheetContent.addView(button)
-            if (index == 0) {
-                button.requestFocus()
+            if (item.selected && initialFocusView == null) {
+                initialFocusView = button
             }
         }
         binding.optionSheet.visibility = View.VISIBLE
+        (initialFocusView ?: binding.optionSheetContent.getChildAt(0))?.requestFocus()
     }
 
     private fun hideOptionSheet() {
@@ -1519,6 +2104,10 @@ class PlayerActivity : BaseTvActivity() {
         binding.seekBar.isVisible = !isLiveStream
         binding.tvPosition.isVisible = !isLiveStream
         binding.tvDuration.isVisible = !isLiveStream
+        binding.btnEngineBadge.nextFocusDownId = if (isLiveStream) R.id.btnPlayPause else R.id.seekBar
+        binding.btnSleepTimer.nextFocusDownId = if (isLiveStream) R.id.btnPlayPause else R.id.seekBar
+        binding.btnLockScreen.nextFocusDownId = if (isLiveStream) R.id.btnPlayPause else R.id.seekBar
+        updateEngineBadgeText()
     }
 
     private fun loadLiveSupportData() {
@@ -1581,20 +2170,26 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun createChannelRow(title: String, selected: Boolean, onClick: () -> Unit): View {
+        val selectedTextColors = buttonStyleHelper.createThemedButtonTextColors()
         return Button(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).also { it.bottomMargin = 8 }
-            background = getDrawable(if (selected) R.drawable.bg_button_play else R.drawable.bg_button_secondary)
-            text = title
+            background = if (selected) {
+                buttonStyleHelper.createThemedButtonBackground(this@PlayerActivity)
+            } else {
+                buttonStyleHelper.createSecondaryButtonBackground(this@PlayerActivity)
+            }
+            text = if (selected) "▶  $title" else title
             gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
             isAllCaps = false
             setPadding(18, 16, 18, 16)
-            setTextColor(
-                if (selected) resources.getColor(R.color.htc_pure_black, theme)
-                else resources.getColor(R.color.cinematic_text_primary, theme)
-            )
+            if (selected) {
+                setTextColor(selectedTextColors)
+            } else {
+                setTextColor(getColor(R.color.cinematic_text_primary))
+            }
             setOnClickListener { onClick() }
         }
     }
@@ -1655,6 +2250,10 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun showControls() {
+        if (isScreenLocked) {
+            flashUnlockButton()
+            return
+        }
         controlsVisible = true
         binding.topScrim.visibility = View.VISIBLE
         binding.bottomScrim.visibility = View.VISIBLE
@@ -1740,9 +2339,17 @@ class PlayerActivity : BaseTvActivity() {
         override fun run() {
             if (!seeking) {
                 updateProgress()
+                updateDuration()
             }
-            // Reduced from 1000ms to 2000ms for better performance on TV
-            handler.postDelayed(this, 2000)
+            if (!isLiveStream && nextEpisodeEntity != null && !nextEpisodeDismissed && !nextEpisodeShown) {
+                val pos = currentPlaybackPositionMs()
+                val dur = currentPlaybackDurationMs()
+                if (dur > 30_000L && (dur - pos) in 1..15_000L) {
+                    val sec = ((dur - pos) / 1000L).toInt().coerceIn(5, 15)
+                    showNextEpisodeCard(sec)
+                }
+            }
+            handler.postDelayed(this, 1000)
         }
     }
 
@@ -1928,6 +2535,14 @@ class PlayerActivity : BaseTvActivity() {
             hideChannelDrawer()
             return
         }
+        if (binding.nextEpisodeCard.visibility == View.VISIBLE) {
+            dismissNextEpisodeCard()
+            return
+        }
+        if (isScreenLocked) {
+            setScreenLocked(false)
+            return
+        }
         if (binding.errorOverlay.visibility == View.VISIBLE) {
             finish()
             return
@@ -1957,6 +2572,20 @@ class PlayerActivity : BaseTvActivity() {
                 return true
             }
             return super.onKeyDown(keyCode, event)
+        }
+        if (isScreenLocked) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+                if (binding.btnUnlockScreen.isVisible && binding.btnUnlockScreen.hasFocus()) {
+                    setScreenLocked(false)
+                } else {
+                    flashUnlockButton()
+                }
+                return true
+            }
+            if (keyCode != KeyEvent.KEYCODE_BACK && keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN && keyCode != KeyEvent.KEYCODE_VOLUME_MUTE) {
+                flashUnlockButton()
+                return true
+            }
         }
         
         when (keyCode) {

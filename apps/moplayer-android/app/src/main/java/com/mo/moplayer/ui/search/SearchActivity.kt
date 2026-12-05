@@ -20,11 +20,13 @@ import com.mo.moplayer.databinding.ActivitySearchBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.ContentMenuDetails
 import com.mo.moplayer.ui.common.ContentMenuHelper
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.ui.livetv.LiveTvActivity
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.search.adapters.SearchResultAdapter
 import com.mo.moplayer.ui.series.SeriesDetailActivity
+import com.mo.moplayer.util.FocusStyleHelper
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -117,12 +119,19 @@ class SearchActivity : BaseTvActivity() {
     }
 
     private fun setupSearchInput() {
+        binding.btnClearSearch.setOnClickListener {
+            binding.etSearch.setText("")
+            binding.etSearch.requestFocus()
+        }
+
         // Text watcher for real-time search
         binding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                viewModel.search(s?.toString() ?: "")
+                val query = s?.toString() ?: ""
+                binding.btnClearSearch.isVisible = query.isNotBlank()
+                viewModel.search(query)
             }
         })
 
@@ -206,13 +215,40 @@ class SearchActivity : BaseTvActivity() {
         binding.chipMovies.isSelected = filter == SearchViewModel.SearchFilter.MOVIES
         binding.chipSeries.isSelected = filter == SearchViewModel.SearchFilter.SERIES
 
-        // Update text colors
+        updateChipStyles(getAccentColor(), themeManager.appearance.value)
+    }
+
+    private fun updateChipStyles(color: Int, appearance: ClassicAppearance) {
+        if (!::binding.isInitialized) return
         listOf(binding.chipAll, binding.chipChannels, binding.chipMovies, binding.chipSeries).forEach { chip ->
-            chip.setTextColor(
-                if (chip.isSelected) ContextCompat.getColor(this, R.color.htc_pure_black)
-                else ContextCompat.getColor(this, R.color.htc_text_primary)
-            )
+            if (color != 0) {
+                val padL = chip.paddingLeft
+                val padT = chip.paddingTop
+                val padR = chip.paddingRight
+                val padB = chip.paddingBottom
+                chip.background = FocusStyleHelper.createChipBackground(this, color, appearance)
+                chip.setPadding(padL, padT, padR, padB)
+                chip.setTextColor(
+                    if (chip.isSelected) FocusStyleHelper.readableForegroundColor(color)
+                    else ContextCompat.getColor(this, R.color.htc_text_primary)
+                )
+            } else {
+                chip.setTextColor(
+                    if (chip.isSelected) ContextCompat.getColor(this, R.color.htc_pure_black)
+                    else ContextCompat.getColor(this, R.color.htc_text_primary)
+                )
+            }
         }
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        updateChipStyles(color, themeManager.appearance.value)
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        updateChipStyles(getAccentColor(), appearance)
     }
 
     private fun setupResultsGrid() {

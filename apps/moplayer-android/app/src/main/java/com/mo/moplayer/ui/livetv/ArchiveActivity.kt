@@ -1,13 +1,17 @@
 package com.mo.moplayer.ui.livetv
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,13 +20,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseThemedActivity
-import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.databinding.ActivityArchiveBinding
 import com.mo.moplayer.databinding.ItemArchiveDateBinding
 import com.mo.moplayer.databinding.ItemArchiveProgramBinding
 import com.mo.moplayer.ui.player.PlayerActivity
+import com.mo.moplayer.util.FocusStyleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -151,6 +156,61 @@ class ArchiveActivity : BaseThemedActivity() {
             val child = binding.datesContainer.getChildAt(i)
             child.isSelected = (i == selectedIndex)
         }
+        updateDateTabThemes(getAccentColor(), themeManager.appearance.value)
+    }
+
+    private fun updateDateTabThemes(color: Int, appearance: ClassicAppearance) {
+        if (!::binding.isInitialized || color == 0) return
+        val density = resources.displayMetrics.density
+        val radius = 14f * density
+        val focusStroke = (2f * density).toInt().coerceAtLeast(1)
+        val normalStroke = (1f * density).toInt().coerceAtLeast(1)
+        val baseFill = ColorUtils.blendARGB(appearance.cardBackground, color, appearance.accentTintStrength * 0.6f)
+        val focusOutline = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
+        val normalOutline = ColorUtils.setAlphaComponent(Color.WHITE, 42)
+        val selectedText = FocusStyleHelper.readableForegroundColor(color)
+        val secondaryNormal = ContextCompat.getColor(this, R.color.htc_text_secondary)
+        val primaryNormal = ContextCompat.getColor(this, R.color.htc_text_primary)
+        val tertiaryNormal = ContextCompat.getColor(this, R.color.htc_text_tertiary)
+
+        fun tabRect(fill: Int, stroke: Int, strokeW: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(fill)
+            setStroke(strokeW, stroke)
+        }
+
+        for (i in 0 until binding.datesContainer.childCount) {
+            val child = binding.datesContainer.getChildAt(i)
+            val padL = child.paddingLeft
+            val padT = child.paddingTop
+            val padR = child.paddingRight
+            val padB = child.paddingBottom
+            child.background = StateListDrawable().apply {
+                addState(
+                    intArrayOf(android.R.attr.state_selected, android.R.attr.state_focused),
+                    tabRect(ColorUtils.blendARGB(color, Color.WHITE, 0.14f), Color.WHITE, focusStroke)
+                )
+                addState(intArrayOf(android.R.attr.state_selected), tabRect(color, focusOutline, normalStroke))
+                addState(
+                    intArrayOf(android.R.attr.state_focused),
+                    tabRect(ColorUtils.blendARGB(baseFill, color, 0.24f), focusOutline, focusStroke)
+                )
+                addState(intArrayOf(), tabRect(baseFill, normalOutline, normalStroke))
+            }
+            child.setPadding(padL, padT, padR, padB)
+
+            val isSel = child.isSelected
+            child.findViewById<TextView>(R.id.tvDayName)?.setTextColor(
+                if (isSel) ColorUtils.setAlphaComponent(selectedText, 215) else secondaryNormal
+            )
+            child.findViewById<TextView>(R.id.tvDayNumber)?.setTextColor(
+                if (isSel) selectedText else primaryNormal
+            )
+            child.findViewById<TextView>(R.id.tvMonth)?.setTextColor(
+                if (isSel) ColorUtils.setAlphaComponent(selectedText, 200) else tertiaryNormal
+            )
+        }
     }
 
     private fun setupProgramList() {
@@ -244,7 +304,14 @@ class ArchiveActivity : BaseThemedActivity() {
     }
 
     override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
         binding.epgTimeline.setAccentColor(color)
+        updateDateTabThemes(color, themeManager.appearance.value)
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        updateDateTabThemes(getAccentColor(), appearance)
     }
 
     // Archive Program Adapter

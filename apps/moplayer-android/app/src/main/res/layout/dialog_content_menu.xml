@@ -13,6 +13,7 @@
         android:scrollbars="none">
 
         <LinearLayout
+            android:id="@+id/contentMenuCard"
             android:layout_width="560dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"

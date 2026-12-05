@@ -62,6 +62,7 @@ class MovieDetailActivity : BaseTvActivity() {
     }
 
     private fun setupClickListeners() {
+        binding.btnBack.setOnClickListener { finish() }
         binding.btnPlay.setOnClickListener { playMovie() }
         binding.btnResume.setOnClickListener { resumeMovie() }
         binding.btnFavorite.setOnClickListener { toggleFavorite() }

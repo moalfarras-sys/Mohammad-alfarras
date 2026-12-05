@@ -1,10 +1,13 @@
 package com.mo.moplayer.ui.common
 
+import android.graphics.PorterDuff
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.databinding.ItemContextMenuBinding
+import com.mo.moplayer.ui.common.design.ClassicAppearance
+import com.mo.moplayer.util.FocusStyleHelper
 
 data class ContentMenuItem(
     val id: String,
@@ -15,6 +18,8 @@ data class ContentMenuItem(
 
 class ContentMenuAdapter(
     private val items: List<ContentMenuItem>,
+    private val accentColor: Int,
+    private val appearance: ClassicAppearance,
     private val onItemClick: (ContentMenuItem) -> Unit
 ) : RecyclerView.Adapter<ContentMenuAdapter.MenuItemViewHolder>() {
 
@@ -41,7 +46,7 @@ class ContentMenuAdapter(
 
         init {
             binding.root.setOnClickListener {
-                val position = adapterPosition
+                val position = bindingAdapterPosition
                 if (position != RecyclerView.NO_POSITION) {
                     onItemClick(items[position])
                 }
@@ -49,11 +54,10 @@ class ContentMenuAdapter(
 
             binding.root.setOnFocusChangeListener { view, hasFocus ->
                 if (hasFocus) {
-                    selectedPosition = adapterPosition
-                    // Animate focus
+                    selectedPosition = bindingAdapterPosition
                     view.animate()
-                        .scaleX(1.05f)
-                        .scaleY(1.05f)
+                        .scaleX(1.03f)
+                        .scaleY(1.03f)
                         .setDuration(150)
                         .start()
                 } else {
@@ -67,11 +71,26 @@ class ContentMenuAdapter(
         }
 
         fun bind(item: ContentMenuItem) {
+            val ctx = binding.root.context
+            val padL = binding.root.paddingLeft
+            val padT = binding.root.paddingTop
+            val padR = binding.root.paddingRight
+            val padB = binding.root.paddingBottom
+            binding.root.background = FocusStyleHelper.createLivingControl(ctx, accentColor, appearance)
+            binding.root.setPadding(padL, padT, padR, padB)
+
             binding.tvMenuTitle.text = item.title
             binding.ivMenuIcon.setImageResource(item.icon)
-            
-            // Request focus for first item
-            if (adapterPosition == 0) {
+            binding.ivMenuIcon.setColorFilter(accentColor, PorterDuff.Mode.SRC_IN)
+            binding.menuIconCircle.background = FocusStyleHelper.createBadgePill(
+                accentColor = accentColor,
+                fillAlpha = 28,
+                strokeAlpha = 72,
+                cornerRadiusDp = 22f,
+                density = ctx.resources.displayMetrics.density
+            )
+
+            if (bindingAdapterPosition == 0) {
                 binding.root.post {
                     binding.root.requestFocus()
                 }

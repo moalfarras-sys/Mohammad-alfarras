@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.CategoryEntity
 import com.mo.moplayer.databinding.ItemCategoryBinding
+import com.mo.moplayer.util.FocusStyleHelper
 
 class CategoryAdapter(
     private val onCategoryClick: (CategoryEntity?) -> Unit,
@@ -17,6 +18,14 @@ class CategoryAdapter(
 ) : ListAdapter<CategoryEntity, CategoryAdapter.CategoryViewHolder>(CategoryDiffCallback()) {
 
     private var selectedCategoryId: String = "all"
+    private var themeColor: Int = 0xFF00E5FF.toInt()
+
+    fun updateThemeColor(color: Int) {
+        if (themeColor == color) return
+        themeColor = color
+        val selectedIndex = currentList.indexOfFirst { it.categoryId == selectedCategoryId }
+        if (selectedIndex >= 0) notifyItemChanged(selectedIndex)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CategoryViewHolder {
         val binding = ItemCategoryBinding.inflate(
@@ -60,13 +69,14 @@ class CategoryAdapter(
 
             // Update text color based on selection
             val textColor = if (isSelected) {
-                ContextCompat.getColor(binding.root.context, R.color.htc_accent_green)
+                themeColor
             } else {
                 ContextCompat.getColor(binding.root.context, R.color.htc_text_primary)
             }
             binding.tvCategoryName.setTextColor(textColor)
 
-            // Show selection indicator
+            // Show dynamic selection indicator
+            binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(themeColor)
             binding.selectionIndicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 
             binding.root.setOnClickListener {

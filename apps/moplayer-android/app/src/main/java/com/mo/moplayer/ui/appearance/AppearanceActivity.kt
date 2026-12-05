@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.widget.Toast
 import com.mo.moplayer.R
 import kotlinx.coroutines.CancellationException
-import com.mo.moplayer.util.ThemeManager
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -51,9 +50,7 @@ class AppearanceActivity : BaseTvActivity() {
             compose.setContent {
                 AppearanceScreen(
                     initial = current,
-                    accentColors = ThemeManager.AccentId.entries.associateWith {
-                        themeManager.getAccentOption(it)?.color ?: themeManager.currentAccentColor.value
-                    },
+                    accentColors = themeManager.getAllAccentColors(),
                     canAnimate = DevicePerformance.allowAnimatedBackground(this@AppearanceActivity),
                     firstSetup = firstSetup,
                     onApply = { draft ->

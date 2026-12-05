@@ -226,13 +226,14 @@ class VlcPlayerEngine(
     }
 
     override fun setScaleMode(mode: PlayerEngine.ScaleMode) {
-        val aspectRatio = when (mode) {
-            PlayerEngine.ScaleMode.FIT -> "16:9"
-            PlayerEngine.ScaleMode.FILL -> "fill"
-            PlayerEngine.ScaleMode.CENTER_CROP -> "16:9" // VLC doesn't have exact CENTER_CROP
-            PlayerEngine.ScaleMode.ORIGINAL -> "1:1"
+        val scaleType = when (mode) {
+            PlayerEngine.ScaleMode.FIT -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
+            PlayerEngine.ScaleMode.FILL -> MediaPlayer.ScaleType.SURFACE_FILL
+            PlayerEngine.ScaleMode.CENTER_CROP -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+            PlayerEngine.ScaleMode.RATIO_4_3 -> MediaPlayer.ScaleType.SURFACE_4_3
+            PlayerEngine.ScaleMode.ORIGINAL -> MediaPlayer.ScaleType.SURFACE_ORIGINAL
         }
-        mediaPlayer?.aspectRatio = aspectRatio
+        mediaPlayer?.videoScale = scaleType
     }
 
     override val audioTracks: List<PlayerEngine.TrackInfo>
@@ -335,9 +336,12 @@ class VlcPlayerEngine(
                 engineState = androidx.media3.common.Player.STATE_READY
                 callbacks.toList().forEach { it.onPlaybackStateChanged(engineState) }
                 callbacks.toList().forEach { it.onBuffering(false) }
-                callbacks.toList().forEach { it.onVideoSizeChanged(16, 9) }
+                notifyVideoSizeIfAvailable()
                 callbacks.toList().forEach { it.onIsPlayingChanged(true) }
                 refreshTracks()
+            }
+            MediaPlayer.Event.Vout -> {
+                notifyVideoSizeIfAvailable()
             }
             MediaPlayer.Event.Paused -> {
                 engineState = androidx.media3.common.Player.STATE_READY
@@ -368,6 +372,15 @@ class VlcPlayerEngine(
                     it.onPositionChanged(currentPositionMs, durationMs)
                 }
             }
+        }
+    }
+
+    private fun notifyVideoSizeIfAvailable() {
+        val track = mediaPlayer?.currentVideoTrack
+        val w = track?.width ?: 0
+        val h = track?.height ?: 0
+        if (w > 0 && h > 0) {
+            callbacks.toList().forEach { it.onVideoSizeChanged(w, h) }
         }
     }
 

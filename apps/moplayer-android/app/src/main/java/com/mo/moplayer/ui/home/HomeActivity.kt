@@ -335,6 +335,8 @@ class HomeActivity : BaseTvActivity() {
     }
 
     private fun setupSenseLenses() {
+        binding.topLensScroll.isFocusable = false
+        binding.topLensScroll.isFocusableInTouchMode = false
         binding.btnLensOverview.setOnClickListener { switchHomeLens(HomeLens.OVERVIEW) }
         binding.btnLensForYou.setOnClickListener { switchHomeLens(HomeLens.FOR_YOU) }
         binding.btnLensLiveSaved.setOnClickListener { switchHomeLens(HomeLens.LIVE_AND_SAVED) }

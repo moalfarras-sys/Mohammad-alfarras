@@ -973,18 +973,21 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun setupDpadFocusOverrides() {
+        fun requestDpadFocusTarget(target: View?): Boolean {
+            if (target == null || !target.isShown || !target.isFocusable) return false
+            return if (target.isInTouchMode) {
+                target.requestFocusFromTouch() || target.requestFocus()
+            } else {
+                target.requestFocus()
+            }
+        }
+
         fun moveOnDpad(view: View, up: View?, down: View?) {
             view.setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                 when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_UP -> {
-                        up?.requestFocus()
-                        up != null
-                    }
-                    KeyEvent.KEYCODE_DPAD_DOWN -> {
-                        down?.requestFocus()
-                        down != null
-                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> requestDpadFocusTarget(up)
+                    KeyEvent.KEYCODE_DPAD_DOWN -> requestDpadFocusTarget(down)
                     else -> false
                 }
             }

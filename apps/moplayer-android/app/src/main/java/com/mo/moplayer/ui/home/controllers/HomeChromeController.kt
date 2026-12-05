@@ -98,6 +98,7 @@ class HomeChromeController(
         binding.serverExpiryWidget.setOnClickListener {
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         }
+        binding.root.post { onFocusMapDirty() }
     }
 
     fun updateClockFormat(format: TvUiPreferences.ClockFormat) {

@@ -191,8 +191,23 @@ class HomeFocusController(
             downTarget = binding.newContentBadge,
             upTarget = widgetStripViews.firstOrNull()
         )
-        binding.btnSearch.nextFocusUpId = widgetStripViews.firstOrNull()?.id ?: binding.btnSearch.id
-        binding.btnSurprise.nextFocusUpId = binding.footballWidget.id
+        val startWidget = widgetStripViews.firstOrNull()
+        val endWidget = widgetStripViews.lastOrNull()
+        val middleWidget = binding.weatherWidget.takeIf { it.isShown && it.isFocusable } ?: startWidget
+        val matchWidget = binding.footballWidget.takeIf { it.isShown && it.isFocusable } ?: endWidget
+        startWidget?.id?.let { id ->
+            binding.btnLensOverview.nextFocusUpId = id
+        }
+        middleWidget?.id?.let { id ->
+            binding.btnLensForYou.nextFocusUpId = id
+            binding.btnLensLiveSaved.nextFocusUpId = id
+        }
+        matchWidget?.id?.let { id ->
+            binding.btnSearch.nextFocusUpId = id
+        }
+        endWidget?.id?.let { id ->
+            binding.btnSurprise.nextFocusUpId = id
+        }
 
         val rtl = binding.root.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         if (binding.btnSpotlightPill.visibility == View.VISIBLE) {
@@ -226,7 +241,14 @@ class HomeFocusController(
 
     fun ensureHomeFocus() {
         val focused = activity.currentFocus
-        if (focused != null && focused.isShown && focused.isFocusable) return
+        if (focused != null && focused != binding.topLensScroll && focused.isShown && focused.isFocusable) return
+
+        if (isHomeRowsEmpty()) {
+            if (binding.dockHome.isShown && binding.dockHome.isFocusable) {
+                binding.dockHome.requestFocus()
+                return
+            }
+        }
 
         if (requestPrimaryContentFocus()) {
             return
@@ -284,6 +306,7 @@ class HomeFocusController(
         if (homeEmptyDockFocusApplied) return
         val focused = activity.currentFocus
         val shouldMoveToDock = focused == null ||
+            focused == binding.topLensScroll ||
             isViewInParent(focused, binding.topSignalBar) ||
             focused == binding.homeEmptyState
         if (!shouldMoveToDock) return
@@ -372,6 +395,24 @@ class HomeFocusController(
         if (currentFocusView == binding.newContentBadge) {
             Log.d("HomeFocusPerf", "focusRoute=notifications_to_actions")
             return activeLensButton().requestFocus() || binding.btnSearch.requestFocus()
+        }
+
+        if (isViewInParent(currentFocusView, binding.topBar)) {
+            val widgets = focusableHomeWidgets()
+            if (widgets.isNotEmpty()) {
+                val rect = Rect()
+                currentFocusView.getGlobalVisibleRect(rect)
+                val targetX = rect.centerX()
+                val nearest = widgets.minByOrNull { widget ->
+                    val wr = Rect()
+                    widget.getGlobalVisibleRect(wr)
+                    abs(wr.centerX() - targetX)
+                }
+                if (nearest != null && nearest.requestFocus()) {
+                    Log.d("HomeFocusPerf", "focusRoute=topbar_to_widgets")
+                    return true
+                }
+            }
         }
 
         if (isViewInParent(currentFocusView, binding.topSignalBar)) {

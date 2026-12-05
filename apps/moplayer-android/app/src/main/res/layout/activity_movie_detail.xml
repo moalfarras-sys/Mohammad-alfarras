@@ -164,7 +164,8 @@
                     android:id="@+id/tvYear"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/htc_accent_green"
+                    android:tag="accent_text"
+                    android:textColor="@color/cinematic_cyan"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     tools:text="2008" />
@@ -211,6 +212,7 @@
                 android:layout_weight="1"
                 android:layout_marginVertical="16dp"
                 android:background="@drawable/selector_cinematic_card"
+                android:tag="appearance_card"
                 android:padding="12dp"
                 android:focusable="true"
                 android:scrollbars="none"
@@ -295,6 +297,7 @@
                 <!-- Resume Button (shown when continue watching) -->
                 <Button
                     android:id="@+id/btnResume"
+                    android:tag="secondary_button"
                     android:layout_width="wrap_content"
                     android:layout_height="52dp"
                     android:background="@drawable/bg_button_secondary"
@@ -313,6 +316,7 @@
                 <!-- Add to Favorites -->
                 <ImageButton
                     android:id="@+id/btnFavorite"
+                    android:tag="living_control"
                     android:layout_width="52dp"
                     android:layout_height="52dp"
                     android:background="@drawable/bg_button_icon"
@@ -324,6 +328,7 @@
                 <!-- Watch Trailer Button -->
                 <Button
                     android:id="@+id/btnTrailer"
+                    android:tag="secondary_button"
                     android:layout_width="wrap_content"
                     android:layout_height="52dp"
                     android:background="@drawable/bg_button_secondary"
@@ -361,6 +366,24 @@
 
     </LinearLayout>
 
+    <!-- Floating Back Button (touch-friendly, D-pad accessible) -->
+    <ImageButton
+        android:id="@+id/btnBack"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/living_list_surface"
+        android:contentDescription="@string/cd_back"
+        android:focusable="true"
+        android:nextFocusDown="@id/btnPlay"
+        android:nextFocusRight="@id/movieInfoScroll"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_back"
+        android:tag="living_control" />
+
     <!-- Loading Overlay -->
     <FrameLayout
         android:id="@+id/loadingOverlay"
@@ -373,7 +396,7 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/moplayer_orange" />
+            android:indeterminateTint="@color/cinematic_cyan" />
 
     </FrameLayout>
 

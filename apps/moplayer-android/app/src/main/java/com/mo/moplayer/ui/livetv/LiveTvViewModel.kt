@@ -12,8 +12,8 @@ import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.util.NetworkErrorHandler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +39,18 @@ class LiveTvViewModel @Inject constructor(
 
     private val _nextEpg = MutableLiveData<EpgEntity?>()
     val nextEpg: LiveData<EpgEntity?> = _nextEpg
+
+    private val _channelNowEpg = MutableLiveData<Map<String, EpgEntity>>(emptyMap())
+    val channelNowEpg: LiveData<Map<String, EpgEntity>> = _channelNowEpg
+
+    private val _favoriteChannelIds = MutableLiveData<Set<String>>(emptySet())
+    val favoriteChannelIds: LiveData<Set<String>> = _favoriteChannelIds
+
+    private val _favoritesOnly = MutableLiveData(false)
+    val favoritesOnly: LiveData<Boolean> = _favoritesOnly
+
+    private val _searchQuery = MutableLiveData("")
+    val searchQuery: LiveData<String> = _searchQuery
 
     private var serverId: Long = 0
 
@@ -69,9 +81,14 @@ class LiveTvViewModel @Inject constructor(
     private val _networkError = MutableStateFlow<NetworkErrorHandler.NetworkError?>(null)
     val networkError: StateFlow<NetworkErrorHandler.NetworkError?> = _networkError.asStateFlow()
 
+    private var currentCategoryList = listOf<ChannelEntity>()
     private var currentFilteredList = listOf<ChannelEntity>()
+    private var favoriteIds: Set<String> = emptySet()
+    private var currentSearchQuery: String = ""
     private var loadJob: Job? = null
     private var channelsJob: Job? = null
+    private var favoritesJob: Job? = null
+    private var inlineEpgJob: Job? = null
     private var epgDebounceJob: Job? = null
     private val epgLastFetchByStream = mutableMapOf<Int, Long>()
     private var pendingChannelId: String? = null
@@ -113,6 +130,7 @@ class LiveTvViewModel @Inject constructor(
                 val server = repository.getActiveServerSync()
                 if (server != null) {
                     serverId = server.id
+                    observeFavorites(server.id)
                     // M3U sources with an XMLTV link fill the guide in the background.
                     if (!server.serverType.equals("xtream", ignoreCase = true)) {
                         xmltvEpgRepository.refreshInBackground(server.id)
@@ -134,6 +152,7 @@ class LiveTvViewModel @Inject constructor(
                         Log.e("LiveTvViewModel", "Error loading categories: ${e.message}", e)
                         _networkError.value = networkErrorHandler.categorizeError(e)
                         _categories.value = emptyList()
+                        currentCategoryList = emptyList()
                         currentFilteredList = emptyList()
                         _channels.value = emptyList()
                         _filteredChannels.value = emptyList()
@@ -142,6 +161,8 @@ class LiveTvViewModel @Inject constructor(
                 } else {
                     Log.w("LiveTvViewModel", "No active server found")
                     _categories.value = emptyList()
+                    currentCategoryList = emptyList()
+                    currentFilteredList = emptyList()
                     _channels.value = emptyList()
                     _filteredChannels.value = emptyList()
                     _isLoading.value = false
@@ -152,9 +173,27 @@ class LiveTvViewModel @Inject constructor(
                 Log.e("LiveTvViewModel", "Unexpected error in loadData: ${e.message}", e)
                 _networkError.value = networkErrorHandler.categorizeError(e)
                 _categories.value = emptyList()
+                currentCategoryList = emptyList()
+                currentFilteredList = emptyList()
                 _channels.value = emptyList()
                 _filteredChannels.value = emptyList()
                 _isLoading.value = false
+            }
+        }
+    }
+
+    private fun observeFavorites(serverId: Long) {
+        favoritesJob?.cancel()
+        favoritesJob = viewModelScope.launch {
+            repository.getAllFavorites(serverId).collect { favorites ->
+                favoriteIds = favorites
+                    .filter { it.contentType.equals("channel", ignoreCase = true) }
+                    .map { it.contentId }
+                    .toSet()
+                _favoriteChannelIds.value = favoriteIds
+                if (_favoritesOnly.value == true) {
+                    applyChannelFilters(selectFallback = false)
+                }
             }
         }
     }
@@ -199,6 +238,11 @@ class LiveTvViewModel @Inject constructor(
                     val nextProgram = repository.getNextProgram(streamId, server.id)
                     _currentEpg.postValue(currentProgram)
                     _nextEpg.postValue(nextProgram)
+                    if (currentProgram != null) {
+                        val updated = _channelNowEpg.value.orEmpty().toMutableMap()
+                        updated[channel.channelId] = currentProgram
+                        _channelNowEpg.postValue(updated)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -213,6 +257,30 @@ class LiveTvViewModel @Inject constructor(
             Log.e("LiveTvViewModel", "Error loading EPG: ${e.message}", e)
             _currentEpg.value = null
             _nextEpg.value = null
+        }
+    }
+
+    private fun loadInlineEpgForWindow(channels: List<ChannelEntity>) {
+        inlineEpgJob?.cancel()
+        if (channels.isEmpty() || serverId == 0L) {
+            _channelNowEpg.value = emptyMap()
+            return
+        }
+        inlineEpgJob = viewModelScope.launch {
+            val mapped = withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val streamIds = channels.map { it.streamId }.filter { it > 0 }.distinct()
+                if (streamIds.isEmpty()) return@withContext emptyMap()
+                val byStream = repository.getEpgWindowForChannels(serverId, streamIds, now, now + 1_000L)
+                buildMap<String, EpgEntity> {
+                    channels.forEach { ch ->
+                        val programs = byStream[ch.streamId].orEmpty()
+                        val airing = programs.firstOrNull { it.startTime <= now && it.endTime > now }
+                        if (airing != null) put(ch.channelId, airing)
+                    }
+                }
+            }
+            _channelNowEpg.value = mapped
         }
     }
 
@@ -302,30 +370,79 @@ class LiveTvViewModel @Inject constructor(
     }
 
     fun searchChannels(query: String) {
-        val filtered = if (query.isBlank()) {
-            currentFilteredList
-        } else {
-            currentFilteredList.filter { it.name.contains(query, ignoreCase = true) }
-        }
-        _filteredChannels.value = filtered
+        currentSearchQuery = query
+        _searchQuery.value = query
+        applyChannelFilters(selectFallback = false)
     }
 
-    fun toggleFavorite() {
-        val channel = _currentChannel.value ?: return
+    fun toggleFavoritesOnly() {
+        setFavoritesOnly(_favoritesOnly.value != true)
+    }
+
+    fun setFavoritesOnly(enabled: Boolean) {
+        if (_favoritesOnly.value == enabled) return
+        _favoritesOnly.value = enabled
+        applyChannelFilters(selectFallback = false)
+    }
+
+    private fun applyChannelFilters(selectFallback: Boolean) {
+        val favOnly = _favoritesOnly.value == true
+        val query = currentSearchQuery.trim()
+        var filtered = currentCategoryList
+        if (favOnly) {
+            filtered = filtered.filter { favoriteIds.contains(it.channelId) }
+        }
+        if (query.isNotEmpty()) {
+            filtered = filtered.filter { it.name.contains(query, ignoreCase = true) }
+        }
+        currentFilteredList = filtered
+        _filteredChannels.value = filtered
+
+        if (filtered.isEmpty()) {
+            if (selectFallback) {
+                _currentChannel.value = null
+                _currentChannelIndex.value = 0
+                _filteredChannelIndex.value = 0
+                _currentEpg.postValue(null)
+                _nextEpg.postValue(null)
+            }
+            return
+        }
+
+        val target = pendingChannelId?.let { id ->
+            filtered.firstOrNull { it.channelId == id }
+        } ?: _currentChannel.value?.let { current ->
+            filtered.firstOrNull { it.channelId == current.channelId }
+        } ?: if (selectFallback) filtered.first() else null
+
+        if (target != null) {
+            pendingChannelId = null
+            val selectedIndex = filtered.indexOfFirst { it.channelId == target.channelId }.coerceAtLeast(0)
+            if (_currentChannel.value?.channelId != target.channelId || selectFallback) {
+                _currentChannel.value = target
+                loadEpgForChannel(target, immediate = true)
+            }
+            _currentChannelIndex.value = selectedIndex
+            _filteredChannelIndex.value = selectedIndex
+        }
+    }
+
+    fun toggleFavorite(channel: ChannelEntity? = _currentChannel.value) {
+        val target = channel ?: return
         viewModelScope.launch {
             val server = repository.getActiveServerSync() ?: return@launch
             repository.toggleFavorite(
                 serverId = server.id,
-                contentId = channel.channelId,
+                contentId = target.channelId,
                 contentType = "channel",
-                name = channel.name,
-                iconUrl = channel.streamIcon
+                name = target.name,
+                iconUrl = target.streamIcon
             )
         }
     }
 
     fun loadMoreChannels() {
-        if (channelLoadInFlight || currentFilteredList.size >= channelTotalCount) return
+        if (channelLoadInFlight || currentCategoryList.size >= channelTotalCount) return
         channelWindowSize = (channelWindowSize + CHANNEL_PAGE_SIZE).coerceAtMost(channelTotalCount)
         channelLoadInFlight = true
         observeChannelsForCategory(_selectedCategory.value, resetWindow = false)
@@ -358,35 +475,14 @@ class LiveTvViewModel @Inject constructor(
                 }
 
                 flow.collect { channels ->
-                    currentFilteredList = channels
+                    currentCategoryList = channels
                     _channels.value = channels
-                    _filteredChannels.value = channels
                     Log.d(
                         "LiveTvViewModel",
                         "Loaded window ${channels.size}/$channelTotalCount for category=${categoryId ?: "all"}"
                     )
-
-                    if (channels.isEmpty()) {
-                        _currentChannel.value = null
-                        _currentChannelIndex.value = 0
-                        _filteredChannelIndex.value = 0
-                        _currentEpg.postValue(null)
-                        _nextEpg.postValue(null)
-                    } else {
-                        val selected = pendingChannelId?.let { id ->
-                            channels.firstOrNull { it.channelId == id }
-                        } ?: _currentChannel.value?.let { current ->
-                            channels.firstOrNull { it.channelId == current.channelId }
-                        } ?: channels.first()
-
-                        pendingChannelId = null
-                        val selectedIndex = channels.indexOfFirst { it.channelId == selected.channelId }.coerceAtLeast(0)
-                        _currentChannel.value = selected
-                        _currentChannelIndex.value = selectedIndex
-                        _filteredChannelIndex.value = selectedIndex
-                        loadEpgForChannel(selected, immediate = true)
-                    }
-
+                    applyChannelFilters(selectFallback = true)
+                    loadInlineEpgForWindow(channels)
                     _isLoading.value = false
                     channelLoadInFlight = false
                 }
@@ -395,6 +491,7 @@ class LiveTvViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("LiveTvViewModel", "Error loading category channels: ${e.message}", e)
                 _networkError.value = networkErrorHandler.categorizeError(e)
+                currentCategoryList = emptyList()
                 currentFilteredList = emptyList()
                 _channels.value = emptyList()
                 _filteredChannels.value = emptyList()

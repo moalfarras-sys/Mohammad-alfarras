@@ -240,6 +240,7 @@ class SeriesDetailActivity : BaseTvActivity() {
             }
         } else {
             normalBinding?.apply {
+                btnBack.setOnClickListener { finish() }
                 // Setup long press detector for Play button
                 longPressDetectorPlay =
                         com.mo.moplayer.ui.common.LongPressDetector(
@@ -562,6 +563,24 @@ class SeriesDetailActivity : BaseTvActivity() {
     override fun onStop() {
         super.onStop()
         videoPreviewManager?.cancelScheduledPreview()
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        if (::seasonAdapter.isInitialized) {
+            seasonAdapter.updateThemeColor(color)
+        }
+        tvBinding?.previewPanel?.tvEpisodeNumber?.apply {
+            val l = paddingLeft
+            val t = paddingTop
+            val r = paddingRight
+            val b = paddingBottom
+            background = com.mo.moplayer.util.FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                density = resources.displayMetrics.density
+            )
+            setPadding(l, t, r, b)
+        }
     }
 
     override fun onDestroy() {

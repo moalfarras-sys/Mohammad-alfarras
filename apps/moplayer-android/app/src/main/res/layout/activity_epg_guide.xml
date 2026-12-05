@@ -26,6 +26,18 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/selector_tv_button"
+                android:contentDescription="@string/cd_back"
+                android:focusable="true"
+                android:src="@drawable/ic_back"
+                android:tag="living_control"
+                app:tint="@color/liquid_text_primary" />
+
             <ImageView
                 android:layout_width="26dp"
                 android:layout_height="26dp"
@@ -222,10 +234,12 @@
 
         <!-- ===== Focused-program details ===== -->
         <LinearLayout
+            android:id="@+id/epgDetailsPanel"
             android:layout_width="match_parent"
             android:layout_height="@dimen/epg_details_height"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_panel_floating_glass"
+            android:tag="appearance_panel"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingVertical="12dp">
@@ -241,6 +255,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/ui_body_medium"
+                    android:tag="accent_text"
                     android:textColor="@color/liquid_accent_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"

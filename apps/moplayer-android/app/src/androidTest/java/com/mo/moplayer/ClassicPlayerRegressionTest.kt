@@ -295,6 +295,54 @@ class ClassicPlayerRegressionTest {
         scenario.onActivity { assertEquals(R.id.btnStreamDiagnostics, it.currentFocus?.id) }
     }
 
+    @Test fun engineBadgeOpensSwitcherAndSwapsBetweenMedia3AndVlc() = withPlayer(contentType = "MOVIE") { scenario, player ->
+        awaitPlaying(player)
+        scenario.onActivity { activity ->
+            val badge = activity.findViewById<android.widget.TextView>(R.id.btnEngineBadge)
+            assertEquals(android.view.View.VISIBLE, badge.visibility)
+            badge.performClick()
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+            assertEquals(
+                activity.getString(R.string.player_engine_switch),
+                activity.findViewById<android.widget.TextView>(R.id.tvOptionSheetTitle).text.toString()
+            )
+            val sheetContent = activity.findViewById<android.view.ViewGroup>(R.id.optionSheetContent)
+            assertEquals(2, sheetContent.childCount)
+            sheetContent.getChildAt(1).performClick()
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+            val managerField = PlayerActivity::class.java.getDeclaredField("engineManager").apply { isAccessible = true }
+            val manager = managerField.get(activity) as PlayerEngineManager
+            assertTrue(manager.isUsingVlc)
+            assertTrue(badge.text.toString().startsWith(activity.getString(R.string.player_engine_vlc_short)))
+        }
+        awaitPlaying(player)
+    }
+
+    @Test fun sleepTimerAndScreenLockWorkWithBackUnlock() = withPlayer { scenario, player ->
+        awaitPlaying(player)
+        scenario.onActivity { activity ->
+            activity.findViewById<android.view.View>(R.id.btnSleepTimer).performClick()
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+            assertEquals(
+                activity.getString(R.string.player_sleep_timer),
+                activity.findViewById<android.widget.TextView>(R.id.tvOptionSheetTitle).text.toString()
+            )
+            val sheetContent = activity.findViewById<android.view.ViewGroup>(R.id.optionSheetContent)
+            sheetContent.getChildAt(1).performClick()
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.optionSheet).visibility)
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.tvSleepTimerBadge).visibility)
+
+            activity.findViewById<android.view.View>(R.id.btnLockScreen).performClick()
+            assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.btnUnlockScreen).visibility)
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.bottomControlsBar).visibility)
+        }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_BACK)
+        scenario.onActivity { activity ->
+            assertFalse(activity.isFinishing)
+            assertEquals(android.view.View.GONE, activity.findViewById<android.view.View>(R.id.btnUnlockScreen).visibility)
+        }
+    }
+
     private fun awaitPaused(player: RunningPlayer) {
         // LibVLC pause() returns before its native state transition is observable on some TVs.
         val deadline = SystemClock.elapsedRealtime() + 5_000

@@ -93,6 +93,9 @@ class DeviceActivationActivity : BaseThemedActivity() {
 
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        if (color != 0) {
+            binding.activationBackground.setParticleColor(color)
+        }
         val statusColor = if (ColorUtils.calculateLuminance(color) < 0.25) {
             0xFF8CE9FD.toInt()
         } else {

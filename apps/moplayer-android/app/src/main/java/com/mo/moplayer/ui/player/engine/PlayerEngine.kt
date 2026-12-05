@@ -115,6 +115,6 @@ interface PlayerEngine {
     }
 
     enum class ScaleMode {
-        FIT, FILL, CENTER_CROP, ORIGINAL
+        FIT, FILL, CENTER_CROP, RATIO_4_3, ORIGINAL
     }
 }

@@ -18,7 +18,10 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import com.mo.moplayer.R
 import com.mo.moplayer.data.weather.WeatherService
+import com.mo.moplayer.ui.common.BaseThemedActivity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.util.DisplayScale
+import com.mo.moplayer.util.FocusStyleHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -234,12 +237,17 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         val pad = (6 * density).toInt()
         val gap = (6 * density).toInt()
 
+        val themed = context as? BaseThemedActivity
+        val accentColor = themed?.themeManager?.currentAccentColor?.value
+            ?: ContextCompat.getColor(context, R.color.liquid_accent_primary)
+        val appearance = themed?.themeManager?.appearance?.value ?: ClassicAppearance.LIVING
+
         forecast.take(5).forEachIndexed { index, day ->
             val tile = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
+                background = FocusStyleHelper.createCardSurface(context, accentColor, appearance)
                 setPadding(pad, pad, pad, pad)
-                background = ContextCompat.getDrawable(context, R.drawable.bg_settings_stat_tile)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (index > 0) marginStart = gap
                 }

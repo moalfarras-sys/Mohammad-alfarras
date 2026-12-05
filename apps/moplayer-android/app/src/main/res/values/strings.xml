@@ -883,6 +883,10 @@
     <string name="setup_pink">Rose</string>
     <string name="setup_white">White</string>
     <string name="setup_green">Mint</string>
+    <string name="setup_teal">Teal</string>
+    <string name="setup_amber">Amber</string>
+    <string name="setup_crimson">Crimson</string>
+    <string name="setup_indigo">Indigo</string>
 
     <!-- Weather Conditions & Sense Atmosphere -->
     <string name="weather_cond_clear">Clear</string>
@@ -966,4 +970,49 @@
     <string name="stream_diagnostic_source">Stream kind · %1$s</string>
     <string name="stream_diagnostic_retries">Automatic retries · %1$d</string>
     <string name="stream_diagnostic_buffer">Configured VLC buffer · %1$d ms</string>
+    <string name="appearance_swatch_palette">Theme color</string>
+    <string name="appearance_preview_weather">22° Clear</string>
+    <string name="live_tv_search_hint">Search channels…</string>
+    <string name="live_tv_search_cd">Search channels</string>
+    <string name="live_tv_favorites_filter">Favorites</string>
+    <string name="live_tv_favorites_only_cd">Filter favorite channels</string>
+    <string name="live_tv_quick_actions">Quick actions</string>
+    <string name="live_tv_action_favorite">Favorite</string>
+    <string name="live_tv_action_favorited">Saved</string>
+    <string name="live_tv_action_guide">TV Guide</string>
+    <string name="live_tv_action_catchup">Catch-up (%1$dd)</string>
+    <string name="live_tv_action_options">Options</string>
+    <string name="live_tv_stream_ready">OK to watch · Hold OK for options</string>
+    <string name="live_tv_catchup_supported">Catch-up TV · %1$d days</string>
+    <string name="live_tv_archive_unavailable">No catch-up archive for this channel</string>
+
+    <!-- Player & Surface Enhancements -->
+    <string name="player_engine_switch">Playback Engine</string>
+    <string name="player_engine_media3">Media3 (ExoPlayer)</string>
+    <string name="player_engine_vlc">LibVLC (Fallback / Broad Codecs)</string>
+    <string name="player_engine_media3_short">Media3</string>
+    <string name="player_engine_vlc_short">LibVLC</string>
+    <string name="player_switched_engine">Switched to %1$s</string>
+    <string name="player_sleep_timer">Sleep Timer</string>
+    <string name="player_sleep_off">Off</string>
+    <string name="player_sleep_minutes">%1$d min</string>
+    <string name="player_sleep_remaining">%1$dm</string>
+    <string name="player_sleep_set_toast">Sleep timer set for %1$d minutes</string>
+    <string name="player_sleep_cancelled_toast">Sleep timer cancelled</string>
+    <string name="player_screen_locked">Screen Locked</string>
+    <string name="player_tap_to_unlock">Tap to unlock</string>
+    <string name="player_lock_screen">Lock Screen</string>
+    <string name="player_up_next">UP NEXT</string>
+    <string name="player_play_next">Play Next</string>
+    <string name="player_dismiss">Dismiss</string>
+    <string name="player_starting_in">Starting in %1$ds</string>
+    <string name="player_video_scale_fit">Fit (16:9)</string>
+    <string name="player_video_scale_fill">Fill Screen</string>
+    <string name="player_video_scale_crop">Zoom / Crop</string>
+    <string name="player_video_scale_ratio_4_3">4:3 Classic</string>
+    <string name="player_video_scale_original">Original Size</string>
+    <string name="player_seek_delta_forward">+%1$s</string>
+    <string name="player_seek_delta_backward">-%1$s</string>
+    <string name="favorites_count_format">%1$d items</string>
+    <string name="search_clear">Clear search</string>
 </resources>

@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_preview_panel">
+    android:background="@drawable/bg_preview_panel"
+    android:tag="appearance_panel">
 
     <!-- Video Preview Surface -->
     <FrameLayout
@@ -106,7 +107,8 @@
                     android:background="@drawable/bg_episode_number"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="2dp"
-                    android:textColor="@color/htc_accent_green"
+                    android:tag="accent_text"
+                    android:textColor="@color/cinematic_cyan"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="S1 E1" />
@@ -181,7 +183,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:textColor="@color/htc_accent_green"
+                    android:tag="accent_text"
+                    android:textColor="@color/cinematic_cyan"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="2008" />
@@ -214,6 +217,7 @@
 
                 <Button
                     android:id="@+id/btnPlayPreview"
+                    android:tag="dynamic_button"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
@@ -232,6 +236,7 @@
 
                 <ImageButton
                     android:id="@+id/btnAddToFavorites"
+                    android:tag="living_control"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_marginStart="10dp"
@@ -246,6 +251,7 @@
 
                 <Button
                     android:id="@+id/btnTrailerPreview"
+                    android:tag="secondary_button"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
                     android:layout_marginStart="10dp"
@@ -276,7 +282,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/moplayer_orange"
+        android:indeterminateTint="@color/cinematic_cyan"
         android:visibility="gone" />
 
 </FrameLayout>

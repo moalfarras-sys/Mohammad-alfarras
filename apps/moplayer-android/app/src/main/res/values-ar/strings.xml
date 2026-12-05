@@ -857,6 +857,10 @@
     <string name="setup_pink">وردي</string>
     <string name="setup_white">أبيض</string>
     <string name="setup_green">نعناعي</string>
+    <string name="setup_teal">فيروزي</string>
+    <string name="setup_amber">كهرماني</string>
+    <string name="setup_crimson">قرمزي</string>
+    <string name="setup_indigo">نيلي</string>
 
     <!-- Weather Conditions & Sense Atmosphere -->
     <string name="weather_cond_clear">صافٍ</string>
@@ -940,4 +944,49 @@
     <string name="stream_diagnostic_source">نوع البث · %1$s</string>
     <string name="stream_diagnostic_retries">المحاولات التلقائية · %1$d</string>
     <string name="stream_diagnostic_buffer">ذاكرة VLC المؤقتة · %1$d مللي ثانية</string>
+    <string name="appearance_swatch_palette">لون السمة</string>
+    <string name="appearance_preview_weather">22° صافٍ</string>
+    <string name="live_tv_search_hint">ابحث عن قناة…</string>
+    <string name="live_tv_search_cd">البحث في القنوات</string>
+    <string name="live_tv_favorites_filter">المفضلة</string>
+    <string name="live_tv_favorites_only_cd">تصفية القنوات المفضلة</string>
+    <string name="live_tv_quick_actions">إجراءات سريعة</string>
+    <string name="live_tv_action_favorite">تفضيل</string>
+    <string name="live_tv_action_favorited">مفضلة</string>
+    <string name="live_tv_action_guide">الدليل</string>
+    <string name="live_tv_action_catchup">الأرشيف (%1$dي)</string>
+    <string name="live_tv_action_options">خيارات</string>
+    <string name="live_tv_stream_ready">اضغط OK للمشاهدة • ضغطة مطولة للخيارات</string>
+    <string name="live_tv_catchup_supported">أرشيف القنوات متاح · %1$d أيام</string>
+    <string name="live_tv_archive_unavailable">لا يتوفر أرشيف لهذه القناة</string>
+
+    <!-- تحسينات المشغل والواجهات -->
+    <string name="player_engine_switch">محرك التشغيل</string>
+    <string name="player_engine_media3">Media3 (ExoPlayer)</string>
+    <string name="player_engine_vlc">LibVLC (البديل والترميزات الواسعة)</string>
+    <string name="player_engine_media3_short">Media3</string>
+    <string name="player_engine_vlc_short">LibVLC</string>
+    <string name="player_switched_engine">تم التبديل إلى %1$s</string>
+    <string name="player_sleep_timer">مؤقت النوم</string>
+    <string name="player_sleep_off">إيقاف</string>
+    <string name="player_sleep_minutes">%1$d دقيقة</string>
+    <string name="player_sleep_remaining">%1$dد</string>
+    <string name="player_sleep_set_toast">تم ضبط مؤقت النوم بعد %1$d دقيقة</string>
+    <string name="player_sleep_cancelled_toast">تم إلغاء مؤقت النوم</string>
+    <string name="player_screen_locked">الشاشة مقفلة</string>
+    <string name="player_tap_to_unlock">اضغط لفتح القفل</string>
+    <string name="player_lock_screen">قفل الشاشة</string>
+    <string name="player_up_next">الحلقة التالية</string>
+    <string name="player_play_next">تشغيل التالية</string>
+    <string name="player_dismiss">إغلاق</string>
+    <string name="player_starting_in">يبدأ خلال %1$dث</string>
+    <string name="player_video_scale_fit">ملاءمة (16:9)</string>
+    <string name="player_video_scale_fill">ملء الشاشة</string>
+    <string name="player_video_scale_crop">تكبير / اقتصاص</string>
+    <string name="player_video_scale_ratio_4_3">كلاسيكي 4:3</string>
+    <string name="player_video_scale_original">الحجم الأصلي</string>
+    <string name="player_seek_delta_forward">+%1$s</string>
+    <string name="player_seek_delta_backward">-%1$s</string>
+    <string name="favorites_count_format">%1$d عنصر</string>
+    <string name="search_clear">مسح البحث</string>
 </resources>

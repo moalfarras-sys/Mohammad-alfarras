@@ -2,9 +2,11 @@ package com.mo.moplayer.util
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
+import android.view.Gravity
 import androidx.core.graphics.ColorUtils
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.design.ClassicAppearance
@@ -21,7 +23,166 @@ object FocusStyleHelper {
     private const val CARD_CORNER_RADIUS = 16f
     private const val FOCUS_BORDER_WIDTH = 2f
     private const val OUTER_GLOW_WIDTH = 4f
-    
+
+    fun readableForegroundColor(accentColor: Int): Int {
+        val whiteContrast = ColorUtils.calculateContrast(Color.WHITE, accentColor)
+        val blackContrast = ColorUtils.calculateContrast(Color.BLACK, accentColor)
+        return if (blackContrast >= whiteContrast) Color.BLACK else Color.WHITE
+    }
+
+    fun createGlassIconButton(
+        context: Context,
+        accentColor: Int,
+        appearance: ClassicAppearance = ClassicAppearance.LIVING
+    ): StateListDrawable {
+        val density = context.resources.displayMetrics.density
+        val strokeWidth = (2f * density).toInt().coerceAtLeast(1)
+        val thinStroke = (1f * density).toInt().coerceAtLeast(1)
+        val baseSurface = ColorUtils.setAlphaComponent(appearance.surface, 178)
+        val outlineFocused = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.35f)
+        val outlineNormal = ColorUtils.setAlphaComponent(Color.WHITE, 46)
+
+        fun oval(fill: Int, stroke: Int, strokeW: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(fill)
+            setStroke(strokeW, stroke)
+        }
+        return StateListDrawable().apply {
+            addState(
+                intArrayOf(android.R.attr.state_pressed),
+                oval(ColorUtils.blendARGB(baseSurface, accentColor, 0.42f), accentColor, strokeWidth)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_focused),
+                oval(ColorUtils.blendARGB(baseSurface, accentColor, 0.28f), outlineFocused, strokeWidth)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_selected),
+                oval(ColorUtils.blendARGB(baseSurface, accentColor, 0.24f), accentColor, thinStroke)
+            )
+            addState(intArrayOf(), oval(baseSurface, outlineNormal, thinStroke))
+        }
+    }
+
+    fun createCirclePlayButton(context: Context, accentColor: Int): StateListDrawable {
+        val density = context.resources.displayMetrics.density
+        val focusRing = (2.5f * density).toInt().coerceAtLeast(2)
+        val darker = ColorUtils.blendARGB(accentColor, Color.BLACK, 0.22f)
+        val lighter = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.16f)
+
+        fun circle(start: Int, end: Int, strokeColor: Int = Color.TRANSPARENT, strokeW: Int = 0) =
+            GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(start, end)).apply {
+                shape = GradientDrawable.OVAL
+                if (strokeW > 0) setStroke(strokeW, strokeColor)
+            }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), circle(darker, darker, Color.WHITE, focusRing))
+            addState(intArrayOf(android.R.attr.state_focused), circle(lighter, accentColor, Color.WHITE, focusRing))
+            addState(intArrayOf(), circle(accentColor, darker))
+        }
+    }
+
+    fun createSeekBarProgressDrawable(context: Context, accentColor: Int): LayerDrawable {
+        val density = context.resources.displayMetrics.density
+        val radius = 999f * density
+        val bg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(ColorUtils.setAlphaComponent(Color.WHITE, 64))
+        }
+        val secondary = ClipDrawable(
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(ColorUtils.setAlphaComponent(Color.WHITE, 52))
+            },
+            Gravity.START,
+            ClipDrawable.HORIZONTAL
+        )
+        val progress = ClipDrawable(
+            GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(
+                    ColorUtils.blendARGB(accentColor, Color.BLACK, 0.25f),
+                    ColorUtils.blendARGB(accentColor, Color.WHITE, 0.12f)
+                )
+            ).apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+            },
+            Gravity.START,
+            ClipDrawable.HORIZONTAL
+        )
+        return LayerDrawable(arrayOf(bg, secondary, progress)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.secondaryProgress)
+            setId(2, android.R.id.progress)
+        }
+    }
+
+    fun createSeekBarThumbDrawable(context: Context, accentColor: Int): LayerDrawable {
+        val density = context.resources.displayMetrics.density
+        val outerSize = (28f * density).toInt()
+        val innerSize = (18f * density).toInt()
+        val outer = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setSize(outerSize, outerSize)
+            setColor(ColorUtils.setAlphaComponent(accentColor, 82))
+        }
+        val inner = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setSize(innerSize, innerSize)
+            setColor(Color.WHITE)
+            setStroke((2.5f * density).toInt().coerceAtLeast(2), accentColor)
+        }
+        return LayerDrawable(arrayOf(outer, inner)).apply {
+            setLayerGravity(0, Gravity.CENTER)
+            setLayerGravity(1, Gravity.CENTER)
+        }
+    }
+
+    fun createChipBackground(
+        context: Context,
+        accentColor: Int,
+        appearance: ClassicAppearance = ClassicAppearance.LIVING
+    ): StateListDrawable {
+        val density = context.resources.displayMetrics.density
+        val radius = 999f * density
+        val focusStroke = (2f * density).toInt().coerceAtLeast(1)
+        val normalStroke = (1f * density).toInt().coerceAtLeast(1)
+        val baseFill = ColorUtils.setAlphaComponent(appearance.surface, 175)
+        val focusOutline = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.35f)
+
+        fun pill(fill: Int, stroke: Int, strokeW: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(fill)
+            setStroke(strokeW, stroke)
+        }
+        return StateListDrawable().apply {
+            addState(
+                intArrayOf(android.R.attr.state_selected, android.R.attr.state_focused),
+                pill(ColorUtils.blendARGB(accentColor, Color.WHITE, 0.14f), Color.WHITE, focusStroke)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_selected),
+                pill(accentColor, focusOutline, normalStroke)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_pressed),
+                pill(ColorUtils.blendARGB(baseFill, accentColor, 0.45f), accentColor, focusStroke)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_focused),
+                pill(ColorUtils.blendARGB(baseFill, accentColor, 0.24f), focusOutline, focusStroke)
+            )
+            addState(
+                intArrayOf(),
+                pill(baseFill, ColorUtils.setAlphaComponent(Color.WHITE, 46), normalStroke)
+            )
+        }
+    }
+
     fun createLivingControl(context: Context, accentColor: Int, appearance: ClassicAppearance = ClassicAppearance.LIVING): StateListDrawable {
         val ink = appearance.surface
         val outline = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.28f)
@@ -39,6 +200,60 @@ object FocusStyleHelper {
             addState(intArrayOf(), surface(0f))
         }
     }
+
+    fun createPanelSurface(
+        context: Context,
+        accentColor: Int,
+        appearance: ClassicAppearance = ClassicAppearance.LIVING,
+        cornerRadiusDp: Float = appearance.panelCornerDp
+    ): GradientDrawable {
+        val density = context.resources.displayMetrics.density
+        val tintedFill = ColorUtils.blendARGB(appearance.panelBackground, accentColor, appearance.accentTintStrength)
+        val borderColor = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(Color.WHITE, accentColor, 0.35f),
+            (appearance.panelBorderAlpha * 255).toInt().coerceIn(24, 150)
+        )
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = cornerRadiusDp * density
+            setColor(tintedFill)
+            setStroke((1.2f * density).toInt().coerceAtLeast(1), borderColor)
+        }
+    }
+
+    fun createCardSurface(
+        context: Context,
+        accentColor: Int,
+        appearance: ClassicAppearance = ClassicAppearance.LIVING,
+        cornerRadiusDp: Float = 12f
+    ): GradientDrawable {
+        val density = context.resources.displayMetrics.density
+        val tintedFill = ColorUtils.blendARGB(appearance.cardBackground, accentColor, appearance.accentTintStrength * 0.8f)
+        val borderColor = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(Color.WHITE, accentColor, 0.25f),
+            (appearance.panelBorderAlpha * 180).toInt().coerceIn(16, 110)
+        )
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = cornerRadiusDp * density
+            setColor(tintedFill)
+            setStroke((1f * density).toInt().coerceAtLeast(1), borderColor)
+        }
+    }
+
+    fun createSelectionIndicator(accentColor: Int): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = 6f
+        setColor(ColorUtils.setAlphaComponent(accentColor, 224))
+    }
+
+    fun createBadgePill(accentColor: Int, fillAlpha: Int = 46, strokeAlpha: Int = 140, cornerRadiusDp: Float = 8f, density: Float = 2f): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = cornerRadiusDp * density
+            setColor(ColorUtils.setAlphaComponent(accentColor, fillAlpha))
+            setStroke((1f * density).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(accentColor, strokeAlpha))
+        }
 
     /** One theme-colored outline with a restrained halo; no second competing ring. */
     fun createFocusBorder(accentColor: Int, density: Float = 1f): LayerDrawable = LayerDrawable(arrayOf(

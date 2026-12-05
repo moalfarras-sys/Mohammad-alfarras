@@ -386,9 +386,15 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 child.progressTintList = tint
             }
 
+            val savedLeft = child.paddingLeft
+            val savedTop = child.paddingTop
+            val savedRight = child.paddingRight
+            val savedBottom = child.paddingBottom
+
             if ((child is Button || child is AppCompatButton) && child.tag == "dynamic_button") {
                 child.background = buttonStyleHelper.createThemedButtonBackground(this)
                 child.backgroundTintList = null
+                child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
                 val foreground = buttonStyleHelper.createThemedButtonTextColors()
                 child.setTextColor(foreground)
                 child.compoundDrawableTintList = foreground
@@ -400,8 +406,27 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 glowIndicatorId -> if (glowIndicatorId != 0) child.background = FocusStyleHelper.createDockGlowIndicator(color)
             }
 
+            val appearance = themeManager.appearance.value
             when (child.tag) {
-                "living_control" -> child.background = FocusStyleHelper.createLivingControl(child.context, color, themeManager.appearance.value)
+                "living_control" -> {
+                    child.background = FocusStyleHelper.createLivingControl(child.context, color, appearance)
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "appearance_panel" -> {
+                    child.background = FocusStyleHelper.createPanelSurface(child.context, color, appearance)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "appearance_card" -> {
+                    child.background = FocusStyleHelper.createCardSurface(child.context, color, appearance)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "secondary_button" -> {
+                    child.background = buttonStyleHelper.createSecondaryButtonBackground(child.context)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
                 "accent_text" -> if (child is TextView) child.setTextColor(color)
                 "accent_icon" -> if (child is ImageView) child.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
                 "accent_background" -> child.backgroundTintList = ColorStateList.valueOf(getButtonAccentColor(58))
@@ -409,6 +434,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 "accent_button" -> {
                     child.background = buttonStyleHelper.createThemedButtonBackground(this)
                     child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
                     if (child is TextView) {
                         val foreground = buttonStyleHelper.createThemedButtonTextColors()
                         child.setTextColor(foreground)

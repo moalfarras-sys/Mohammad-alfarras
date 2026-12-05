@@ -278,23 +278,24 @@ class PlayerActivity : BaseTvActivity() {
         seasonNumber = intent.getIntExtra(EXTRA_SEASON_NUMBER, -1).takeIf { it >= 0 }
         episodeNumber = intent.getIntExtra(EXTRA_EPISODE_NUMBER, -1).takeIf { it >= 0 }
 
-        // Check if should use external player
+        // Check stream URL and external player preference
         activityScope.launch {
-            if (!playerPreferences.shouldUseInternalPlayer()) {
-                launchExternalPlayer()
-                finish()
-                return@launch
-            }
-
-            val playerType = playerPreferences.getPlayerType()
-            useExoPlayerPrimary = playerType == com.mo.moplayer.util.PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-
             if (streamUrl.isEmpty()) {
                 Toast.makeText(this@PlayerActivity, getString(R.string.player_no_stream_url), Toast.LENGTH_SHORT).show()
                 finish()
                 return@launch
             }
+
+            if (!playerPreferences.shouldUseInternalPlayer()) {
+                if (launchExternalPlayer()) {
+                    finish()
+                    return@launch
+                }
+            }
+
+            val playerType = playerPreferences.getPlayerType()
+            useExoPlayerPrimary = playerType == com.mo.moplayer.util.PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
             loadPlayerSettings()
 
@@ -378,58 +379,31 @@ class PlayerActivity : BaseTvActivity() {
         }
     }
 
-    private fun launchExternalPlayer() {
-        activityScope.launch {
-            try {
-                val intent = playerPreferences.createExternalPlayerIntent(streamUrl, title)
-                if (intent != null) {
-                    // Add resume position if available
-                    if (resumePosition > 0) {
-                        intent.putExtra("position", resumePosition.toInt())
-                    }
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(
-                        this@PlayerActivity,
-                        getString(R.string.player_external_not_available),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    // Don't finish, fallback to internal player
-                    initInternalPlayer()
+    private suspend fun launchExternalPlayer(): Boolean {
+        return try {
+            val intent = playerPreferences.createExternalPlayerIntent(streamUrl, title)
+            if (intent != null) {
+                // Add resume position if available
+                if (resumePosition > 0) {
+                    intent.putExtra("position", resumePosition.toInt())
                 }
-            } catch (e: Exception) {
+                startActivity(intent)
+                true
+            } else {
                 Toast.makeText(
                     this@PlayerActivity,
-                    getString(R.string.player_external_launch_failed, e.message ?: ""),
+                    getString(R.string.player_external_not_available),
                     Toast.LENGTH_SHORT
                 ).show()
-                // Don't finish, fallback to internal player
-                initInternalPlayer()
+                false
             }
-        }
-    }
-    
-    private suspend fun initInternalPlayer() {
-        binding.tvTitle.text = title
-        binding.tvSubtitle.text = contentTypeLabel()
-
-        if (!startFromBeginning && resumePosition == 0L && contentId.isNotEmpty()) {
-            resumePosition = loadSavedPositionSuspend()
-        }
-
-        loadPlayerSettings()
-        setupControls()
-        binding.loadingOverlay.visibility = View.VISIBLE
-        binding.root.post {
-            if (useExoPlayerPrimary) {
-                initPlaybackEngine()
-            } else {
-                initVLC()
-                playStream()
-            }
-            startClockUpdate()
-            startProgressSaving()
-            showControls()
+        } catch (e: Exception) {
+            Toast.makeText(
+                this@PlayerActivity,
+                getString(R.string.player_external_launch_failed, e.message ?: ""),
+                Toast.LENGTH_SHORT
+            ).show()
+            false
         }
     }
     
@@ -455,6 +429,7 @@ class PlayerActivity : BaseTvActivity() {
     }
     
     private fun startProgressSaving() {
+        handler.removeCallbacks(saveProgressRunnable)
         handler.post(saveProgressRunnable)
     }
     
@@ -553,14 +528,26 @@ class PlayerActivity : BaseTvActivity() {
         engineManager?.addCallback(object : PlayerEngine.Callback {
             override fun onEngineChanged() { attachPlaybackEngineView() }
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == androidx.media3.common.Player.STATE_READY) {
-                    hasStartedPlayback = true
-                    cancelPlaybackOpenTimeout()
-                    handler.removeCallbacks(rebufferShowRunnable)
-                    setLoadingOverlayVisible(false)
-                    binding.errorOverlay.visibility = View.GONE
-                    startProgressUpdate()
-                    updateDuration()
+                when (state) {
+                    androidx.media3.common.Player.STATE_READY -> {
+                        hasStartedPlayback = true
+                        cancelPlaybackOpenTimeout()
+                        handler.removeCallbacks(rebufferShowRunnable)
+                        setLoadingOverlayVisible(false)
+                        binding.errorOverlay.visibility = View.GONE
+                        liveRetryCount = 0
+                        liveRetryScheduled = false
+                        LivePlaybackRetryPolicy.onSuccess()
+                        startProgressUpdate()
+                        updateDuration()
+                    }
+                    androidx.media3.common.Player.STATE_ENDED -> {
+                        if (isLiveStream) {
+                            handleLiveStreamEnded()
+                        } else {
+                            finish()
+                        }
+                    }
                 }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -1717,6 +1704,10 @@ class PlayerActivity : BaseTvActivity() {
         handler.post(progressRunnable)
     }
 
+    private fun stopProgressUpdate() {
+        handler.removeCallbacks(progressRunnable)
+    }
+
     private val progressRunnable = object : Runnable {
         override fun run() {
             if (!seeking) {
@@ -1728,12 +1719,17 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun startClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
         handler.post(clockRunnable)
+    }
+
+    private fun stopClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
     }
 
     private val clockRunnable = object : Runnable {
         override fun run() {
-            val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date())
             binding.tvCurrentTime.text = time
             // Reduced from 60000ms to 30000ms (still reasonable for clock)
             handler.postDelayed(this, 30000)
@@ -1747,9 +1743,9 @@ class PlayerActivity : BaseTvActivity() {
         val seconds = totalSeconds % 60
 
         return if (hours > 0) {
-            String.format("%02d:%02d:%02d", hours, minutes, seconds)
+            String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds)
         } else {
-            String.format("%02d:%02d", minutes, seconds)
+            String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
         }
     }
     
@@ -2060,7 +2056,14 @@ class PlayerActivity : BaseTvActivity() {
             engineManager?.resume() ?: mediaPlayer?.play()
         }
         if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "resume requested=$playbackRequested native=${isPlaybackActive()}")
-        if (engineManager != null || mediaPlayer != null) syncPlaybackServiceState()
+        startClockUpdate()
+        if (engineManager != null || mediaPlayer != null) {
+            syncPlaybackServiceState()
+            startProgressSaving()
+            if (isPlaybackActive()) {
+                startProgressUpdate()
+            }
+        }
         if (engineManager == null && mediaPlayer != null && binding.vlcVideoLayout.visibility == View.VISIBLE) {
             runCatching { mediaPlayer?.attachViews(binding.vlcVideoLayout, null, false, false) }
         }
@@ -2108,6 +2111,8 @@ class PlayerActivity : BaseTvActivity() {
             releasePlaybackWakeLock()
         }
         cancelPlaybackOpenTimeout()
+        stopClockUpdate()
+        stopProgressUpdate()
         handler.removeCallbacks(saveProgressRunnable)
         if (isFinishing) {
             activePlaybackToken++

@@ -1,9 +1,9 @@
 package com.mo.moplayer.ui.activation
 
+import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,7 +11,7 @@ import android.provider.Settings
 import android.util.Base64
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -19,8 +19,12 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.databinding.ActivityDeviceActivationBinding
+import com.mo.moplayer.ui.common.BaseThemedActivity
 import com.mo.moplayer.ui.common.focus.LiquidFocusDelegate
 import com.mo.moplayer.ui.login.LoginActivity
+import com.mo.moplayer.ui.widgets.AnimatedBackground
+import com.mo.moplayer.util.DevicePerformance
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +36,8 @@ import java.security.SecureRandom
 import java.util.EnumMap
 import java.util.Locale
 
-class DeviceActivationActivity : AppCompatActivity() {
+@AndroidEntryPoint
+class DeviceActivationActivity : BaseThemedActivity() {
     private lateinit var binding: ActivityDeviceActivationBinding
     private lateinit var deviceCode: String
     private val activationBaseUrl = BuildConfig.WEB_API_BASE_URL.trimEnd('/')
@@ -46,36 +51,22 @@ class DeviceActivationActivity : AppCompatActivity() {
     private val createRetryRunnable = Runnable { createActivationCode() }
     private var createAttempts = 0
     private var createInFlight = false
+    private var isActivated = false
     private val codePattern = Regex("^MO-[A-HJ-NP-RT-Z2-46789]{4}$")
 
     /** True only for a code the website actually registered (never a locally invented one). */
     private fun hasServerCode(): Boolean = ::deviceCode.isInitialized && deviceCode.matches(codePattern)
 
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(com.mo.moplayer.util.DisplayScale.wrap(newBase))
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) com.mo.moplayer.util.ImmersiveMode.apply(this)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         super.onCreate(savedInstanceState)
-        // Activation waits on the user scanning a QR code with their phone, which can
-        // take a while. Keep the TV awake so the code never disappears behind a dimmed
-        // or sleeping screen.
-        window.addFlags(
-            android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-        )
         binding = ActivityDeviceActivationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.activationBackground.setParticleColor(Color.CYAN)
+        val allowAnimation = DevicePerformance.allowAnimatedBackground(this)
+        binding.activationBackground.setParticleColor(0xFF8CE9FD.toInt())
         binding.activationBackground.setTvOptimizationMode(true)
-        binding.activationBackground.setCinematicMode(true)
+        binding.activationBackground.setCinematicMode(allowAnimation)
+        binding.activationBackground.setAnimationEnabled(allowAnimation)
 
         binding.tvActivationStatus.setText(R.string.activation_creating)
         binding.tvActivationBody.setText(R.string.activation_creating_body)
@@ -98,6 +89,18 @@ class DeviceActivationActivity : AppCompatActivity() {
         binding.btnCheckStatus.requestFocus()
     }
 
+    override fun getAnimatedBackground(): AnimatedBackground = binding.activationBackground
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        val statusColor = if (ColorUtils.calculateLuminance(color) < 0.25) {
+            0xFF8CE9FD.toInt()
+        } else {
+            color
+        }
+        binding.tvActivationStatus.setTextColor(statusColor)
+    }
+
     private fun addRemoteFeedback(view: View) {
         view.setOnFocusChangeListener { focusedView, hasFocus ->
             LiquidFocusDelegate.animateButtonFocus(focusedView, hasFocus)
@@ -113,6 +116,7 @@ class DeviceActivationActivity : AppCompatActivity() {
     private fun createActivationCode() {
         if (createInFlight) return
         createInFlight = true
+        isActivated = false
         deviceCode = ""
         binding.ivQrCode.setImageDrawable(null)
         binding.ivQrCode.visibility = View.INVISIBLE
@@ -131,7 +135,14 @@ class DeviceActivationActivity : AppCompatActivity() {
                     val body = JSONObject().apply {
                         put("publicDeviceId", getOrCreatePublicDeviceId())
                         put("deviceName", "MoPlayer Android TV")
-                        put("deviceType", if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) "android-tv" else "android")
+                        put(
+                            "deviceType",
+                            if (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION) {
+                                "android-tv"
+                            } else {
+                                "android"
+                            }
+                        )
                         put("platform", "android")
                         put("productSlug", "moplayer")
                         put("appVersion", BuildConfig.VERSION_NAME)
@@ -150,7 +161,12 @@ class DeviceActivationActivity : AppCompatActivity() {
                 createAttempts = 0
                 deviceCode = result.deviceCode
                 binding.tvDeviceCode.text = deviceCode
-                val language = if (resources.configuration.locales[0].language == "ar") "ar" else "en"
+                val appLang = com.mo.moplayer.util.DisplayScale.language(this@DeviceActivationActivity)
+                val language = when (appLang) {
+                    com.mo.moplayer.util.DisplayScale.LANGUAGE_ARABIC -> "ar"
+                    com.mo.moplayer.util.DisplayScale.LANGUAGE_ENGLISH -> "en"
+                    else -> if (resources.configuration.locales[0].language == "ar") "ar" else "en"
+                }
                 val qrUrl = "$activationBaseUrl/$language/activate?product=moplayer&code=$deviceCode"
                 val qr = withContext(Dispatchers.Default) { createQrBitmap(qrUrl, 640) }
                 binding.ivQrCode.setImageBitmap(qr)
@@ -231,8 +247,6 @@ class DeviceActivationActivity : AppCompatActivity() {
                     if (scheduleNext) schedulePolling()
                 }
                 "expired", "invalid" -> {
-                    // The 15-minute code ran out (or the website no longer knows it): replace it
-                    // with a fresh one right away instead of leaving a dead QR on screen.
                     pollHandler.removeCallbacks(pollRunnable)
                     activationPrefs.edit().putString("activation_status", "expired").apply()
                     setAddSourceEnabled(false)
@@ -311,6 +325,7 @@ class DeviceActivationActivity : AppCompatActivity() {
     }
 
     private fun handleActivated() {
+        isActivated = true
         pollHandler.removeCallbacks(pollRunnable)
         activationPrefs.edit()
             .putString("activation_status", "activated")
@@ -325,7 +340,9 @@ class DeviceActivationActivity : AppCompatActivity() {
         binding.btnAddSource.requestFocus()
 
         pollHandler.postDelayed({
-            openAddSource(finishOnly = false)
+            if (!isFinishing && !isDestroyed) {
+                openAddSource(finishOnly = false)
+            }
         }, 1200)
     }
 
@@ -388,6 +405,23 @@ class DeviceActivationActivity : AppCompatActivity() {
             }
         }
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!isActivated && !createInFlight) {
+            if (hasServerCode()) {
+                schedulePolling()
+            } else if (::binding.isInitialized) {
+                createActivationCode()
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        pollHandler.removeCallbacks(pollRunnable)
+        pollHandler.removeCallbacks(createRetryRunnable)
     }
 
     override fun onDestroy() {

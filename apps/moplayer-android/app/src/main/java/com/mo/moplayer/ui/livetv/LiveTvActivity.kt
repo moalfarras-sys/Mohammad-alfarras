@@ -159,7 +159,6 @@ class LiveTvActivity : BaseTvActivity() {
         setupGroupList()
         setupChannelList()
         setupTouchSupport()
-        startClockUpdate()
         binding.btnOpenGuide.setOnClickListener { launchGuide() }
 
         // Check for direct channel navigation
@@ -1332,7 +1331,7 @@ class LiveTvActivity : BaseTvActivity() {
         }
 
         viewModel.isLoading.observe(this) { isLoading ->
-            binding.loadingOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
+            setLoadingOverlayVisible(isLoading)
         }
 
         // Observe EPG changes
@@ -1383,7 +1382,7 @@ class LiveTvActivity : BaseTvActivity() {
             channelSwitchCount++
             lastChannelSwitchStartedAtMs = SystemClock.uptimeMillis()
             currentChannel = channel
-            binding.loadingOverlay.visibility = View.VISIBLE
+            setLoadingOverlayVisible(true)
             // The idle card ("Press OK to open the channel browser") is only for an empty screen;
             // while a channel opens the loading spinner is shown instead.
             binding.liveIdleBackdrop.visibility = View.GONE
@@ -1402,7 +1401,7 @@ class LiveTvActivity : BaseTvActivity() {
 
             // Check if LibVLC is still null after init (failed to initialize)
             if (libVLC == null) {
-                binding.loadingOverlay.visibility = View.GONE
+                setLoadingOverlayVisible(false)
                 android.widget.Toast.makeText(
                                 this,
                                 getString(R.string.player_not_available_restart),
@@ -1458,7 +1457,7 @@ class LiveTvActivity : BaseTvActivity() {
             scheduleLiveOpenTimeout(requestToken)
         } catch (e: Exception) {
             e.printStackTrace()
-            binding.loadingOverlay.visibility = View.GONE
+            setLoadingOverlayVisible(false)
             showError(getString(R.string.error_stream_failed))
         }
     }
@@ -1837,13 +1836,18 @@ class LiveTvActivity : BaseTvActivity() {
     private val hideOverlayRunnable = Runnable { hideOverlay() }
 
     private fun startClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
         handler.post(clockRunnable)
+    }
+
+    private fun stopClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
     }
 
     private val clockRunnable =
             object : Runnable {
                 override fun run() {
-                    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                    val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date())
                     binding.tvClock.text = time
                     binding.tvInfoBarClock.text = time
                     // No seconds shown; update less frequently to reduce UI churn on TV devices.
@@ -1904,6 +1908,7 @@ class LiveTvActivity : BaseTvActivity() {
             }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (!isOverlayInteractive()) {
+                    playbackArmed = true
                     viewModel.previousChannel()
                     showChannelInfoBriefly()
                     return true
@@ -1914,6 +1919,7 @@ class LiveTvActivity : BaseTvActivity() {
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (!isOverlayInteractive()) {
+                    playbackArmed = true
                     viewModel.nextChannel()
                     showChannelInfoBriefly()
                     return true
@@ -1922,30 +1928,31 @@ class LiveTvActivity : BaseTvActivity() {
                     // Don't consume - let RecyclerView handle navigation
                 }
             }
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (isOverlayInteractive()) {
                     resetOverlayTimeout()
-                    if (isFocusInside(binding.rvChannels)) {
-                        return focusSelectedGroup()
-                    }
-                    // Don't consume - let focus system handle panel navigation
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (isOverlayInteractive()) {
-                    resetOverlayTimeout()
-                    if (isFocusInside(binding.rvGroups)) {
-                        return focusChannelAt(0)
+                    val isRtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                    val towardChannels = if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                    val towardGroups = if (isRtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                    when {
+                        keyCode == towardGroups && isFocusInside(binding.rvChannels) -> {
+                            return focusSelectedGroup()
+                        }
+                        keyCode == towardChannels && (isFocusInside(binding.rvGroups) || currentFocus?.id == R.id.btnOpenGuide) -> {
+                            return focusChannelAt(0)
+                        }
                     }
                     // Don't consume - let focus system handle panel navigation
                 }
             }
             KeyEvent.KEYCODE_CHANNEL_UP -> {
+                playbackArmed = true
                 viewModel.previousChannel()
                 showChannelInfoBriefly()
                 return true
             }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                playbackArmed = true
                 viewModel.nextChannel()
                 showChannelInfoBriefly()
                 return true
@@ -1987,14 +1994,17 @@ class LiveTvActivity : BaseTvActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && isOverlayInteractive()) {
+            val isRtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val towardChannels = if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            val towardGroups = if (isRtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
             when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (!isFocusInside(binding.rvChannels)) {
+                towardChannels -> {
+                    if (isFocusInside(binding.rvGroups) || currentFocus?.id == R.id.btnOpenGuide) {
                         resetOverlayTimeout()
                         return focusChannelAt(0)
                     }
                 }
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                towardGroups -> {
                     if (isFocusInside(binding.rvChannels)) {
                         resetOverlayTimeout()
                         return focusSelectedGroup()
@@ -2018,6 +2028,7 @@ class LiveTvActivity : BaseTvActivity() {
         super.onResume()
         isSurfaceReadyForMain = true
         attachMainViewsIfNeeded()
+        startClockUpdate()
         if (resumeChannelOnForeground) {
             resumeChannelOnForeground = false
             currentChannel?.let { playChannel(it) }
@@ -2027,6 +2038,7 @@ class LiveTvActivity : BaseTvActivity() {
     override fun onPause() {
         super.onPause()
         isSurfaceReadyForMain = false
+        stopClockUpdate()
         stopVideoPreview()
         if (isFinishing) {
             mediaPlayer?.pause()

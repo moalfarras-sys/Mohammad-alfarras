@@ -69,7 +69,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="10dp"
-                        android:textColor="@color/moplayer_orange"
+                        android:textColor="@color/living_focus"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:fontFamily="@font/ui_body_medium"
@@ -186,7 +186,7 @@
         android:layout_height="22dp"
         android:layout_gravity="center"
         android:visibility="gone"
-        android:indeterminateTint="@color/moplayer_orange"
+        android:indeterminateTint="@color/living_focus"
         tools:visibility="visible" />
 
 </FrameLayout>

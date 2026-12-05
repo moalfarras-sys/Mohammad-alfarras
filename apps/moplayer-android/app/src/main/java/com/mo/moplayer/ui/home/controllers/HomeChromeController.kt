@@ -48,6 +48,7 @@ class HomeChromeController(
     private val backgroundManager: BackgroundManager,
     private val widgetConfig: StateFlow<AppRemoteConfig>,
     private val shouldUseReducedStartupVisuals: () -> Boolean,
+    private val isVisualFxStarted: () -> Boolean,
     private val onFocusMapDirty: () -> Unit
 ) : DefaultLifecycleObserver {
 
@@ -86,14 +87,14 @@ class HomeChromeController(
         binding.flipClockContainer.isVisible = true
         binding.tvHomeTime.isVisible = false
         applyHomeWidgetPerformanceMode()
+        binding.weatherOverlay.isVisible = false
+        binding.weatherOverlay.pauseAnimation()
         setupWeather()
         setupFootballWidget()
         binding.flipClockContainer.setOnClickListener { showWeatherDetailsOverlay() }
         binding.serverExpiryWidget.setOnClickListener {
             activity.startActivity(Intent(activity, SettingsActivity::class.java))
         }
-        binding.weatherOverlay.isVisible = false
-        binding.weatherOverlay.pauseAnimation()
     }
 
     fun updateClockFormat(format: TvUiPreferences.ClockFormat) {
@@ -243,7 +244,18 @@ class HomeChromeController(
         }
         activity.lifecycleScope.launch {
             val first = weatherService.cachedWeather.first()
-            first?.let { binding.weatherDetailsOverlay.show(it) }
+            if (first != null) {
+                binding.weatherDetailsOverlay.show(first)
+            } else {
+                val res = weatherService.fetchWeather(forceRefresh = true)
+                res.onSuccess { data ->
+                    binding.weatherDetailsOverlay.show(data)
+                }.onFailure { err ->
+                    binding.weatherDetailsOverlay.showError(
+                        err.message?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.error_connection)
+                    )
+                }
+            }
         }
     }
 
@@ -269,13 +281,10 @@ class HomeChromeController(
                     weatherWidgetWasVisible = weatherVisible
                     binding.root.post { onFocusMapDirty() }
                 }
-                binding.weatherOverlay.visibility = when {
-                    !weatherVisible -> View.GONE
-                    !effectsAllowed -> View.GONE
-                    effectiveQuality == WeatherService.EFFECT_QUALITY_OFF -> View.GONE
-                    else -> View.VISIBLE
-                }
-                if (!effectsAllowed || effectiveQuality == WeatherService.EFFECT_QUALITY_OFF) {
+                val showOverlay = weatherVisible && effectsAllowed &&
+                    effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
+                binding.weatherOverlay.visibility = if (showOverlay) View.VISIBLE else View.GONE
+                if (!showOverlay) {
                     binding.weatherOverlay.pauseAnimation()
                 }
                 binding.weatherOverlay.setEffectSettings(
@@ -283,9 +292,16 @@ class HomeChromeController(
                     reduceMotion = state.reduceMotion,
                     disableLightning = state.disableLightning
                 )
+                if (showOverlay && isVisualFxStarted() && binding.weatherOverlay.isShown) {
+                    binding.weatherOverlay.startAnimation()
+                }
                 state.weatherData?.let { weatherData ->
                     val category = weatherService.getWeatherCategory(weatherData.conditionCode)
-                    binding.weatherOverlay.setSunTimes(weatherData.sunriseEpochMs, weatherData.sunsetEpochMs)
+                    binding.weatherOverlay.setSunTimes(
+                        weatherData.sunriseEpochMs,
+                        weatherData.sunsetEpochMs,
+                        weatherData.timezone.ifBlank { null }
+                    )
                     binding.weatherOverlay.setWeatherData(
                         category = category,
                         isDay = weatherData.isDay,

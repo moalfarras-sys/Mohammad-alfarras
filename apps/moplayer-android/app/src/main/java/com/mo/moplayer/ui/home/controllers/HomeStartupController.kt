@@ -35,7 +35,9 @@ class HomeStartupController(
     private val appRemoteConfigService: AppRemoteConfigService,
     private val smartRefreshManager: SmartRefreshManager,
     private val isChromeInitialized: () -> Boolean,
+    private val shouldUseReducedStartupVisuals: () -> Boolean,
     private val onInitializeChrome: () -> Unit,
+    private val onVisualEffectsUnlocked: () -> Unit,
     private val onSilentRefreshStarted: () -> Unit,
     private val onFocusMapDirty: () -> Unit
 ) : DefaultLifecycleObserver {
@@ -129,11 +131,12 @@ class HomeStartupController(
     }
 
     private fun startVisualEffectsIfNeeded() {
+        deferHeavyVisuals = shouldUseReducedStartupVisuals()
         visualFxStarted = true
+        onVisualEffectsUnlocked()
         if (binding.weatherOverlay.isShown) binding.weatherOverlay.startAnimation()
         binding.previewContainer.isVisible = false
         binding.previewInfoPanel.isVisible = false
-        binding.animatedBackground.alpha = 1f
         CrashGuard.markStable(activity)
     }
 

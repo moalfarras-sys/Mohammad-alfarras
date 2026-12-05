@@ -93,7 +93,7 @@ All three populated shelves must fit together above the dock at each interface
 size, in Arabic and English. Home uses its own compact holder/view type; never
 share that holder with portrait library grids. Progress-only changes must update
 the real Room-to-UI path without reloading covers, fading rows or stealing focus.
-Keep Home's preview and weather layers hidden during D-pad browsing. Settings
+Keep the full-screen preview hidden while browsing shelves. The clock horizon owns weather and stays behind the navigation controls. Settings
 horizontal controls must keep their neighbors in RTL and return to the category
 rail only at the physical edge; hidden options cannot be focus targets.
 

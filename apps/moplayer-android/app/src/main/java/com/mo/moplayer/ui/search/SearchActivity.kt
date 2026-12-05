@@ -25,7 +25,6 @@ import com.mo.moplayer.ui.livetv.LiveTvActivity
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.search.adapters.SearchResultAdapter
 import com.mo.moplayer.ui.series.SeriesDetailActivity
-import com.mo.moplayer.util.LayoutHelper
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -162,7 +161,7 @@ class SearchActivity : BaseTvActivity() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, resources.configuration.locales[0].toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_voice_prompt))
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
@@ -316,6 +315,7 @@ class SearchActivity : BaseTvActivity() {
                     putExtra(PlayerActivity.EXTRA_TITLE, result.movie.name)
                     putExtra(PlayerActivity.EXTRA_TYPE, "MOVIE")
                     putExtra(PlayerActivity.EXTRA_CONTENT_ID, result.movie.movieId)
+                    putExtra(PlayerActivity.EXTRA_POSTER_URL, result.movie.streamIcon)
                 }
                 startActivity(intent)
             }
@@ -351,9 +351,7 @@ class SearchActivity : BaseTvActivity() {
                                 )
                             }
                         },
-                        onInfo = {
-                            // Show channel info
-                        }
+                        onInfo = null
                     )
                 }
                 is SearchViewModel.SearchResult.Movie -> {
@@ -382,7 +380,17 @@ class SearchActivity : BaseTvActivity() {
                             }
                         },
                         onInfo = {
-                            // Show movie info
+                            startActivity(
+                                Intent(
+                                    this@SearchActivity,
+                                    com.mo.moplayer.ui.movies.MovieDetailActivity::class.java
+                                ).apply {
+                                    putExtra(
+                                        com.mo.moplayer.ui.movies.MovieDetailActivity.EXTRA_MOVIE_ID,
+                                        result.movie.movieId
+                                    )
+                                }
+                            )
                         }
                     )
                 }

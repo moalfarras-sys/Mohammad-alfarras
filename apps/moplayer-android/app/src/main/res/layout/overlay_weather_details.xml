@@ -7,9 +7,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#CC040914"
-        android:clickable="true"
-        android:focusable="true"
-        android:focusableInTouchMode="true" />
+        android:clickable="false"
+        android:focusable="false" />
 
     <LinearLayout
         android:id="@+id/weatherDetailsCard"
@@ -17,6 +16,8 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/bg_glass_panel_premium"
+        android:clickable="true"
+        android:focusable="false"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
         android:paddingVertical="20dp"
@@ -95,7 +96,7 @@
                     android:id="@+id/tvWeatherDetailsHighLow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/moplayer_orange_light"
+                    android:textColor="@color/living_focus"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone"

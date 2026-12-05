@@ -112,6 +112,8 @@ class SettingsActivity : BaseTvActivity() {
     private val accentChipViews = mutableMapOf<View, Pair<ThemeManager.AppThemeId, ThemeManager.AccentId>>()
     private val panelLayoutVisibility = android.view.ViewTreeObserver.OnGlobalLayoutListener { keepPanelFocusVisible() }
     private val panelFocusVisibility = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> keepPanelFocusVisible() }
+    private var suppressParentalSwitchListener = false
+    private var suppressLockAdultSwitchListener = false
 
     /** Async status/release notes can grow after focus was restored; keep the control on screen. */
     private fun keepPanelFocusVisible() {
@@ -267,17 +269,49 @@ class SettingsActivity : BaseTvActivity() {
         }
         binding.setupHeading.setText(copy.first)
         binding.setupIntro.setText(copy.second)
+        val stepNumber = when (setupSection) {
+            "accent" -> 2
+            "weather" -> 3
+            "football" -> 4
+            else -> 1
+        }
+        binding.tvSetupStepBadge.text = getString(R.string.setup_step_format, stepNumber)
         val column = binding.setupHeading.parent as ViewGroup
         for (index in 0 until column.childCount) {
             val child = column.getChildAt(index)
-            child.visibility = if (child === binding.setupHeading || child === binding.setupIntro || child in controls)
+            child.visibility = if (child === binding.setupPresetBanner || child === binding.setupHeading || child === binding.setupIntro || child in controls)
                 View.VISIBLE else View.GONE
+        }
+        binding.btnSetupRecommendedPreset.setOnClickListener {
+            applyRecommendedLivingPreset()
         }
         binding.panelInterface.scrollTo(0, 0)
         applyPanelFocusMap(SettingsPanel.INTERFACE, binding.panelInterface)
         val first = if (setupSection == "accent") binding.colorChipBlue else controls.first()
         lastPanelFocusId[SettingsPanel.INTERFACE] = first.id
         if (focusControl) first.requestFocus()
+    }
+
+    private fun applyRecommendedLivingPreset() {
+        lifecycleScope.launch {
+            themeManager.setThemeAndAccent(ThemeManager.AppThemeId.LIQUID_BLUE, ThemeManager.AccentId.CYAN)
+            val accentColor = themeManager.currentAccentColor.value
+            backgroundManager.setTheme(BackgroundManager.THEME_CITY_WALLPAPER)
+            backgroundManager.setAutoCityWallpaperEnabled(true)
+            backgroundManager.setParticleColor(accentColor)
+            val allowAnim = com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)
+            tvUiPreferences.setAnimationsEnabled(allowAnim)
+            backgroundManager.setAnimationEnabled(allowAnim)
+            weatherService.setWeatherEnabled(true)
+            weatherService.setWeatherEffectsQuality(WeatherService.EFFECT_QUALITY_AUTO)
+            binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
+            binding.switchAnimationEnabled.isChecked = allowAnim
+            binding.switchWeatherEnabled.isChecked = true
+            binding.switchAutoCityWallpaper.isChecked = true
+            applyThemeToViews(accentColor)
+            applyBackgroundSelectionImmediately(BackgroundManager.THEME_CITY_WALLPAPER)
+            Toast.makeText(this@SettingsActivity, getString(R.string.setup_preset_applied), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setupPanelRegistry() {
@@ -610,6 +644,7 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.switchParentalEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressParentalSwitchListener) return@setOnCheckedChangeListener
             if (isChecked) {
                 showPinDialog(PinAction.ENABLE)
             } else {
@@ -626,6 +661,7 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.switchLockAdult.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressLockAdultSwitchListener) return@setOnCheckedChangeListener
             lifecycleScope.launch {
                 parentalLockManager.setAdultContentLocked(isChecked)
             }
@@ -633,10 +669,22 @@ class SettingsActivity : BaseTvActivity() {
 
         // Load initial states
         lifecycleScope.launch {
-            binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
-            binding.switchLockAdult.isChecked = parentalLockManager.isAdultContentLocked.first()
+            setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
+            setLockAdultSwitchChecked(parentalLockManager.isAdultContentLocked.first())
             refreshParentalBlockedSummary()
         }
+    }
+
+    private fun setParentalSwitchChecked(checked: Boolean) {
+        suppressParentalSwitchListener = true
+        binding.switchParentalEnabled.isChecked = checked
+        suppressParentalSwitchListener = false
+    }
+
+    private fun setLockAdultSwitchChecked(checked: Boolean) {
+        suppressLockAdultSwitchListener = true
+        binding.switchLockAdult.isChecked = checked
+        suppressLockAdultSwitchListener = false
     }
 
     private fun refreshParentalBlockedSummary() {
@@ -1724,7 +1772,7 @@ class SettingsActivity : BaseTvActivity() {
     private fun formatFileSize(bytes: Long): String {
         if (bytes <= 0L) return getString(R.string.settings_update_size_unknown)
         val megabytes = bytes / (1024.0 * 1024.0)
-        return String.format(Locale.getDefault(), "%.1f MB", megabytes)
+        return String.format(Locale.ROOT, "%.1f MB", megabytes)
     }
 
     private fun startSettingsUpdateDownload(info: AppUpdateInfo) {
@@ -1813,7 +1861,7 @@ class SettingsActivity : BaseTvActivity() {
             hidePinDialog()
             // Reset switch if cancelled
             lifecycleScope.launch {
-                binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
+                setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
             }
         }
 
@@ -1866,7 +1914,7 @@ class SettingsActivity : BaseTvActivity() {
                         hidePinDialog()
                     } else {
                         Toast.makeText(this@SettingsActivity, getString(R.string.parental_pin_incorrect), Toast.LENGTH_SHORT).show()
-                        binding.switchParentalEnabled.isChecked = true
+                        setParentalSwitchChecked(true)
                     }
                 }
             }
@@ -1990,15 +2038,15 @@ class SettingsActivity : BaseTvActivity() {
                         binding.colorChipBlue,
                         binding.colorChipWhite
                     )
-                    chips.forEach { it.nextFocusUpId = View.NO_ID }
+                    binding.btnSetupRecommendedPreset.nextFocusUpId = View.NO_ID
+                    binding.btnSetupRecommendedPreset.nextFocusDownId = binding.colorChipBlue.id
                     FocusMapRegistry.mapHorizontalStrip(
                         chips,
                         wrap = false,
-                        upTarget = null,
+                        upTarget = binding.btnSetupRecommendedPreset,
                         downTarget = binding.optionInterfaceSize
                     )
                     binding.optionInterfaceSize.nextFocusUpId = binding.colorChipBlue.id
-                    binding.optionInterfaceSize.nextFocusDownId = View.NO_ID
                 }
             } else {
                 // The vertical chain follows logical layout order; Arabic must still enter
@@ -2291,7 +2339,7 @@ class SettingsActivity : BaseTvActivity() {
         if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
             hidePinDialog()
             lifecycleScope.launch {
-                binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
+                setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
             }
             return
         }
@@ -2376,6 +2424,9 @@ class SettingsActivity : BaseTvActivity() {
 
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateAccentColor(color)
+        }
         val tint = ColorStateList.valueOf(color)
         val softTint = ColorStateList.valueOf(withAlpha(color, 62))
 
@@ -2567,13 +2618,19 @@ class SettingsActivity : BaseTvActivity() {
         super.onResume()
         viewModel.reloadServerInfo()
         lifecycleScope.launch {
-            val cityWallpaperPath = withContext(Dispatchers.IO) {
-                backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
+            val currentTheme = backgroundManager.currentTheme.first()
+            val cityWallpaperPath = if (currentTheme == BackgroundManager.THEME_CITY_WALLPAPER) {
+                withContext(Dispatchers.IO) {
+                    backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
+                }
+            } else {
+                null
             }
+            val animEnabled = backgroundManager.animationEnabled.first()
             if (cityWallpaperPath != null) {
                 binding.animatedBackground.loadCustomImageFromFile(cityWallpaperPath, blurAmount = 0)
                 binding.animatedBackground.pauseAnimation()
-            } else if (com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)) {
+            } else if (animEnabled && com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)) {
                 binding.animatedBackground.resumeAnimation()
             } else {
                 binding.animatedBackground.pauseAnimation()

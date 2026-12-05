@@ -22,6 +22,7 @@ import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.adapters.EpisodeAdapter
 import com.mo.moplayer.ui.series.adapters.SeasonAdapter
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -177,7 +178,7 @@ class SeriesDetailActivity : BaseTvActivity() {
             viewModel.series.value?.let { series ->
                 tvSeriesTitle.text = series.name
                 tvYear.text = series.releaseDate ?: ""
-                tvRating.text = String.format("%.1f", series.rating ?: 0.0)
+                tvRating.text = String.format(Locale.ROOT, "%.1f", series.rating ?: 0.0)
 
                 // Load series poster
                 if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
@@ -359,7 +360,7 @@ class SeriesDetailActivity : BaseTvActivity() {
                 } else {
                     normalBinding?.apply {
                         tvSeriesTitle.text = it.name
-                        tvRating.text = String.format("%.1f", it.rating ?: 0.0)
+                        tvRating.text = String.format(Locale.ROOT, "%.1f", it.rating ?: 0.0)
                         tvYear.text = it.releaseDate ?: ""
                         tvGenre.text = it.genre ?: ""
                         tvPlot.text = it.plot ?: ""
@@ -536,9 +537,8 @@ class SeriesDetailActivity : BaseTvActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
             KeyEvent.KEYCODE_MENU -> {
-                // Show options menu on TV
                 if (isTvMode) {
-                    // Could show additional options
+                    showContextMenu()
                     return true
                 }
             }

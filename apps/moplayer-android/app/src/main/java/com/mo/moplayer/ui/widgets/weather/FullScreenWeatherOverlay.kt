@@ -8,6 +8,10 @@ import android.view.View
 import com.mo.moplayer.data.weather.WeatherService
 import com.mo.moplayer.util.DevicePerformance
 
+// The same home horizon can exceed 260 physical pixels on UHD screens.
+internal fun isWeatherHorizon(width: Int, height: Float): Boolean =
+    height > 0f && width >= height * 4f
+
 /** Target frame times by resolved quality: Low=20 FPS (50ms), Medium=26 FPS (38ms), High=31 FPS (32ms) */
 private val FRAME_TIME_BY_QUALITY = mapOf(
     WeatherService.EFFECT_QUALITY_LOW to 50L,
@@ -82,8 +86,8 @@ class FullScreenWeatherOverlay @JvmOverloads constructor(
         invalidate()
     }
 
-    fun setSunTimes(sunriseEpochMs: Long?, sunsetEpochMs: Long?) {
-        effectsRenderer.setSunTimes(sunriseEpochMs, sunsetEpochMs)
+    fun setSunTimes(sunriseEpochMs: Long?, sunsetEpochMs: Long?, timeZoneId: String? = null) {
+        effectsRenderer.setSunTimes(sunriseEpochMs, sunsetEpochMs, timeZoneId)
         invalidate()
     }
 
@@ -102,11 +106,11 @@ class FullScreenWeatherOverlay @JvmOverloads constructor(
             WeatherService.EFFECT_QUALITY_AUTO
         )
         this.resolvedQuality = resolveAdaptiveQuality(this.effectsQuality)
-        this.reduceMotion = reduceMotion
+        this.reduceMotion = reduceMotion || (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())
         this.disableLightning = disableLightning
         targetFrameTime = FRAME_TIME_BY_QUALITY[resolvedQuality] ?: 38L
-        particleSystem.setEffectSettings(resolvedQuality, reduceMotion, disableLightning)
-        effectsRenderer.setEffectSettings(resolvedQuality, reduceMotion, disableLightning)
+        particleSystem.setEffectSettings(resolvedQuality, this.reduceMotion, disableLightning)
+        effectsRenderer.setEffectSettings(resolvedQuality, this.reduceMotion, disableLightning)
         if (canAnimate()) startAnimation() else pauseAnimation()
         invalidate()
     }

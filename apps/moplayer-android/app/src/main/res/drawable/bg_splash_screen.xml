@@ -7,9 +7,9 @@
             <gradient
                 android:type="linear"
                 android:angle="135"
-                android:startColor="@color/cinematic_bg_base"
-                android:centerColor="@color/cinematic_bg_elevated"
-                android:endColor="@color/cinematic_bg_base" />
+                android:startColor="#040810"
+                android:centerColor="#0A192B"
+                android:endColor="#040810" />
         </shape>
     </item>
 
@@ -19,9 +19,9 @@
                 android:type="radial"
                 android:centerX="0.5"
                 android:centerY="0.5"
-                android:gradientRadius="400"
-                android:startColor="@color/cinematic_violet_subtle"
-                android:endColor="#00080A0D" />
+                android:gradientRadius="380"
+                android:startColor="#2A8CE9FD"
+                android:endColor="#00040810" />
         </shape>
     </item>
 
@@ -31,8 +31,8 @@
                 android:type="radial"
                 android:centerX="0.35"
                 android:centerY="0.35"
-                android:gradientRadius="320"
-                android:startColor="@color/cinematic_blue_glow_subtle"
+                android:gradientRadius="300"
+                android:startColor="#1E4AA3C8"
                 android:endColor="#00000000" />
         </shape>
     </item>

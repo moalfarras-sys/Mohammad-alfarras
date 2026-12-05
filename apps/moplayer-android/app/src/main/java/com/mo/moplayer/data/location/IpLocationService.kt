@@ -71,6 +71,7 @@ class IpLocationService @Inject constructor(
         private const val IP_API_URL =
             "http://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,lat,lon,timezone"
         private const val IP_WHO_URL = "https://ipwho.is/"
+        private const val IPAPI_CO_URL = "https://ipapi.co/json/"
         private const val GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 
         private const val CACHE_EXPIRATION_MS = 24 * 60 * 60 * 1000L
@@ -221,7 +222,7 @@ class IpLocationService @Inject constructor(
                 }
             }
 
-            val detected = fetchFromIpWho() ?: fetchFromIpApi()
+            val detected = fetchFromIpWho() ?: fetchFromIpApiCo() ?: fetchFromIpApi()
                 ?: throw IllegalStateException("IP geolocation failed")
 
             context.locationDataStore.edit { prefs ->
@@ -266,6 +267,25 @@ class IpLocationService @Inject constructor(
             country = json.optString("country", ""),
             region = json.optString("region", ""),
             timezone = tzObj?.optString("id", "") ?: "",
+            isManual = false
+        )
+    }.getOrNull()
+
+    private fun fetchFromIpApiCo(): LocationData? = runCatching {
+        val json = JSONObject(httpGet(IPAPI_CO_URL))
+        if (json.optBoolean("error", false)) return@runCatching null
+        val city = json.optString("city").trim()
+        if (city.isBlank()) return@runCatching null
+        val lat = json.optDouble("latitude", Double.NaN)
+        val lon = json.optDouble("longitude", Double.NaN)
+        if (!lat.isFinite() || !lon.isFinite()) return@runCatching null
+        LocationData(
+            latitude = lat,
+            longitude = lon,
+            city = city,
+            country = json.optString("country_name", json.optString("country", "")),
+            region = json.optString("region", ""),
+            timezone = json.optString("timezone", ""),
             isManual = false
         )
     }.getOrNull()
@@ -324,13 +344,22 @@ class IpLocationService @Inject constructor(
         val isManual: Boolean = false
     ) {
         fun getDisplayName(): String {
-            return if (region.isNotEmpty() && !region.equals(city, ignoreCase = true)) {
-                "$city, $region, $country".trimEnd(',', ' ')
-            } else if (country.isNotEmpty()) {
-                "$city, $country"
-            } else {
-                city
+            val cleanCity = city.trim()
+            val cleanRegion = region.trim()
+            val cleanCountry = country.trim()
+            val parts = buildList {
+                if (cleanCity.isNotEmpty()) add(cleanCity)
+                if (cleanRegion.isNotEmpty() &&
+                    !cleanRegion.equals(cleanCity, ignoreCase = true) &&
+                    !cleanRegion.equals(cleanCountry, ignoreCase = true)
+                ) {
+                    add(cleanRegion)
+                }
+                if (cleanCountry.isNotEmpty() && !cleanCountry.equals(cleanCity, ignoreCase = true)) {
+                    add(cleanCountry)
+                }
             }
+            return parts.joinToString(", ")
         }
     }
 }

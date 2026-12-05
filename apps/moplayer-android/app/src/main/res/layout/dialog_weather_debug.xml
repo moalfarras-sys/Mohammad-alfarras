@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:fillViewport="true"
     android:fadeScrollbars="false"
-    android:scrollbarThumbVertical="@color/moplayer_orange">
+    android:scrollbarThumbVertical="@color/living_focus">
 
     <LinearLayout
         android:id="@+id/weatherDebugPanel"
@@ -57,7 +57,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:text="@string/weather_debug_category"
-            android:textColor="@color/moplayer_orange_light"
+            android:textColor="@color/living_focus"
             android:textSize="15sp"
             android:textStyle="bold" />
 

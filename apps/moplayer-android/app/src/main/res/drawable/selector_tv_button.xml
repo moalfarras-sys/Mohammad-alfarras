@@ -1,28 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true" android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <solid android:color="#D915506D" />
-            <stroke android:width="2dp" android:color="#FFFFFFFF" />
-        </shape>
-    </item>
-    <item android:state_focused="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <gradient
-                android:angle="135"
-                android:startColor="#E0124760"
-                android:endColor="#E0182E54" />
-            <stroke android:width="2dp" android:color="#FF8CE9FD" />
-        </shape>
-    </item>
-    <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <corners android:radius="14dp" />
-            <solid android:color="#551E4A74" />
-        </shape>
-    </item>
+    <item android:state_pressed="true" android:drawable="@drawable/living_control_pressed" />
+    <item android:state_focused="true" android:drawable="@drawable/living_control_focused" />
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="14dp" />

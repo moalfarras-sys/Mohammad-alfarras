@@ -2,13 +2,11 @@ package com.mo.moplayer.ui.weather
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.text.format.DateUtils
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
@@ -16,12 +14,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import com.mo.moplayer.R
 import com.mo.moplayer.data.weather.WeatherService
+import com.mo.moplayer.util.DisplayScale
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class WeatherDetailsOverlay @JvmOverloads constructor(
     context: Context,
@@ -79,6 +80,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         btnRefresh = findViewById(R.id.btnWeatherDetailsRefresh)
         btnClose = findViewById(R.id.btnWeatherDetailsClose)
 
+        setOnClickListener { hide() }
         btnClose.setOnClickListener { hide() }
         btnChangeCity.setOnClickListener { onChangeCity?.invoke() }
         btnRefresh.setOnClickListener { onRefresh?.invoke() }
@@ -134,6 +136,21 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         post { btnClose.requestFocus() }
     }
 
+    fun showError(message: String) {
+        if (!isVisible) {
+            visibility = VISIBLE
+            alpha = 0f
+            animate().alpha(1f).setDuration(180).start()
+        }
+        tvCity.text = context.getString(R.string.weather_city_unavailable)
+        tvCondition.text = message
+        tvTemp.text = "--°"
+        tvHighLow.isVisible = false
+        tvSun.isVisible = false
+        forecastStripContainer.isVisible = false
+        post { btnRefresh.requestFocus() }
+    }
+
     fun show(data: WeatherService.WeatherData) {
         visibility = VISIBLE
         alpha = 0f
@@ -143,7 +160,8 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     }
 
     fun update(data: WeatherService.WeatherData) {
-        tvCity.text = data.cityName.ifBlank { context.getString(R.string.weather_city_unavailable) }
+        tvCity.text = data.regionLabel.ifBlank { data.cityName }
+            .ifBlank { context.getString(R.string.weather_city_unavailable) }
         tvCondition.text = data.condition
         tvTemp.text = String.format(Locale.ROOT, "%d°", data.temperature)
         ivIcon.setImageResource(resolveWeatherIcon(data.conditionCode, data.isDay))
@@ -167,7 +185,11 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         tvCloud.text = context.getString(R.string.weather_details_cloud_format, data.cloud)
 
         if (data.sunriseEpochMs != null && data.sunsetEpochMs != null) {
-            val timeFmt = SimpleDateFormat("HH:mm", Locale.ROOT)
+            val timeFmt = SimpleDateFormat("HH:mm", Locale.ROOT).apply {
+                if (data.timezone.isNotBlank()) {
+                    timeZone = TimeZone.getTimeZone(data.timezone)
+                }
+            }
             tvSun.isVisible = true
             tvSun.text = context.getString(
                 R.string.weather_details_sun_format,
@@ -178,7 +200,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
             tvSun.isVisible = false
         }
 
-        renderForecast(data.forecast)
+        renderForecast(data.forecast, data.timezone)
 
         val updatedRel = formatRelativeUpdateTime(data.lastUpdatedEpochMs)
         tvUpdated.text = if (updatedRel.isNotEmpty()) {
@@ -193,14 +215,21 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         }
     }
 
-    private fun renderForecast(forecast: List<WeatherService.DailyForecast>) {
+    private fun renderForecast(forecast: List<WeatherService.DailyForecast>, timeZoneId: String) {
         forecastStripContainer.removeAllViews()
         if (forecast.isEmpty()) {
             forecastStripContainer.isVisible = false
             return
         }
         forecastStripContainer.isVisible = true
-        val dayFormat = SimpleDateFormat("EEE", Locale.getDefault())
+        val localizedConfig = DisplayScale.localized(context).resources.configuration
+        val displayLocale = if (localizedConfig.locales.size() > 0) localizedConfig.locales[0] else Locale.getDefault()
+        val dayFormat = SimpleDateFormat("EEE", displayLocale).apply {
+            if (timeZoneId.isNotBlank()) {
+                timeZone = TimeZone.getTimeZone(timeZoneId)
+            }
+        }
+        val boldFont = ResourcesCompat.getFont(context, R.font.ui_body_bold)
         val density = resources.displayMetrics.density
         val pad = (6 * density).toInt()
         val gap = (6 * density).toInt()
@@ -220,7 +249,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
                 text = if (day.dateEpoch > 0L) dayFormat.format(Date(day.dateEpoch)) else ""
                 setTextColor(Color.parseColor("#CBD5E1"))
                 textSize = 11f
-                typeface = Typeface.DEFAULT_BOLD
+                if (boldFont != null) typeface = boldFont
                 gravity = Gravity.CENTER
             }
             val iv = ImageView(context).apply {

@@ -125,6 +125,7 @@ constructor(
 
     fun setLowPowerMode(enabled: Boolean) {
         lowPowerMode = enabled
+        showLoading(widgetState is WidgetUiState.Loading)
         if (enabled) {
             scaleX = 1f
             scaleY = 1f
@@ -286,7 +287,7 @@ constructor(
     }
 
     private fun showLoading(loading: Boolean) {
-        progressBar.visibility = if (loading) View.VISIBLE else View.GONE
+        progressBar.visibility = if (loading && !lowPowerMode) View.VISIBLE else View.GONE
     }
 
     private fun renderState(state: WidgetUiState<LiveMatchData>) {
@@ -336,13 +337,11 @@ constructor(
     }
 
     private fun createWidgetBackground(color: Int, focused: Boolean): GradientDrawable {
-        val alphaSurface = if (focused) 60 else 34
+        val alphaSurface = if (focused) 44 else 28
         val strokeAlpha = if (focused) 230 else 92
-        return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(
-            Color.argb(alphaSurface, Color.red(color), Color.green(color), Color.blue(color)),
-            Color.argb(176, 4, 14, 32)
-        )).apply {
-            cornerRadius = dp(22f)
+        return GradientDrawable().apply {
+            setColor(Color.argb(alphaSurface, Color.red(color), Color.green(color), Color.blue(color)))
+            cornerRadius = dp(18f)
             setStroke(dp(if (focused) 2f else 1f).toInt(), Color.argb(strokeAlpha, Color.red(color), Color.green(color), Color.blue(color)))
         }
     }

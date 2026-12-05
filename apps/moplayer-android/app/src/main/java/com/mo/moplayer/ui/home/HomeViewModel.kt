@@ -76,7 +76,7 @@ class HomeViewModel @Inject constructor(
     private val rowCache = linkedMapOf<String, ContentRow>()
     private val overviewRowOrder = listOf("recent_movies", "recent_series", "continue_watching")
     private val forYouRowOrder = listOf("featured_picks", "continue_watching", "next_episodes", "personalized_picks")
-    private val liveAndSavedRowOrder = listOf("recent_channels", "favorites", "top_rated")
+    private val liveAndSavedRowOrder = listOf("recent_channels", "favorites")
 
     init {
         observeContent()
@@ -240,8 +240,7 @@ class HomeViewModel @Inject constructor(
                                 recentMovies.map { it.toContentItem() },
                                 recentSeries.map { it.toContentItem() }
                             ).take(12)
-                            val featuredItems = ratedBlend.ifEmpty { fallbackBlend }
-                            featuredItems
+                            ratedBlend.ifEmpty { fallbackBlend }
                         }
                             .distinctUntilChanged()
                             .collect { featuredItems ->
@@ -252,17 +251,6 @@ class HomeViewModel @Inject constructor(
                                         ContentRow(
                                             id = "featured_picks",
                                             title = localized.getString(R.string.section_featured),
-                                            items = featuredItems,
-                                            type = ContentRowType.MIXED
-                                        )
-                                    } else null
-                                )
-                                updateRow(
-                                    key = "top_rated",
-                                    row = if (featuredItems.isNotEmpty()) {
-                                        ContentRow(
-                                            id = "top_rated",
-                                            title = localized.getString(R.string.section_top_rated),
                                             items = featuredItems,
                                             type = ContentRowType.MIXED
                                         )
@@ -589,7 +577,12 @@ class HomeViewModel @Inject constructor(
         posterUrl = streamIcon,
         rating = rating,
         type = ContentType.MOVIE,
-        streamUrl = streamUrl
+        streamUrl = streamUrl,
+        year = year?.takeIf { it.isNotBlank() } ?: releaseDate?.take(4)?.takeIf { it.isNotBlank() },
+        genre = genre?.takeIf { it.isNotBlank() },
+        plot = plot?.takeIf { it.isNotBlank() },
+        duration = duration?.takeIf { it.isNotBlank() },
+        backdropUrl = backdrop?.takeIf { it.isNotBlank() }
     )
     
     private fun SeriesEntity.toContentItem() = ContentItem(
@@ -597,7 +590,11 @@ class HomeViewModel @Inject constructor(
         title = name,
         posterUrl = cover,
         rating = rating,
-        type = ContentType.SERIES
+        type = ContentType.SERIES,
+        year = releaseDate?.take(4)?.takeIf { it.isNotBlank() },
+        genre = genre?.takeIf { it.isNotBlank() },
+        plot = plot?.takeIf { it.isNotBlank() },
+        backdropUrl = backdrop?.takeIf { it.isNotBlank() }
     )
 
     private fun ChannelEntity.toContentItem() = ContentItem(
@@ -658,7 +655,12 @@ data class ContentItem(
     val seriesId: String? = null, // For episodes
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
-    val favoriteId: Long? = null
+    val favoriteId: Long? = null,
+    val year: String? = null,
+    val genre: String? = null,
+    val plot: String? = null,
+    val duration: String? = null,
+    val backdropUrl: String? = null
 )
 
 data class HomeDashboardState(

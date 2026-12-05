@@ -172,7 +172,6 @@ class HomeFocusController(
             binding.btnLensOverview,
             binding.btnLensForYou,
             binding.btnLensLiveSaved,
-            binding.btnSpotlightPill,
             binding.btnSearch,
             binding.btnSurprise
         ).filter { it.visibility == View.VISIBLE && it.id != View.NO_ID }
@@ -194,6 +193,21 @@ class HomeFocusController(
         )
         binding.btnSearch.nextFocusUpId = widgetStripViews.firstOrNull()?.id ?: binding.btnSearch.id
         binding.btnSurprise.nextFocusUpId = binding.footballWidget.id
+
+        val rtl = binding.root.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        if (binding.btnSpotlightPill.visibility == View.VISIBLE) {
+            if (rtl) {
+                binding.btnLensOverview.nextFocusRightId = binding.btnSpotlightPill.id
+                binding.btnSpotlightPill.nextFocusLeftId = binding.rvContent.id
+                binding.btnSpotlightPill.nextFocusRightId = binding.btnSpotlightPill.id
+            } else {
+                binding.btnLensOverview.nextFocusLeftId = binding.btnSpotlightPill.id
+                binding.btnSpotlightPill.nextFocusRightId = binding.rvContent.id
+                binding.btnSpotlightPill.nextFocusLeftId = binding.btnSpotlightPill.id
+            }
+            binding.btnSpotlightPill.nextFocusUpId = activeLensButton().id
+            binding.btnSpotlightPill.nextFocusDownId = binding.dockHome.id
+        }
 
         FocusMapRegistry.mapHorizontalStrip(
             views = dockItems,
@@ -312,7 +326,17 @@ class HomeFocusController(
     fun focusDockHomeFallback(): Boolean = binding.dockHome.requestFocus()
 
     fun handleDockHorizontalKey(keyCode: Int, repeatCount: Int?): Boolean {
-        val index = dockItems.indexOf(activity.currentFocus)
+        val focused = activity.currentFocus
+        if (focused == binding.btnSpotlightPill) {
+            val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val towardContent = keyCode == if (rtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            return if (towardContent) {
+                requestPrimaryContentFocus()
+            } else {
+                true
+            }
+        }
+        val index = dockItems.indexOf(focused)
         if (index < 0) return false
         val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val forward = keyCode == if (rtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
@@ -324,6 +348,13 @@ class HomeFocusController(
     fun handleUpKey(): Boolean {
         val currentFocusView = activity.currentFocus
             ?: return binding.btnSearch.requestFocus() || requestPrimaryContentFocus() || binding.dockHome.requestFocus()
+
+        if (currentFocusView == binding.btnSpotlightPill) {
+            if (binding.newContentBadge.visibility == View.VISIBLE && binding.newContentBadge.requestFocus()) {
+                return true
+            }
+            return activeLensButton().requestFocus() || binding.btnSearch.requestFocus()
+        }
 
         if (isViewInParent(currentFocusView, binding.rvContent)) {
             if (requestAdjacentRowFocus(View.FOCUS_UP)) {
@@ -361,6 +392,10 @@ class HomeFocusController(
         if (currentFocusView == null) {
             ensureHomeFocus()
             return true
+        }
+
+        if (currentFocusView == binding.btnSpotlightPill) {
+            return binding.dockHome.requestFocus()
         }
 
         if (dockItems.any { it == currentFocusView }) {

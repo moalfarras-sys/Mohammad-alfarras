@@ -24,10 +24,11 @@
 
     <View
         android:id="@+id/homeWallpaperScrim"
+        android:forceHasOverlappingRendering="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0.55"
-        android:background="@drawable/bg_login_wallpaper_scrim"
+        android:background="@drawable/living_wallpaper_shade"
         android:visibility="gone" />
 
     <!-- Retained binding for saved preferences; compact Home keeps the background stable. -->
@@ -57,9 +58,10 @@
     <!-- Artwork-reactive ambient stage glow (stays behind weather & rows) -->
     <View
         android:id="@+id/ambientStageGlow"
+        android:forceHasOverlappingRendering="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.68"
+        android:alpha="0.44"
         android:background="@drawable/bg_ambient_stage_glow"
         android:clickable="false"
         android:focusable="false" />
@@ -123,7 +125,7 @@
             <com.mo.moplayer.ui.widgets.Weather3DWidget
                 android:id="@+id/weatherWidget"
                 android:layout_width="@dimen/home_weather_widget_width"
-                android:layout_height="@dimen/home_widget_height"
+                android:layout_height="match_parent"
                 android:clickable="true"
                 android:focusable="true"
                 android:nextFocusLeft="@id/weatherWidget"
@@ -547,43 +549,207 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/homeShowcaseSplit"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="4dp"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
             <FrameLayout
                 android:id="@+id/btnSpotlightPill"
                 android:layout_width="0dp"
-                android:layout_weight="0.45"
+                android:layout_weight="0.34"
                 android:layout_height="match_parent"
                 android:layout_marginStart="@dimen/screen_margin_horizontal"
-                android:layout_marginVertical="6dp"
-                android:background="@drawable/bg_library_card"
-                android:clipToOutline="true"
-                android:foreground="@drawable/spotlight_focus"
+                android:layout_marginVertical="4dp"
+                android:background="@drawable/bg_spotlight_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone">
+                <ImageView
+                    android:id="@+id/spotlightArtBack"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
                 <ImageView
                     android:id="@+id/spotlightArt"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:importantForAccessibility="no"
                     android:scaleType="centerCrop" />
+                <View
+                    android:id="@+id/spotlightScrim"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_spotlight_scrim" />
+                <View
+                    android:id="@+id/spotlightFocusRing"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/spotlight_focus" />
+                <!-- Top status chips -->
                 <LinearLayout
+                    android:id="@+id/spotlightTopBadges"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="12dp">
+                    <TextView
+                        android:id="@+id/spotlightTypeBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_spotlight_badge"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="@color/moplayer_orange_light"
+                        android:textSize="11sp"
+                        tools:text="MOVIE" />
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+                    <LinearLayout
+                        android:id="@+id/spotlightRatingBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_spotlight_badge"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+                        <ImageView
+                            android:layout_width="11dp"
+                            android:layout_height="11dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_star"
+                            app:tint="@color/accent_gold" />
+                        <TextView
+                            android:id="@+id/spotlightRatingText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="@font/ui_body_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="11sp"
+                            tools:text="8.5" />
+                    </LinearLayout>
+                </LinearLayout>
+                <!-- Bottom cinematic metadata & action -->
+                <LinearLayout
+                    android:id="@+id/spotlightMetaContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
-                    android:background="@drawable/living_caption"
                     android:orientation="vertical"
-                    android:padding="14dp">
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/section_featured" android:textColor="#B6D7EB" android:textSize="12sp" />
-                    <TextView android:id="@+id/spotlightTitle" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end"
-                        android:textColor="@color/cinematic_text_primary" android:textSize="20sp"
-                        android:fontFamily="@font/ui_body_bold" />
+                    android:paddingHorizontal="14dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/spotlightEyebrow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.06"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="@string/spotlight_eyebrow_featured"
+                        android:textColor="@color/moplayer_orange_light"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/spotlightTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:lineSpacingMultiplier="1.06"
+                        android:maxLines="2"
+                        android:shadowColor="#E0000000"
+                        android:shadowDx="0"
+                        android:shadowDy="2"
+                        android:shadowRadius="6"
+                        android:textColor="@color/cinematic_text_primary"
+                        android:textSize="17sp"
+                        tools:text="The Dark Knight" />
+                    <TextView
+                        android:id="@+id/spotlightMetaLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_medium"
+                        android:maxLines="1"
+                        android:textColor="@color/cinematic_text_secondary"
+                        android:textSize="11.5sp"
+                        android:visibility="gone"
+                        tools:text="2024 • Action, Drama"
+                        tools:visibility="visible" />
+                    <TextView
+                        android:id="@+id/spotlightPlot"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_regular"
+                        android:lineSpacingMultiplier="1.15"
+                        android:maxLines="2"
+                        android:textColor="#B8D0E4"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                    <ProgressBar
+                        android:id="@+id/spotlightProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:layout_marginTop="7dp"
+                        android:max="100"
+                        android:progressTint="@color/moplayer_orange"
+                        android:visibility="gone" />
+                    <LinearLayout
+                        android:id="@+id/spotlightActionPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_spotlight_cta_pill"
+                        android:duplicateParentState="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp">
+                        <ImageView
+                            android:layout_width="11dp"
+                            android:layout_height="11dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_play"
+                            app:tint="@color/cinematic_text_primary" />
+                        <TextView
+                            android:id="@+id/spotlightActionLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:fontFamily="@font/ui_body_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/spotlight_cta_watch"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
         <androidx.recyclerview.widget.RecyclerView

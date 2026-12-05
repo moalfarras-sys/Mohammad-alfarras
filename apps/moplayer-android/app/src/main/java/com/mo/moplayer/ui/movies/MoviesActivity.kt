@@ -23,7 +23,6 @@ import com.mo.moplayer.ui.movies.adapters.MovieAdapter
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.widgets.AnimatedBackground
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
-import com.mo.moplayer.util.LayoutHelper
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
 import kotlinx.coroutines.Job

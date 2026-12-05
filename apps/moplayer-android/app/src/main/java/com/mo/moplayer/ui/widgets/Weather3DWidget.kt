@@ -20,13 +20,13 @@ import com.mo.moplayer.ui.common.design.WidgetUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
-import android.text.format.DateUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 
@@ -46,13 +46,8 @@ class Weather3DWidget @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
     private var tvTemperature: TextView
-    private var tvTemperatureShadow: TextView
     private var tvCity: TextView
     private var tvCondition: TextView
-    private var tvUpdated: TextView
-    private var tvFeelsLike: TextView
-    private var tvHumidity: TextView
-    private var tvWind: TextView
     private var ivWeatherIcon: ImageView
     private var weatherIconLottie: LottieAnimationView
     private var iconGlow: View
@@ -64,7 +59,7 @@ class Weather3DWidget @JvmOverloads constructor(
     private var widgetState: WidgetUiState<WeatherService.WeatherData> = WidgetUiState.Loading
     private var weatherCollectJob: Job? = null
     private var lastGoodData: WeatherService.WeatherData? = null
-    private var focusAccentColor: Int = Color.parseColor("#00E5FF")
+    private var focusAccentColor: Int = Color.parseColor("#8CE9FD")
     private var lowPowerMode: Boolean = false
     
     init {
@@ -79,13 +74,8 @@ class Weather3DWidget @JvmOverloads constructor(
         setPadding(0, 0, 0, 0)
         
         tvTemperature = findViewById(R.id.tvTemperature)
-        tvTemperatureShadow = findViewById(R.id.tvTemperatureShadow)
         tvCity = findViewById(R.id.tvCity)
         tvCondition = findViewById(R.id.tvCondition)
-        tvUpdated = findViewById(R.id.tvUpdated)
-        tvFeelsLike = findViewById(R.id.tvFeelsLike)
-        tvHumidity = findViewById(R.id.tvHumidity)
-        tvWind = findViewById(R.id.tvWind)
         ivWeatherIcon = findViewById(R.id.ivWeatherIcon)
         weatherIconLottie = findViewById(R.id.weatherIconLottie)
         iconGlow = findViewById(R.id.iconGlow)
@@ -139,8 +129,9 @@ class Weather3DWidget @JvmOverloads constructor(
      * Initialize with WeatherService for automatic updates
      */
     fun initialize(weatherService: WeatherService) {
+        if (this.weatherService === weatherService && weatherCollectJob?.isActive == true) return
         this.weatherService = weatherService
-        startCollectingCachedWeather()
+        if (isAttachedToWindow) startCollectingCachedWeather()
     }
     
     /**
@@ -162,6 +153,8 @@ class Weather3DWidget @JvmOverloads constructor(
                 }
 
                 // If we reached here, the flow completed (shouldn't normally happen).
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 renderState(WidgetUiState.Error(context.getString(R.string.error_connection)))
@@ -174,6 +167,8 @@ class Weather3DWidget @JvmOverloads constructor(
                 kotlinx.coroutines.delay(1200L)
                 val cached = weatherService?.cachedWeather?.first()
                 if (cached == null) refresh()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 refresh()
             }
@@ -202,6 +197,8 @@ class Weather3DWidget @JvmOverloads constructor(
                         renderState(WidgetUiState.Error(context.getString(R.string.error_connection)))
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 renderState(WidgetUiState.Error(context.getString(R.string.error_connection)))
@@ -213,13 +210,8 @@ class Weather3DWidget @JvmOverloads constructor(
         val normalizedTempText = String.format(java.util.Locale.ROOT, "%d\u00B0", data.temperature)
         val city = data.cityName.ifBlank { context.getString(R.string.weather_city_unavailable) }
         tvTemperature.text = normalizedTempText
-        tvTemperatureShadow.text = normalizedTempText
         tvCity.text = city
         tvCondition.text = data.condition
-        tvUpdated.text = formatRelativeUpdateTime(data.lastUpdatedEpochMs)
-        tvFeelsLike.text = context.getString(R.string.weather_widget_feels_like_short, data.feelsLike)
-        tvHumidity.text = context.getString(R.string.weather_widget_humidity_short, data.humidity)
-        tvWind.text = context.getString(R.string.weather_widget_wind_short, data.windSpeed)
         contentDescription = context.getString(
             R.string.weather_widget_content_description,
             city,
@@ -247,13 +239,8 @@ class Weather3DWidget @JvmOverloads constructor(
 
     private fun setPlaceholder() {
         tvTemperature.text = "--\u00B0"
-        tvTemperatureShadow.text = "--\u00B0"
         tvCity.text = context.getString(R.string.loading)
         tvCondition.text = ""
-        tvUpdated.text = ""
-        tvFeelsLike.text = context.getString(R.string.weather_widget_waiting)
-        tvHumidity.text = ""
-        tvWind.text = ""
         ivWeatherIcon.setImageResource(R.drawable.ic_weather_sunny)
     }
     
@@ -277,19 +264,11 @@ class Weather3DWidget @JvmOverloads constructor(
                 showLoading(false)
                 tvCity.text = state.message
                 tvCondition.text = context.getString(R.string.weather_widget_offline_hint)
-                tvUpdated.text = ""
-                tvFeelsLike.text = context.getString(R.string.weather_widget_cached_empty)
-                tvHumidity.text = ""
-                tvWind.text = ""
             }
             is WidgetUiState.Empty -> {
                 showLoading(false)
                 tvCity.text = state.message
                 tvCondition.text = ""
-                tvUpdated.text = ""
-                tvFeelsLike.text = context.getString(R.string.weather_widget_cached_empty)
-                tvHumidity.text = ""
-                tvWind.text = ""
             }
         }
     }
@@ -309,10 +288,6 @@ class Weather3DWidget @JvmOverloads constructor(
         focusAccentColor = glowColor
         
         iconGlow.background?.colorFilter = PorterDuffColorFilter(glowColor, PorterDuff.Mode.SRC_IN)
-        
-        // Tint the glass background slightly
-        val bgTint = androidx.core.graphics.ColorUtils.setAlphaComponent(glowColor, 30)
-        background?.colorFilter = PorterDuffColorFilter(bgTint, PorterDuff.Mode.SRC_ATOP)
     }
     
     private fun loadLottieAnimation(category: WeatherService.WeatherCategory, isDay: Boolean) {
@@ -398,42 +373,32 @@ class Weather3DWidget @JvmOverloads constructor(
         elevation = targetElevation
 
         if (lowPowerMode) {
-            iconGlow.alpha = if (hasFocus) 0.42f else 0.18f
+            iconGlow.alpha = if (hasFocus) 0.34f else 0.16f
         } else {
             iconGlow.animate()
-                .alpha(if (hasFocus) 0.8f else 0.25f)
+                .alpha(if (hasFocus) 0.56f else 0.16f)
                 .setDuration(200)
                 .start()
         }
     }
 
     private fun createFocusBackground(color: Int): GradientDrawable =
-        GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(
-                Color.argb(54, Color.red(color), Color.green(color), Color.blue(color)),
-                Color.argb(150, 4, 14, 32)
-            )
-        ).apply {
+        GradientDrawable().apply {
+            setColor(Color.argb(40, Color.red(color), Color.green(color), Color.blue(color)))
             cornerRadius = dp(18f)
-            setStroke(dp(1.8f).toInt(), Color.argb(225, Color.red(color), Color.green(color), Color.blue(color)))
+            setStroke(dp(2f).toInt(), Color.argb(230, Color.red(color), Color.green(color), Color.blue(color)))
         }
 
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
 
-    private fun formatRelativeUpdateTime(updatedAtEpochMs: Long): CharSequence {
-        if (updatedAtEpochMs <= 0L) return ""
-        val now = System.currentTimeMillis()
-        return DateUtils.getRelativeTimeSpanString(
-            updatedAtEpochMs,
-            now,
-            DateUtils.MINUTE_IN_MILLIS,
-            DateUtils.FORMAT_ABBREV_RELATIVE
-        )
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (weatherService != null) startCollectingCachedWeather()
     }
-    
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        scope.cancel()
+        scope.coroutineContext.cancelChildren()
+        weatherCollectJob = null
     }
 }

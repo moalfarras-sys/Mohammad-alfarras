@@ -65,11 +65,11 @@
         android:id="@+id/weatherWidget"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="26dp"
+        android:layout_marginTop="24dp"
         android:layout_marginEnd="28dp"
-        android:alpha="0.44"
-        android:scaleX="0.72"
-        android:scaleY="0.72"
+        android:alpha="0.88"
+        android:scaleX="0.84"
+        android:scaleY="0.84"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -550,7 +550,7 @@
                     android:stateListAnimator="@null"
                     android:text="@string/btn_connect"
                     android:textAllCaps="false"
-                    android:textColor="@color/login_white"
+                    android:textColor="#07131F"
                     android:textSize="@dimen/login_clean_button_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -600,7 +600,7 @@
                     android:stateListAnimator="@null"
                     android:text="@string/btn_import_m3u"
                     android:textAllCaps="false"
-                    android:textColor="@color/login_white"
+                    android:textColor="#07131F"
                     android:textSize="@dimen/login_clean_button_text_size"
                     android:textStyle="bold" />
 

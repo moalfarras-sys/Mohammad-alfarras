@@ -68,7 +68,14 @@ object CitySearchDialogHelper {
             searchJob = scope.launch {
                 tvStatus.visibility = View.VISIBLE
                 tvStatus.text = context.getString(R.string.city_search_searching)
-                val lang = Locale.getDefault().language.ifBlank { "en" }
+                val appLang = com.mo.moplayer.util.DisplayScale.language(context)
+                val lang = if (appLang == com.mo.moplayer.util.DisplayScale.LANGUAGE_ENGLISH ||
+                    appLang == com.mo.moplayer.util.DisplayScale.LANGUAGE_ARABIC
+                ) {
+                    appLang
+                } else {
+                    Locale.getDefault().language.ifBlank { "en" }
+                }
                 val result = locationService.searchCities(query, lang)
                 result.onSuccess { list ->
                     adapter.submitList(list)

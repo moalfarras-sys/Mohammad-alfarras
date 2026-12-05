@@ -410,16 +410,6 @@
     <string name="settings_background_behavior_title">طريقة عرض الخلفية</string>
     <string name="settings_background_behavior_static">ثيم ثابت فقط</string>
     <string name="settings_background_behavior_follow_preview">تتبع معاينة البوستر</string>
-    <string name="theme_starfield">نجوم</string>
-    <string name="theme_galaxy">مجرة</string>
-    <string name="theme_nebula">سديم</string>
-    <string name="theme_snow">ثلج</string>
-    <string name="theme_rain">مطر</string>
-    <string name="theme_leaves">أوراق</string>
-    <string name="theme_network">شبكة</string>
-    <string name="theme_circuit">دوائر</string>
-    <string name="theme_gradient_wave">موجة تدرّج</string>
-    <string name="theme_minimal">بسيط</string>
     <string name="theme_custom_image">صورة مخصصة</string>
 
     <string name="archive_title">أرشيف القنوات</string>
@@ -904,8 +894,22 @@
     <string name="home_lens_live_saved">المباشر والمفضلة</string>
     <string name="home_spotlight_prefix">مميز: %1$s</string>
     <string name="section_featured">مختارات مميزة</string>
+    <string name="spotlight_eyebrow_browsing">المحدد الآن</string>
+    <string name="spotlight_eyebrow_featured">مختارات مميزة</string>
+    <string name="spotlight_type_movie">فيلم</string>
+    <string name="spotlight_type_series">مسلسل</string>
+    <string name="spotlight_type_live">بث مباشر</string>
+    <string name="spotlight_type_episode">حلقة</string>
+    <string name="spotlight_cta_watch">شاهد الآن</string>
+    <string name="spotlight_cta_resume">متابعة %1$d%%</string>
+    <string name="spotlight_cta_details">عرض الحلقات</string>
+    <string name="spotlight_cta_live">فتح القناة</string>
+    <string name="spotlight_season_episode_format">الموسم %1$d • الحلقة %2$d</string>
     <string name="section_top_rated">الأعلى تقييماً</string>
     <string name="section_next_episodes">الحلقات التالية</string>
     <string name="section_recent_channels">القنوات المشاهدة حديثًا</string>
     <string name="section_personalized_picks">مقترحة لك</string>
+    <string name="setup_step_format">الخطوة %1$d من 4</string>
+    <string name="setup_apply_preset">تطبيق الإعداد الحي الموصى به</string>
+    <string name="setup_preset_applied">تم تطبيق الإعداد الحي الموصى به</string>
 </resources>

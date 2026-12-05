@@ -24,6 +24,8 @@ import com.mo.moplayer.databinding.ItemArchiveDateBinding
 import com.mo.moplayer.databinding.ItemArchiveProgramBinding
 import com.mo.moplayer.ui.player.PlayerActivity
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -54,6 +56,7 @@ class ArchiveActivity : BaseThemedActivity() {
     private lateinit var programAdapter: ArchiveProgramAdapter
     private var selectedDate: Calendar = Calendar.getInstance()
     private val availableDates = mutableListOf<Calendar>()
+    private var loadProgramsJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,7 +111,7 @@ class ArchiveActivity : BaseThemedActivity() {
             val dateBinding = ItemArchiveDateBinding.inflate(layoutInflater, binding.datesContainer, false)
             
             val dayFormat = SimpleDateFormat("EEE", Locale.getDefault())
-            val dayNumberFormat = SimpleDateFormat("d", Locale.getDefault())
+            val dayNumberFormat = SimpleDateFormat("d", Locale.ROOT)
             val monthFormat = SimpleDateFormat("MMM", Locale.getDefault())
             
             dateBinding.tvDayName.text = if (index == 0) getString(R.string.today) else dayFormat.format(date.time)
@@ -165,7 +168,8 @@ class ArchiveActivity : BaseThemedActivity() {
         binding.loadingOverlay.visibility = View.VISIBLE
         binding.emptyState.visibility = View.GONE
 
-        lifecycleScope.launch {
+        loadProgramsJob?.cancel()
+        loadProgramsJob = lifecycleScope.launch {
             try {
                 val server = repository.getActiveServerSync()
                 if (server != null) {
@@ -200,6 +204,8 @@ class ArchiveActivity : BaseThemedActivity() {
                     binding.emptyState.visibility = View.VISIBLE
                     Toast.makeText(this@ArchiveActivity, getString(R.string.error_no_server), Toast.LENGTH_SHORT).show()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 binding.loadingOverlay.visibility = View.GONE
                 binding.emptyState.visibility = View.VISIBLE
@@ -214,11 +220,15 @@ class ArchiveActivity : BaseThemedActivity() {
             if (server != null) {
                 // Calculate duration in minutes
                 val durationMs = program.endTime - program.startTime
-                val durationMinutes = (durationMs / 1000 / 60).toInt()
+                val durationMinutes = (durationMs / 1000 / 60).toInt().coerceAtLeast(1)
                 val startTimestamp = program.startTime / 1000 // Convert to seconds
 
                 // Build archive URL
                 val archiveUrl = repository.buildArchiveUrl(server, streamId, startTimestamp, durationMinutes)
+                if (archiveUrl.isBlank()) {
+                    Toast.makeText(this@ArchiveActivity, getString(R.string.error_stream_unavailable), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
 
                 val intent = Intent(this@ArchiveActivity, PlayerActivity::class.java).apply {
                     putExtra(PlayerActivity.EXTRA_STREAM_URL, archiveUrl)
@@ -235,11 +245,13 @@ class ArchiveActivity : BaseThemedActivity() {
 
     override fun onResume() {
         super.onResume()
+        binding.animatedBackground.resumeAnimation()
         binding.epgTimeline.startAutoUpdate()
     }
 
     override fun onPause() {
         super.onPause()
+        binding.animatedBackground.pauseAnimation()
         binding.epgTimeline.stopAutoUpdate()
     }
 
@@ -266,7 +278,7 @@ class ArchiveActivity : BaseThemedActivity() {
             fun bind(program: EpgEntity) {
                 binding.tvStartTime.text = program.getStartTimeFormatted()
                 
-                val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+                val endFormat = SimpleDateFormat("HH:mm", Locale.ROOT)
                 binding.tvEndTime.text = "- ${endFormat.format(Date(program.endTime))}"
                 
                 binding.tvProgramTitle.text = program.title

@@ -31,7 +31,8 @@ class HomeAmbientController(
     private val backgroundManager: BackgroundManager,
     private val themeManager: ThemeManager,
     private val shouldUseReducedStartupVisuals: () -> Boolean,
-    private val isVisualFxStarted: () -> Boolean
+    private val isVisualFxStarted: () -> Boolean,
+    private val onWallpaperModeChanged: () -> Unit = {}
 ) : DefaultLifecycleObserver {
 
     private var paletteJob: Job? = null
@@ -53,12 +54,16 @@ class HomeAmbientController(
                 backgroundManager.cityWallpaperState
             ) { theme, state -> theme to state }
                 .collect { (theme, state) ->
+                    val previousWallpaperSelected = homeCityWallpaperSelected
                     homeCityWallpaperSelected = theme == BackgroundManager.THEME_CITY_WALLPAPER
                     val imagePath = state?.imagePath
                     val hasUsableWallpaper = withContext(Dispatchers.IO) {
                         !imagePath.isNullOrBlank() && File(imagePath).exists()
                     }
                     renderHomeCityWallpaper(state, hasUsableWallpaper)
+                    if (previousWallpaperSelected != homeCityWallpaperSelected) {
+                        onWallpaperModeChanged()
+                    }
                     if (homeCityWallpaperSelected && !hasUsableWallpaper) {
                         refreshHomeCityWallpaper()
                     }

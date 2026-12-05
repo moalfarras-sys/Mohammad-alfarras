@@ -44,7 +44,7 @@
         android:gravity="center"
         android:includeFontPadding="false"
         android:text=":"
-        android:textColor="@color/moplayer_orange"
+        android:textColor="@color/living_focus"
         android:textSize="@dimen/flip_clock_text_size"
         android:textStyle="bold"
         tools:ignore="HardcodedText" />
@@ -88,7 +88,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/jetbrainsmono_medium"
             android:includeFontPadding="false"
-            android:textColor="@color/moplayer_orange_light"
+            android:textColor="@color/living_focus"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone"

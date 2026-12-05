@@ -11,7 +11,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.data.location.IpLocationService
 import com.mo.moplayer.util.DevicePerformance
@@ -53,6 +52,12 @@ class WeatherService @Inject constructor(
         private val CACHED_CONDITION_CODE_PREF = intPreferencesKey("cached_condition_code")
         private val CACHED_ICON_PREF = stringPreferencesKey("cached_icon")
         private val CACHED_CITY_PREF = stringPreferencesKey("cached_city")
+        private val CACHED_REGION_LABEL_PREF = stringPreferencesKey("cached_region_label")
+        private val CACHED_TIMEZONE_PREF = stringPreferencesKey("cached_timezone")
+        private val CACHED_WMO_CODE_PREF = intPreferencesKey("cached_wmo_code")
+        private val CACHED_LAT_PREF = doublePreferencesKey("cached_lat")
+        private val CACHED_LON_PREF = doublePreferencesKey("cached_lon")
+        private val CACHED_IS_MANUAL_PREF = booleanPreferencesKey("cached_is_manual")
         private val CACHED_FEELS_LIKE_PREF = stringPreferencesKey("cached_feels_like")
         private val CACHED_HUMIDITY_PREF = stringPreferencesKey("cached_humidity")
         private val CACHED_WIND_SPEED_PREF = stringPreferencesKey("cached_wind_speed")
@@ -141,15 +146,25 @@ class WeatherService @Inject constructor(
 
         if (temp != null && condition != null) {
             val cachedConditionCode = prefs[CACHED_CONDITION_CODE_PREF]
-            val fallbackCodeFromIcon = getConditionCode(icon ?: "")
-            val forecast = parseForecastJson(prefs[CACHED_FORECAST_JSON_PREF])
+            val resolvedCode = cachedConditionCode ?: getConditionCode(icon ?: "")
+            val cachedWmoCode = prefs[CACHED_WMO_CODE_PREF]
+            val localizedCondition = cachedWmoCode?.let { wmoDescription(it) }
+                ?: localizedDescriptionForCode(resolvedCode).ifBlank { condition }
+            val forecast = parseForecastJson(prefs[CACHED_FORECAST_JSON_PREF]).map { day ->
+                val dayCondition = day.wmoCode?.let { wmoDescription(it) }
+                    ?: localizedDescriptionForCode(day.conditionCode).ifBlank { day.conditionText }
+                day.copy(conditionText = dayCondition)
+            }
             WeatherData(
                 temperature = temp.toIntOrNull() ?: 0,
                 feelsLike = prefs[CACHED_FEELS_LIKE_PREF]?.toIntOrNull() ?: 0,
-                condition = condition,
-                conditionCode = cachedConditionCode ?: fallbackCodeFromIcon,
+                condition = localizedCondition,
+                conditionCode = resolvedCode,
                 icon = icon ?: "",
                 cityName = prefs[CACHED_CITY_PREF] ?: "",
+                regionLabel = prefs[CACHED_REGION_LABEL_PREF] ?: (prefs[CACHED_CITY_PREF] ?: ""),
+                timezone = prefs[CACHED_TIMEZONE_PREF] ?: "",
+                wmoCode = cachedWmoCode,
                 humidity = prefs[CACHED_HUMIDITY_PREF]?.toIntOrNull() ?: 0,
                 windSpeed = prefs[CACHED_WIND_SPEED_PREF]?.toDoubleOrNull() ?: 0.0,
                 windDegree = prefs[CACHED_WIND_DEGREE_PREF] ?: 0,
@@ -276,29 +291,12 @@ class WeatherService @Inject constructor(
                     }
                 }
                 val prefs = context.weatherDataStore.data.first()
-                val debugWeather = buildDebugWeatherFromPrefs(prefs)
-                return@withContext if (debugWeather != null) {
-                    Result.success(debugWeather)
-                } else {
-                    Result.failure(Exception("Weather debug is enabled but not configured"))
-                }
+                return@withContext Result.success(buildDebugWeatherFromPrefs(prefs))
             }
 
             val enabled = weatherEnabled.first()
             if (!enabled) {
                 return@withContext Result.failure(Exception("Weather is disabled"))
-            }
-
-            if (!forceRefresh) {
-                val prefs = context.weatherDataStore.data.first()
-                val lastUpdate = prefs[LAST_UPDATE_PREF]?.toLongOrNull() ?: 0L
-                val now = System.currentTimeMillis()
-                if (now - lastUpdate < CACHE_EXPIRATION_MS) {
-                    val cached = cachedWeather.first()
-                    if (cached != null) {
-                        return@withContext Result.success(cached)
-                    }
-                }
             }
 
             val location = locationService.fetchLocation(forceRefresh).getOrNull()
@@ -308,28 +306,27 @@ class WeatherService @Inject constructor(
                     return@withContext Result.failure(Exception("Location not available"))
                 }
 
-            val openMeteoWeather = runCatching { fetchOpenMeteoForecast(location) }.getOrNull()
-            val proxyWeather = runCatching { fetchProxyCurrent(location) }.getOrNull()
-
-            val merged = when {
-                proxyWeather != null &&
-                    openMeteoWeather != null &&
-                    proxyWeather.cityName.equals(location.city, ignoreCase = true) -> {
-                    proxyWeather.copy(
-                        forecast = openMeteoWeather.forecast,
-                        tempMin = openMeteoWeather.tempMin,
-                        tempMax = openMeteoWeather.tempMax,
-                        sunriseEpochMs = openMeteoWeather.sunriseEpochMs,
-                        sunsetEpochMs = openMeteoWeather.sunsetEpochMs,
-                        providerCredit = OPEN_METEO_ATTRIBUTION
-                    )
+            if (!forceRefresh) {
+                val prefs = context.weatherDataStore.data.first()
+                val lastUpdate = prefs[LAST_UPDATE_PREF]?.toLongOrNull() ?: 0L
+                val now = System.currentTimeMillis()
+                val sameLocation = isCachedLocationMatch(prefs, location)
+                if (sameLocation && now - lastUpdate < CACHE_EXPIRATION_MS) {
+                    val cached = cachedWeather.first()
+                    if (cached != null) {
+                        return@withContext Result.success(cached)
+                    }
                 }
-                openMeteoWeather != null -> openMeteoWeather
-                proxyWeather != null -> proxyWeather
-                else -> throw IllegalStateException("Weather providers unavailable")
             }
 
-            persistWeather(merged)
+            val openMeteoWeather = runCatching { fetchOpenMeteoForecast(location) }.getOrNull()
+            val merged = when {
+                openMeteoWeather != null -> openMeteoWeather
+                else -> runCatching { fetchProxyCurrent(location) }.getOrNull()
+                    ?: throw IllegalStateException("Weather providers unavailable")
+            }
+
+            persistWeather(merged, location)
             Result.success(merged)
         } catch (e: Exception) {
             Log.w(TAG, "Weather refresh failed, using cached data when available: ${e.message}")
@@ -339,7 +336,18 @@ class WeatherService @Inject constructor(
         }
     }
 
-    private suspend fun persistWeather(weatherData: WeatherData) {
+    private fun isCachedLocationMatch(prefs: Preferences, location: IpLocationService.LocationData): Boolean {
+        val cachedCity = prefs[CACHED_CITY_PREF] ?: return false
+        if (!cachedCity.equals(location.city, ignoreCase = true)) return false
+        val cachedManual = prefs[CACHED_IS_MANUAL_PREF]
+        if (cachedManual != null && cachedManual != location.isManual) return false
+        val cachedLat = prefs[CACHED_LAT_PREF] ?: return false
+        val cachedLon = prefs[CACHED_LON_PREF] ?: return false
+        return kotlin.math.abs(cachedLat - location.latitude) < 0.08 &&
+            kotlin.math.abs(cachedLon - location.longitude) < 0.08
+    }
+
+    private suspend fun persistWeather(weatherData: WeatherData, location: IpLocationService.LocationData) {
         val forecastJson = serializeForecastJson(weatherData.forecast)
         context.weatherDataStore.edit { prefs ->
             prefs[CACHED_TEMP_PREF] = weatherData.temperature.toString()
@@ -348,6 +356,12 @@ class WeatherService @Inject constructor(
             prefs[CACHED_CONDITION_CODE_PREF] = weatherData.conditionCode
             prefs[CACHED_ICON_PREF] = weatherData.icon
             prefs[CACHED_CITY_PREF] = weatherData.cityName
+            prefs[CACHED_REGION_LABEL_PREF] = weatherData.regionLabel.ifBlank { location.getDisplayName() }
+            prefs[CACHED_TIMEZONE_PREF] = weatherData.timezone.ifBlank { location.timezone }
+            prefs[CACHED_LAT_PREF] = location.latitude
+            prefs[CACHED_LON_PREF] = location.longitude
+            prefs[CACHED_IS_MANUAL_PREF] = location.isManual
+            if (weatherData.wmoCode != null) prefs[CACHED_WMO_CODE_PREF] = weatherData.wmoCode else prefs.remove(CACHED_WMO_CODE_PREF)
             prefs[CACHED_HUMIDITY_PREF] = weatherData.humidity.toString()
             prefs[CACHED_WIND_SPEED_PREF] = weatherData.windSpeed.toString()
             prefs[CACHED_WIND_DEGREE_PREF] = weatherData.windDegree
@@ -375,13 +389,16 @@ class WeatherService @Inject constructor(
         val response = fetchWeatherProxyJson("?city=${URLEncoder.encode(cleanCity, "UTF-8")}")
         val json = JSONObject(response)
         if (json.has("error")) return null
+        val code = json.optInt("condition_code", getConditionCode(json.optString("icon", "")))
         return WeatherData(
             temperature = json.optDouble("temp_c", 0.0).toInt(),
             feelsLike = json.optDouble("feelslike_c", 0.0).toInt(),
-            condition = json.optString("condition", "Weather unavailable"),
-            conditionCode = json.optInt("condition_code", getConditionCode(json.optString("icon", ""))),
+            condition = localizedDescriptionForCode(code).ifBlank { json.optString("condition", "Weather unavailable") },
+            conditionCode = code,
             icon = json.optString("icon", ""),
             cityName = json.optString("city", cleanCity).ifBlank { cleanCity },
+            regionLabel = location.getDisplayName(),
+            timezone = location.timezone,
             humidity = json.optInt("humidity", 0),
             windSpeed = json.optDouble("wind_kph", 0.0),
             windDegree = json.optInt("wind_degree", 0),
@@ -453,7 +470,8 @@ class WeatherService @Inject constructor(
                     minTemp = minT,
                     conditionText = wmoDescription(dayWmo),
                     conditionCode = dayCode,
-                    icon = ""
+                    icon = "",
+                    wmoCode = dayWmo
                 )
             }
         }
@@ -465,6 +483,9 @@ class WeatherService @Inject constructor(
             conditionCode = mappedCode,
             icon = "",
             cityName = location.city,
+            regionLabel = location.getDisplayName(),
+            timezone = tzId,
+            wmoCode = wmoCode,
             humidity = current.optInt("relative_humidity_2m", 0),
             windSpeed = current.optDouble("wind_speed_10m", 0.0),
             windDegree = current.optInt("wind_direction_10m", 0),
@@ -512,6 +533,19 @@ class WeatherService @Inject constructor(
         return localized.getString(resId)
     }
 
+    private fun localizedDescriptionForCode(conditionCode: Int): String {
+        val localized = DisplayScale.localized(context)
+        val resId = when (getWeatherCategory(conditionCode)) {
+            WeatherCategory.CLEAR -> R.string.weather_cond_clear
+            WeatherCategory.CLOUDY -> if (conditionCode == 1003) R.string.weather_cond_partly_cloudy else R.string.weather_cond_cloudy
+            WeatherCategory.FOGGY -> R.string.weather_cond_fog
+            WeatherCategory.RAINY -> R.string.weather_cond_rain
+            WeatherCategory.SNOWY -> R.string.weather_cond_snow
+            WeatherCategory.STORMY -> R.string.weather_cond_storm
+        }
+        return localized.getString(resId)
+    }
+
     private fun serializeForecastJson(forecast: List<DailyForecast>): String {
         val arr = JSONArray()
         forecast.forEach { day ->
@@ -523,6 +557,7 @@ class WeatherService @Inject constructor(
                     put("conditionText", day.conditionText)
                     put("conditionCode", day.conditionCode)
                     put("icon", day.icon)
+                    if (day.wmoCode != null) put("wmoCode", day.wmoCode)
                 }
             )
         }
@@ -543,7 +578,8 @@ class WeatherService @Inject constructor(
                             minTemp = obj.optInt("minTemp", 0),
                             conditionText = obj.optString("conditionText", ""),
                             conditionCode = obj.optInt("conditionCode", 1000),
-                            icon = obj.optString("icon", "")
+                            icon = obj.optString("icon", ""),
+                            wmoCode = if (obj.has("wmoCode")) obj.optInt("wmoCode") else null
                         )
                     )
                 }
@@ -611,7 +647,7 @@ class WeatherService @Inject constructor(
         }
     }
 
-    private fun buildDebugWeatherFromPrefs(prefs: Preferences): WeatherData? {
+    private fun buildDebugWeatherFromPrefs(prefs: Preferences): WeatherData {
         val categoryName = prefs[DEBUG_CATEGORY_PREF]
         val isDay = prefs[DEBUG_IS_DAY_PREF] ?: true
 
@@ -630,8 +666,8 @@ class WeatherService @Inject constructor(
         val precip = prefs[DEBUG_PRECIP_MM_PREF] ?: 0.0
         val cloud = prefs[DEBUG_CLOUD_PREF] ?: 0
 
-        val conditionText = prefs[DEBUG_CONDITION_PREF] ?: preset.conditionText
         val conditionCode = prefs[DEBUG_CONDITION_CODE_PREF] ?: preset.conditionCode
+        val conditionText = localizedDescriptionForCode(conditionCode)
         val cityName = prefs[DEBUG_CITY_PREF] ?: "Weather Lab"
         val lastUpdated = prefs[DEBUG_LAST_UPDATED_PREF]?.toLongOrNull() ?: System.currentTimeMillis()
 
@@ -709,7 +745,10 @@ class WeatherService @Inject constructor(
         val tempMax: Int? = null,
         val sunriseEpochMs: Long? = null,
         val sunsetEpochMs: Long? = null,
-        val providerCredit: String? = null
+        val providerCredit: String? = null,
+        val regionLabel: String = "",
+        val timezone: String = "",
+        val wmoCode: Int? = null
     )
 
     data class DailyForecast(
@@ -718,6 +757,7 @@ class WeatherService @Inject constructor(
         val minTemp: Int,
         val conditionText: String,
         val conditionCode: Int,
-        val icon: String
+        val icon: String,
+        val wmoCode: Int? = null
     )
 }

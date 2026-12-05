@@ -15,7 +15,6 @@ import com.mo.moplayer.ui.common.ContentMenuHelper
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.SeriesDetailActivity
-import com.mo.moplayer.util.LayoutHelper
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
@@ -57,7 +56,7 @@ class FavoritesActivity : BaseTvActivity() {
                 handleFavoriteClick(favorite)
             },
             onItemLongClick = { favorite ->
-                viewModel.removeFavorite(favorite)
+                showFavoriteContextMenu(favorite)
             },
             onItemLongPress = { favorite ->
                 showFavoriteContextMenu(favorite)

@@ -24,7 +24,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:layout_gravity="center"
-                android:alpha="0.28"
+                android:alpha="0.16"
                 android:background="@drawable/bg_icon_glow" />
 
             <com.airbnb.lottie.LottieAnimationView
@@ -91,13 +91,6 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/tvTemperatureShadow"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:visibility="gone"
-                tools:text="" />
-
-            <TextView
                 android:id="@+id/tvCity"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -112,38 +105,6 @@
                 android:textStyle="bold"
                 tools:text="Berlin" />
 
-            <TextView
-                android:id="@+id/tvUpdated"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:visibility="gone"
-                tools:text="" />
-
-            <LinearLayout
-                android:id="@+id/weatherDetailRow"
-                android:layout_width="wrap_content"
-                android:layout_height="0dp"
-                android:orientation="horizontal"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/tvFeelsLike"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="FL 21°" />
-
-                <TextView
-                    android:id="@+id/tvHumidity"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="70%" />
-
-                <TextView
-                    android:id="@+id/tvWind"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    tools:text="6 km/h" />
-            </LinearLayout>
 
         </LinearLayout>
 
@@ -154,7 +115,7 @@
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/moplayer_orange"
+        android:indeterminateTint="@color/living_focus"
         android:visibility="gone"
         tools:visibility="visible" />
 

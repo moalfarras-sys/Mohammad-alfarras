@@ -30,6 +30,7 @@ import com.mo.moplayer.ui.home.adapters.ContentRowAdapter
 import com.mo.moplayer.ui.home.controllers.HomeAmbientController
 import com.mo.moplayer.ui.home.controllers.HomeChromeController
 import com.mo.moplayer.ui.home.controllers.HomeFocusController
+import com.mo.moplayer.ui.home.controllers.HomeSpotlightController
 import com.mo.moplayer.ui.home.controllers.HomeStartupController
 import com.mo.moplayer.ui.livetv.LiveTvActivity
 import com.mo.moplayer.ui.movies.MovieDetailActivity
@@ -80,6 +81,7 @@ class HomeActivity : BaseTvActivity() {
     private lateinit var chromeController: HomeChromeController
     private lateinit var ambientController: HomeAmbientController
     private lateinit var focusController: HomeFocusController
+    private lateinit var spotlightController: HomeSpotlightController
 
     private var newContentObserverJob: Job? = null
     private var homeRowsEmpty = true
@@ -95,7 +97,7 @@ class HomeActivity : BaseTvActivity() {
         initControllers()
         applyWindowInsets()
         setupRecyclerView()
-        focusController.setupDockNavigation()
+        setupDockAndSpotlight()
         setupSenseLenses()
         setupSearchButton()
         setupSurpriseMe()
@@ -123,7 +125,9 @@ class HomeActivity : BaseTvActivity() {
             appRemoteConfigService = appRemoteConfigService,
             smartRefreshManager = smartRefreshManager,
             isChromeInitialized = { chromeRef.isChromeInitialized() },
+            shouldUseReducedStartupVisuals = ::shouldUseReducedStartupVisuals,
             onInitializeChrome = { chromeRef.initializeChrome() },
+            onVisualEffectsUnlocked = ::onVisualEffectsUnlocked,
             onSilentRefreshStarted = { viewModel.refreshSubscriptionOnce() },
             onFocusMapDirty = { focusController.setupFocusMap() }
         )
@@ -136,6 +140,7 @@ class HomeActivity : BaseTvActivity() {
             backgroundManager = backgroundManager,
             widgetConfig = startupController.widgetConfig,
             shouldUseReducedStartupVisuals = ::shouldUseReducedStartupVisuals,
+            isVisualFxStarted = { startupController.visualFxStarted },
             onFocusMapDirty = { focusController.setupFocusMap() }
         )
         chromeRef = chromeController
@@ -145,7 +150,12 @@ class HomeActivity : BaseTvActivity() {
             backgroundManager = backgroundManager,
             themeManager = themeManager,
             shouldUseReducedStartupVisuals = ::shouldUseReducedStartupVisuals,
-            isVisualFxStarted = { startupController.visualFxStarted }
+            isVisualFxStarted = { startupController.visualFxStarted },
+            onWallpaperModeChanged = {
+                if (startupController.visualFxStarted) {
+                    refreshBackgroundProfile()
+                }
+            }
         )
         focusController = HomeFocusController(
             activity = this,
@@ -155,10 +165,26 @@ class HomeActivity : BaseTvActivity() {
             activeLensButton = ::activeLensButton,
             onDockAction = ::navigateTo
         )
+        spotlightController = HomeSpotlightController(
+            activity = this,
+            binding = binding,
+            repository = repository,
+            themeManager = themeManager,
+            shouldUseReducedStartupVisuals = ::shouldUseReducedStartupVisuals,
+            onSpotlightClick = ::handleItemClick,
+            onSpotlightLongPress = ::showContentContextMenu,
+            onFocusMapDirty = { focusController.setupFocusMap() }
+        )
 
         lifecycle.addObserver(startupController)
         lifecycle.addObserver(chromeController)
         lifecycle.addObserver(ambientController)
+        lifecycle.addObserver(spotlightController)
+    }
+
+    private fun setupDockAndSpotlight() {
+        focusController.setupDockNavigation()
+        spotlightController.setup()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -179,7 +205,7 @@ class HomeActivity : BaseTvActivity() {
 
     override fun getBackgroundVisualMode(): BackgroundVisualMode =
         if (startupController.deferHeavyVisuals) BackgroundVisualMode.REDUCED_MOTION
-        else if (ambientController.homeCityWallpaperSelected) BackgroundVisualMode.CITY_WALLPAPER_LOGIN
+        else if (ambientController.homeCityWallpaperSelected) BackgroundVisualMode.HOME_CITY_WALLPAPER
         else BackgroundVisualMode.WEATHER_REACTIVE
 
     override fun applyThemeToViews(color: Int) {
@@ -189,10 +215,20 @@ class HomeActivity : BaseTvActivity() {
             contentAdapter.updateThemeColor(color)
         }
         chromeController.updateAccentColor(color)
+        if (::spotlightController.isInitialized) {
+            spotlightController.applyAccentColor(color)
+        }
     }
 
     private fun shouldUseReducedStartupVisuals(): Boolean {
         return DevicePerformance.isLow(this) || CrashGuard.shouldUseSafeMode(this)
+    }
+
+    private fun onVisualEffectsUnlocked() {
+        refreshBackgroundProfile()
+        if (binding.weatherOverlay.isShown) {
+            binding.weatherOverlay.startAnimation()
+        }
     }
 
     private fun applyWindowInsets() {
@@ -233,6 +269,7 @@ class HomeActivity : BaseTvActivity() {
                 posterSize to animationsEnabled
             }.collect { (posterSize, animationsEnabled) ->
                 contentAdapter.updateUiPreferences(posterSize, animationsEnabled)
+                spotlightController.updateAnimationsEnabled(animationsEnabled)
             }
         }
         lifecycleScope.launch {
@@ -301,6 +338,7 @@ class HomeActivity : BaseTvActivity() {
         focusController.onLensSwitched()
         viewModel.selectLens(lens)
         updateLensSelectionVisuals(lens)
+        spotlightController.onLensChanged(viewModel.contentRows.value?.firstOrNull()?.items?.firstOrNull())
     }
 
     private fun updateLensSelectionVisuals(lens: HomeLens) {
@@ -377,6 +415,10 @@ class HomeActivity : BaseTvActivity() {
             if (!rows.isNullOrEmpty() && ambientController.currentBackdropUrl == null) {
                 rows.first().items.firstOrNull()?.let { ambientController.showPreviewBackdrop(it) }
             }
+            spotlightController.onFeaturedSpotlightUpdated(
+                featured = viewModel.featuredSpotlight.value,
+                fallbackFirstRowItem = rows?.firstOrNull()?.items?.firstOrNull()
+            )
         }
 
         viewModel.isLoading.observe(this) { isLoading ->
@@ -401,22 +443,10 @@ class HomeActivity : BaseTvActivity() {
 
         lifecycleScope.launch {
             viewModel.featuredSpotlight.collect { spotlight ->
-                val showPill = spotlight != null && resources.configuration.screenWidthDp >= 560
-                binding.btnSpotlightPill.isVisible = showPill
-                if (showPill && spotlight != null) {
-                    binding.spotlightTitle.text = spotlight.title
-                    binding.btnSpotlightPill.contentDescription = getString(R.string.home_spotlight_prefix, spotlight.title)
-                    com.bumptech.glide.Glide.with(this@HomeActivity).load(spotlight.posterUrl)
-                        .centerCrop().override(540, 720)
-                        .placeholder(R.drawable.living_spotlight_landscape)
-                        .error(R.drawable.living_spotlight_landscape)
-                        .into(binding.spotlightArt)
-                    binding.btnSpotlightPill.setOnClickListener { handleItemClick(spotlight) }
-                } else {
-                    com.bumptech.glide.Glide.with(this@HomeActivity).clear(binding.spotlightArt)
-                    binding.btnSpotlightPill.setOnClickListener(null)
-                }
-                focusController.setupFocusMap()
+                spotlightController.onFeaturedSpotlightUpdated(
+                    featured = spotlight,
+                    fallbackFirstRowItem = viewModel.contentRows.value?.firstOrNull()?.items?.firstOrNull()
+                )
             }
         }
 
@@ -442,6 +472,7 @@ class HomeActivity : BaseTvActivity() {
     private fun renderHomeEmptyState() {
         val showEmpty = homeRowsEmpty && !homeRowsLoading
         binding.homeEmptyState.isVisible = showEmpty
+        binding.homeShowcaseSplit.isVisible = !showEmpty
         binding.rvContent.isVisible = !showEmpty
         if (showEmpty) {
             val state = viewModel.dashboardState.value
@@ -551,8 +582,8 @@ class HomeActivity : BaseTvActivity() {
                 }
             }
             ContentType.SERIES -> {
-                startActivity(Intent(this, SeriesActivity::class.java).apply {
-                    putExtra("series_id", item.id)
+                startActivity(Intent(this, SeriesDetailActivity::class.java).apply {
+                    putExtra(SeriesDetailActivity.EXTRA_SERIES_ID, item.id)
                 })
             }
             ContentType.EPISODE -> {
@@ -672,6 +703,7 @@ class HomeActivity : BaseTvActivity() {
 
     private fun handleItemFocused(item: ContentItem) {
         focusController.updateLastContentFocus(currentFocus)
+        spotlightController.onContentFocused(item)
         if (backgroundBehavior == TvUiPreferences.BackgroundBehavior.FOLLOW_PREVIEW) ambientController.onContentFocused(item)
     }
 

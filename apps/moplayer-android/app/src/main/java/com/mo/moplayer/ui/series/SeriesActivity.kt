@@ -23,7 +23,6 @@ import com.mo.moplayer.ui.movies.adapters.CategoryAdapter
 import com.mo.moplayer.ui.series.adapters.SeriesAdapter
 import com.mo.moplayer.ui.widgets.AnimatedBackground
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
-import com.mo.moplayer.util.LayoutHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Job

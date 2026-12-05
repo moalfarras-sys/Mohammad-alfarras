@@ -55,7 +55,7 @@ class EpgGuideActivity : BaseTvActivity() {
     private var currentFocusedProgram: EpgEntity? = null
     private var pendingInitialFocus = true
 
-    private val clockFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val clockFmt = SimpleDateFormat("HH:mm", Locale.ROOT)
     private val tickHandler = Handler(Looper.getMainLooper())
     private var tickCount = 0
     private val tickRunnable = object : Runnable {

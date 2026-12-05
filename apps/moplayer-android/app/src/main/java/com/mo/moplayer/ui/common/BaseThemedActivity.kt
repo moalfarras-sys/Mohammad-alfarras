@@ -216,35 +216,59 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 currentTheme = currentTheme,
                 particleColor = particleColor
             )
-            
-            CinematicBackgroundController.applyBackgroundProfile(
-                mode = getBackgroundVisualMode(),
-                background = animatedBackground,
-                weatherOverlay = getWeatherOverlayView(),
-                wallpaperView = getBackgroundWallpaperView(),
-                wallpaperScrim = getBackgroundScrimView()
-            )
-            CinematicBackgroundController.bindWeatherOverlay(
-                mode = getBackgroundVisualMode(),
-                weatherOverlay = getWeatherOverlayView(),
-                accentColor = particleColor
-            )
-            
+
+            applyBackgroundProfileState(animatedBackground, particleColor)
+
             // One observer owns motion; TV defaults must not re-enable disabled animation.
             combine(backgroundManager.currentTheme, backgroundManager.animationEnabled) { theme, enabled -> theme to enabled }
                 .collect { (theme, userEnabled) ->
-                animatedBackground.setCurrentTheme(theme)
-                val tier = DevicePerformance.tier(this@BaseThemedActivity)
-                val systemMotion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
-                val enabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
-                    userEnabled, tier == DevicePerformance.Tier.LOW, systemMotion,
-                    getBackgroundVisualMode() == BackgroundVisualMode.REDUCED_MOTION)
-                animatedBackground.setTvOptimizationMode(isTvDevice())
-                animatedBackground.setCinematicMode(tier == DevicePerformance.Tier.HIGH)
-                animatedBackground.setAnimationEnabled(enabled)
-                if (enabled) animatedBackground.resumeAnimation() else animatedBackground.pauseAnimation()
-            }
+                    animatedBackground.setCurrentTheme(theme)
+                    applyBackgroundMotionState(animatedBackground, userEnabled)
+                }
         }
+    }
+
+    /**
+     * Re-evaluates the active [BackgroundVisualMode] (e.g., when deferred home visuals unlock
+     * or city wallpaper toggles) without duplicating DataStore collectors.
+     */
+    protected fun refreshBackgroundProfile() {
+        val animatedBackground = getAnimatedBackground() ?: return
+        lifecycleScope.launch {
+            val particleColor = backgroundManager.particleColor.first()
+            val userEnabled = backgroundManager.animationEnabled.first()
+            applyBackgroundProfileState(animatedBackground, particleColor)
+            applyBackgroundMotionState(animatedBackground, userEnabled)
+        }
+    }
+
+    private fun applyBackgroundProfileState(animatedBackground: AnimatedBackground, particleColor: Int) {
+        val mode = getBackgroundVisualMode()
+        CinematicBackgroundController.applyBackgroundProfile(
+            mode = mode,
+            background = animatedBackground,
+            weatherOverlay = getWeatherOverlayView(),
+            wallpaperView = getBackgroundWallpaperView(),
+            wallpaperScrim = getBackgroundScrimView()
+        )
+        CinematicBackgroundController.bindWeatherOverlay(
+            mode = mode,
+            weatherOverlay = getWeatherOverlayView(),
+            accentColor = currentAccentColor.takeIf { it != 0 } ?: particleColor
+        )
+    }
+
+    private fun applyBackgroundMotionState(animatedBackground: AnimatedBackground, userEnabled: Boolean) {
+        val tier = DevicePerformance.tier(this@BaseThemedActivity)
+        val systemMotion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
+        val enabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
+            userEnabled, tier == DevicePerformance.Tier.LOW, systemMotion,
+            getBackgroundVisualMode() == BackgroundVisualMode.REDUCED_MOTION
+        )
+        animatedBackground.setTvOptimizationMode(isTvDevice())
+        animatedBackground.setCinematicMode(tier == DevicePerformance.Tier.HIGH)
+        animatedBackground.setAnimationEnabled(enabled)
+        if (enabled) animatedBackground.resumeAnimation() else animatedBackground.pauseAnimation()
     }
 
     /**

@@ -16,6 +16,18 @@ class SettingsCategoryAdapter(
 ) : ListAdapter<SettingsActivity.SettingsCategory, SettingsCategoryAdapter.CategoryViewHolder>(CategoryDiffCallback()) {
 
     private var selectedId: String = "server"
+    private var accentColor: Int? = null
+
+    fun updateAccentColor(color: Int) {
+        if (accentColor == color) return
+        accentColor = color
+        val idx = currentList.indexOfFirst { it.id == selectedId }
+        if (idx >= 0) {
+            notifyItemChanged(idx)
+        } else {
+            notifyDataSetChanged()
+        }
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CategoryViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -49,8 +61,9 @@ class SettingsCategoryAdapter(
             val isSelected = category.id == selectedId
             itemView.isSelected = isSelected
 
+            val resolvedAccent = accentColor ?: ContextCompat.getColor(itemView.context, R.color.living_focus)
             val textColor = if (isSelected) {
-                ContextCompat.getColor(itemView.context, R.color.htc_accent_green)
+                resolvedAccent
             } else {
                 ContextCompat.getColor(itemView.context, R.color.htc_text_primary)
             }
@@ -58,6 +71,7 @@ class SettingsCategoryAdapter(
             icon.setImageResource(category.iconRes)
             icon.setColorFilter(textColor)
 
+            indicator.setBackgroundColor(resolvedAccent)
             indicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 
             itemView.setOnClickListener {

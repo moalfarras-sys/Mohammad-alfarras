@@ -143,6 +143,10 @@ class LoginActivity : AppCompatActivity() {
     // auto-bounce back to Home just because a (now-expired) session still exists.
     private var stayForSetup = false
     private var remoteWeatherEnabled = true
+    private var remoteSetupEnabled = true
+    private var lastWeatherEnabled = false
+    private var lastWeatherQuality = WeatherService.EFFECT_QUALITY_OFF
+    private var lastProcessedClipboardText: String? = null
     private val websiteSourceHandler = Handler(Looper.getMainLooper())
     private var websiteSourcePollAttempts = 0
     private var pendingWebsiteSourceId: String? = null
@@ -265,9 +269,11 @@ class LoginActivity : AppCompatActivity() {
         }
 
         val setupEnabled = blockedMessage == null
-        binding.btnConnectClean.isEnabled = setupEnabled
-        binding.btnImportM3uClean.isEnabled = setupEnabled
-        binding.btnImportM3uLocalClean.isEnabled = setupEnabled
+        remoteSetupEnabled = setupEnabled
+        val loading = viewModel.isLoading.value == true
+        binding.btnConnectClean.isEnabled = setupEnabled && !loading
+        binding.btnImportM3uClean.isEnabled = setupEnabled && !loading
+        binding.btnImportM3uLocalClean.isEnabled = setupEnabled && !loading
         binding.btnOpenActivationClean.isEnabled = setupEnabled
         binding.activationEntryCard.isEnabled = setupEnabled
 
@@ -309,7 +315,6 @@ class LoginActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val currentTheme = backgroundManager.currentTheme.first()
                 val particleColor = backgroundManager.particleColor.first()
-                val animationEnabled = true
                 val (customImagePath, cityImagePath) = withContext(Dispatchers.IO) {
                     val custom = backgroundManager.getCustomImageFile().takeIf { it.exists() }?.absolutePath
                     val city = backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
@@ -395,6 +400,8 @@ class LoginActivity : AppCompatActivity() {
                 WeatherOverlayState(enabled, quality, reduceMotion, disableLightning, weatherData)
             }.collect { (enabled, quality, reduceMotion, disableLightning, weatherData) ->
                 val reducedVisuals = shouldUseReducedLoginVisuals()
+                lastWeatherEnabled = enabled
+                lastWeatherQuality = quality
                 val weatherVisible = enabled && remoteWeatherEnabled && !reducedVisuals
                 binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
                 binding.weatherOverlay.visibility = when {
@@ -403,14 +410,20 @@ class LoginActivity : AppCompatActivity() {
                     quality == WeatherService.EFFECT_QUALITY_OFF -> android.view.View.GONE
                     else -> android.view.View.VISIBLE
                 }
-                (binding.weatherOverlay as FullScreenWeatherOverlay).setEffectSettings(
+                val overlay = binding.weatherOverlay as FullScreenWeatherOverlay
+                overlay.setEffectSettings(
                     quality = if (reducedVisuals) WeatherService.EFFECT_QUALITY_OFF else quality,
                     reduceMotion = reducedVisuals || reduceMotion,
                     disableLightning = disableLightning
                 )
                 weatherData?.let { data: WeatherService.WeatherData ->
                     val category = weatherService.getWeatherCategory(data.conditionCode)
-                    (binding.weatherOverlay as FullScreenWeatherOverlay).setWeatherData(
+                    overlay.setSunTimes(
+                        data.sunriseEpochMs,
+                        data.sunsetEpochMs,
+                        data.timezone.ifBlank { null }
+                    )
+                    overlay.setWeatherData(
                         category = category,
                         isDay = data.isDay,
                         params = FullScreenWeatherOverlay.WeatherFxParams(
@@ -693,7 +706,12 @@ class LoginActivity : AppCompatActivity() {
                 if (binding.setupChoicePanel.isVisible) {
                     binding.btnChooseActivation.requestFocus()
                 } else {
-                    binding.btnTabXtreamClean.requestFocus()
+                    val target = if (binding.viewFlipperLoginClean.displayedChild == 0) {
+                        binding.etServerUrlClean
+                    } else {
+                        binding.etM3uUrlClean
+                    }
+                    target.requestFocus()
                 }
             }
         }
@@ -1208,8 +1226,9 @@ class LoginActivity : AppCompatActivity() {
 
             binding.btnTabXtreamClean.isEnabled = !isLoading
             binding.btnTabM3uClean.isEnabled = !isLoading
-            binding.btnConnectClean.isEnabled = !isLoading
-            binding.btnImportM3uClean.isEnabled = !isLoading
+            binding.btnConnectClean.isEnabled = remoteSetupEnabled && !isLoading
+            binding.btnImportM3uClean.isEnabled = remoteSetupEnabled && !isLoading
+            binding.btnImportM3uLocalClean.isEnabled = remoteSetupEnabled && !isLoading
         }
 
         viewModel.loginState.observe(this) { state ->
@@ -1552,8 +1571,15 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setCinematicMode(true)
             binding.htcAnimatedBackground.setAnimationEnabled(true)
             binding.htcAnimatedBackground.resumeAnimation()
-            binding.weatherOverlay.visibility = View.VISIBLE
-            binding.weatherOverlay.startAnimation()
+            val showWeatherOverlay = lastWeatherEnabled &&
+                remoteWeatherEnabled &&
+                lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF
+            binding.weatherOverlay.visibility = if (showWeatherOverlay) View.VISIBLE else View.GONE
+            if (showWeatherOverlay) {
+                binding.weatherOverlay.startAnimation()
+            } else {
+                binding.weatherOverlay.pauseAnimation()
+            }
         }
         
         // Check clipboard for auto-login credentials
@@ -1566,9 +1592,16 @@ class LoginActivity : AppCompatActivity() {
             if (clipboard.hasPrimaryClip()) {
                 val clipData = clipboard.primaryClip
                 if (clipData != null && clipData.itemCount > 0) {
-                    val text = clipData.getItemAt(0).text?.toString()
-                    if (!text.isNullOrBlank()) {
-                        viewModel.detectLoginType(text)
+                    val text = clipData.getItemAt(0).text?.toString()?.trim()
+                    if (!text.isNullOrBlank() && text != lastProcessedClipboardText) {
+                        lastProcessedClipboardText = text
+                        val currentFieldsBlank = binding.etServerUrlClean.text.isNullOrBlank() &&
+                            binding.etUsernameClean.text.isNullOrBlank() &&
+                            binding.etPasswordClean.text.isNullOrBlank() &&
+                            binding.etM3uUrlClean.text.isNullOrBlank()
+                        if (currentFieldsBlank) {
+                            viewModel.detectLoginType(text)
+                        }
                     }
                 }
             }

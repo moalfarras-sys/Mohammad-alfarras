@@ -54,50 +54,33 @@ class CityWallpaperService @Inject constructor(
         val imageUrl: String
     )
 
-    private fun buildWallpaperCandidates(city: String, country: String?, rotationSlot: Long): List<WallpaperCandidate> {
+    private fun buildWallpaperCandidates(city: String, country: String?, @Suppress("UNUSED_PARAMETER") rotationSlot: Long): List<WallpaperCandidate> {
         val candidates = mutableListOf<WallpaperCandidate>()
-        val commonsCities = listOf(
-            "New York City skyline",
-            "Dubai skyline",
-            "London skyline",
-            "Paris city night",
-            "Istanbul skyline",
-            "Doha skyline",
-            "Berlin skyline",
-            "Tokyo skyline",
-            "Singapore skyline",
-            "Hong Kong skyline",
-            "Chicago skyline",
-            "Shanghai skyline",
-            "Toronto skyline",
-            "Sydney skyline",
-            "Madrid skyline",
-            "Rome city skyline"
-        )
-        val rotatedCityQuery = commonsCities[(rotationSlot % commonsCities.size).toInt()]
-        runCatching {
-            val searchTitle = findBestCommonsImageTitle("$city ${country.orEmpty()} skyline")
-            candidates += WallpaperCandidate("Wikimedia Commons", searchTitle, fetchCommonsImageUrl(searchTitle))
-        }
-        runCatching {
-            val searchTitle = findBestCommonsImageTitle(rotatedCityQuery)
-            candidates += WallpaperCandidate("Wikimedia Commons", searchTitle, fetchCommonsImageUrl(searchTitle))
+        val countryPart = country?.trim().orEmpty()
+        val queries = listOfNotNull(
+            listOf(city, countryPart, "skyline").filter { it.isNotBlank() }.joinToString(" "),
+            listOf(city, countryPart, "cityscape").filter { it.isNotBlank() }.joinToString(" "),
+            listOf(city, "landmark").filter { it.isNotBlank() }.joinToString(" ")
+        ).distinct()
+
+        for (query in queries) {
+            runCatching {
+                val searchTitle = findBestCommonsImageTitle(query)
+                candidates += WallpaperCandidate("Wikimedia Commons", searchTitle, fetchCommonsImageUrl(searchTitle))
+            }
+            if (candidates.size >= 2) break
         }
         runCatching {
             val searchTitle = findBestPageTitle(city, country)
             candidates += WallpaperCandidate("Wikipedia page image", searchTitle, fetchImageUrl(searchTitle))
         }
-        val unsplashQuery = URLEncoder.encode(listOfNotNull(city, country, "skyline").joinToString(" "), Charsets.UTF_8.name())
-        candidates += WallpaperCandidate(
-            sourceName = "Unsplash Source",
-            pageTitle = "$city skyline",
-            imageUrl = "https://source.unsplash.com/1920x1080/?$unsplashQuery"
-        )
-        candidates += WallpaperCandidate(
-            sourceName = "Picsum Photos",
-            pageTitle = "Cinematic city fallback",
-            imageUrl = "https://picsum.photos/1920/1080"
-        )
+        if (candidates.isEmpty()) {
+            candidates += WallpaperCandidate(
+                sourceName = "Picsum Photos",
+                pageTitle = "Cinematic city fallback",
+                imageUrl = "https://picsum.photos/1920/1080"
+            )
+        }
         return candidates.distinctBy { it.imageUrl }
     }
 

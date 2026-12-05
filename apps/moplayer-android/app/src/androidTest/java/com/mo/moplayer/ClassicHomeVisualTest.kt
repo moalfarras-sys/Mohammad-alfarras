@@ -204,10 +204,42 @@ class ClassicHomeVisualTest {
                         assertTrue("A visible card must receive remote focus", visibleCard(rail)?.requestFocus() == true)
                     }
                     val backward = if (language == "ar") KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                    val forward = if (language == "ar") KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                     ClassicRemoteInput.press(backward)
                     scenario.onActivity { activity ->
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                         assertTrue("Rail edge lost focus: $language/$size", rows.getChildAt(0).hasFocus())
+                    }
+                    var isWideScreen = false
+                    var initialTitle = ""
+                    scenario.onActivity { activity ->
+                        isWideScreen = activity.resources.configuration.screenWidthDp >= 560
+                    }
+                    if (isWideScreen && language == "en" && size == DisplayScale.InterfaceSize.STANDARD) {
+                        scenario.onActivity { activity ->
+                            val spotlight = activity.findViewById<View>(R.id.btnSpotlightPill)
+                            val rows = activity.findViewById<View>(R.id.rvContent)
+                            assertEquals(View.VISIBLE, spotlight.visibility)
+                            val sRect = Rect()
+                            val rRect = Rect()
+                            assertTrue(spotlight.getGlobalVisibleRect(sRect))
+                            assertTrue(rows.getGlobalVisibleRect(rRect))
+                            assertFalse("Spotlight must never overlap content rows", Rect.intersects(sRect, rRect))
+                            initialTitle = activity.findViewById<android.widget.TextView>(R.id.spotlightTitle).text.toString()
+                        }
+                        ClassicRemoteInput.press(forward)
+                        val reactDeadline = SystemClock.elapsedRealtime() + 2_000
+                        var reacted = false
+                        while (!reacted && SystemClock.elapsedRealtime() < reactDeadline) {
+                            scenario.onActivity { activity ->
+                                val focusedTitle = activity.currentFocus?.findViewById<android.widget.TextView>(R.id.tvTitle)?.text?.toString().orEmpty()
+                                val spotTitle = activity.findViewById<android.widget.TextView>(R.id.spotlightTitle).text.toString()
+                                reacted = focusedTitle.isNotBlank() && spotTitle == focusedTitle && spotTitle != initialTitle
+                            }
+                            if (!reacted) SystemClock.sleep(50)
+                        }
+                        assertTrue("Spotlight did not react to newly focused poster", reacted)
+                        ClassicRemoteInput.press(backward)
                     }
                     repeat(2) { index ->
                         ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
@@ -216,6 +248,20 @@ class ClassicHomeVisualTest {
                             assertTrue("Next shelf unreachable: $language/$size", rows.getChildAt(index + 1).hasFocus())
                             assertEquals(View.GONE, activity.findViewById<View>(R.id.previewContainer).visibility)
                             assertEquals(View.GONE, activity.findViewById<View>(R.id.previewInfoPanel).visibility)
+                        }
+                    }
+                    if (isWideScreen && language == "en" && size == DisplayScale.InterfaceSize.STANDARD) {
+                        scenario.onActivity { activity ->
+                            assertTrue(activity.findViewById<View>(R.id.btnLensOverview).requestFocus())
+                        }
+                        ClassicRemoteInput.press(backward)
+                        scenario.onActivity { assertEquals("Spotlight unreachable from lens strip", R.id.btnSpotlightPill, it.currentFocus?.id) }
+                        ClassicRemoteInput.press(forward)
+                        scenario.onActivity { activity ->
+                            val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
+                            assertTrue("Focus must return from Spotlight to content rows", rows.hasFocus())
+                            val lastRowRail = rows.getChildAt(2).findViewById<RecyclerView>(R.id.rvRowItems)
+                            assertTrue(visibleCard(lastRowRail)?.requestFocus() == true)
                         }
                     }
                     ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
@@ -242,6 +288,10 @@ class ClassicHomeVisualTest {
                         scenario.onActivity { assertNotNull("Lost remote focus $language/$size", it.currentFocus) }
                     }
                     scenario.onActivity { assertEquals("Settings unreachable from dock $language/$size", R.id.dockSettings, it.currentFocus?.id) }
+                    if (args.getString("weatherGallery") == "true" && language == "ar" &&
+                        size == DisplayScale.InterfaceSize.STANDARD) {
+                        captureWeatherGallery(scenario)
+                    }
                     if (args.getString("recordRain") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         scenario.onActivity { activity ->
@@ -274,4 +324,44 @@ class ClassicHomeVisualTest {
             DisplayScale.setLanguage(context, previousLanguage)
         }
     }
+    private fun captureWeatherGallery(scenario: ActivityScenario<HomeActivity>) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var weather: WeatherService
+        scenario.onActivity { weather = it.weatherService }
+        check(!runBlocking { weather.weatherDebugEnabled.first() }) { "Weather Lab is already in use" }
+        val hour = 3_600_000L
+        val now = System.currentTimeMillis()
+        val scenes = WeatherService.WeatherCategory.entries.map { it.name.lowercase(java.util.Locale.ROOT) to it } +
+            listOf("night", "dawn", "dusk").map { it to WeatherService.WeatherCategory.CLEAR }
+        try {
+            for ((name, category) in scenes) {
+                val day = name != "night" && name != "dusk"
+                runBlocking {
+                    weather.applyWeatherDebugOverride(WeatherService.WeatherDebugOverride(
+                        category, day, 8, 7, 75, 12.0, 245, 16.0,
+                        if (category == WeatherService.WeatherCategory.RAINY) 4.0 else 0.0,
+                        if (category == WeatherService.WeatherCategory.CLEAR) 0 else 85))
+                }
+                instrumentation.waitForIdleSync()
+                val bounds = Rect()
+                scenario.onActivity { activity ->
+                    val sky = activity.findViewById<FullScreenWeatherOverlay>(R.id.weatherOverlay)
+                    val rise = if (name == "dawn") now else now - 6 * hour
+                    val set = if (name == "dusk") now - hour / 4 else now + 6 * hour
+                    sky.setSunTimes(rise, set, "UTC")
+                    assertTrue("Weather horizon hidden for $name", sky.getGlobalVisibleRect(bounds))
+                }
+                SystemClock.sleep(1200)
+                val frame = instrumentation.uiAutomation.takeScreenshot()
+                val crop = Bitmap.createBitmap(frame, bounds.left, bounds.top, bounds.width(), bounds.height())
+                File(instrumentation.targetContext.getExternalFilesDir(null), "weather-scene-$name.png")
+                    .outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                crop.recycle()
+                frame.recycle()
+            }
+        } finally {
+            runBlocking { weather.clearWeatherDebugOverride() }
+        }
+    }
+
 }

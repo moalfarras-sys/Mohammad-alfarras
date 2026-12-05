@@ -21,7 +21,7 @@
                         android:gradientRadius="120dp"
                         android:centerX="0.5"
                         android:centerY="0.5"
-                        android:startColor="#605B7CFF"
+                        android:startColor="#558CE9FD"
                         android:endColor="#00000000" />
                 </shape>
             </item>
@@ -33,7 +33,7 @@
                         android:angle="270"
                         android:startColor="@color/cinematic_cyan_light"
                         android:endColor="@color/cinematic_cyan" />
-                    <stroke android:width="2dp" android:color="#AFC0FFFF" />
+                    <stroke android:width="2dp" android:color="@color/living_focus" />
                 </shape>
             </item>
         </layer-list>

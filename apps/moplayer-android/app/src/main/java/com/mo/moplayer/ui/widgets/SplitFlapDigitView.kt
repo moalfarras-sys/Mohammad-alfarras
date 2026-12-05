@@ -56,8 +56,16 @@ class SplitFlapDigitView @JvmOverloads constructor(
         color = Color.argb(72, 255, 255, 255)
     }
     private val seamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(230, 5, 7, 11)
+        color = Color.argb(236, 4, 6, 10)
         style = Paint.Style.FILL
+    }
+    private val lowerPlateBevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(46, 255, 255, 255)
+        style = Paint.Style.STROKE
+    }
+    private val bottomRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(28, 140, 233, 253)
+        style = Paint.Style.STROKE
     }
     private val hingePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -177,6 +185,8 @@ class SplitFlapDigitView @JvmOverloads constructor(
         cornerRadius = 7f * density
         borderPaint.strokeWidth = 1.1f * density
         topRimPaint.strokeWidth = 1f * density
+        lowerPlateBevelPaint.strokeWidth = 0.9f * density
+        bottomRimPaint.strokeWidth = 0.8f * density
 
         val midY = h * 0.5f
         topCardPaint.shader = LinearGradient(
@@ -285,9 +295,10 @@ class SplitFlapDigitView @JvmOverloads constructor(
             )
         }
 
-        // Center split seam + mechanical side hinge pins
+        // Center split seam + lower plate top bevel + mechanical side hinge pins
         val seamHalf = 0.85f * density
         canvas.drawRect(0f, midY - seamHalf, w, midY + seamHalf, seamPaint)
+        canvas.drawLine(pad, midY + seamHalf + 0.5f * density, w - pad, midY + seamHalf + 0.5f * density, lowerPlateBevelPaint)
 
         val hingeW = 2.6f * density
         val hingeH = 5.4f * density
@@ -306,7 +317,7 @@ class SplitFlapDigitView @JvmOverloads constructor(
 
         canvas.restore()
 
-        // Outer metallic bevel border + inner top specular rim
+        // Outer metallic bevel border + inner top specular rim + bottom ice-cyan accent rim
         canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, borderPaint)
         canvas.drawLine(
             cardRect.left + cornerRadius,
@@ -314,6 +325,13 @@ class SplitFlapDigitView @JvmOverloads constructor(
             cardRect.right - cornerRadius,
             cardRect.top + 0.5f * density,
             topRimPaint
+        )
+        canvas.drawLine(
+            cardRect.left + cornerRadius,
+            cardRect.bottom - 0.5f * density,
+            cardRect.right - cornerRadius,
+            cardRect.bottom - 0.5f * density,
+            bottomRimPaint
         )
     }
 

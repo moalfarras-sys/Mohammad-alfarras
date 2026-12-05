@@ -407,7 +407,9 @@ class HomeActivity : BaseTvActivity() {
                     binding.spotlightTitle.text = spotlight.title
                     binding.btnSpotlightPill.contentDescription = getString(R.string.home_spotlight_prefix, spotlight.title)
                     com.bumptech.glide.Glide.with(this@HomeActivity).load(spotlight.posterUrl)
-                        .centerCrop().override(540, 720).error(R.drawable.ic_content_placeholder)
+                        .centerCrop().override(540, 720)
+                        .placeholder(R.drawable.living_spotlight_landscape)
+                        .error(R.drawable.living_spotlight_landscape)
                         .into(binding.spotlightArt)
                     binding.btnSpotlightPill.setOnClickListener { handleItemClick(spotlight) }
                 } else {

@@ -213,6 +213,7 @@ class HomeActivity : BaseTvActivity() {
 
     override fun onAppearanceChanged(appearance: ClassicAppearance) {
         binding.ambientStageGlow.alpha = appearance.atmosphere
+        spotlightController.updateAppearance(appearance)
     }
 
     override fun applyThemeToViews(color: Int) {

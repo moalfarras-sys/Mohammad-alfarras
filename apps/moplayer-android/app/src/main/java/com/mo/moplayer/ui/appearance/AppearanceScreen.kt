@@ -61,7 +61,7 @@ internal fun AppearanceScreen(
     var selectedMode by rememberSaveable { mutableStateOf(initial.mode.name) }
     var focusedMode by remember { mutableStateOf<ClassicAppearance?>(null) }
     var use24Hours by rememberSaveable { mutableStateOf(initial.clock == TvUiPreferences.ClockFormat.HOUR_24) }
-    var motion by rememberSaveable { mutableStateOf(initial.motion) }
+    var motion by rememberSaveable { mutableStateOf(initial.motion && canAnimate) }
     val chosen = ClassicAppearance.fromStorage(selectedMode)
     val preview = focusedMode ?: chosen
     var selectedAccent by rememberSaveable { mutableStateOf(initial.accent.name) }
@@ -101,7 +101,7 @@ internal fun AppearanceScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(sidePadding, 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.appearance_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.appearance_title), color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         Column(Modifier.width(172.dp)) { controls() }
@@ -127,7 +127,7 @@ internal fun AppearanceScreen(
                     )
                     AppearanceButton(
                         stringResource(if (motion) R.string.appearance_motion_on else R.string.appearance_motion_off),
-                        modifier = Modifier.weight(1f), onClick = { motion = !motion }
+                        modifier = Modifier.weight(1f), enabled = canAnimate, onClick = { motion = !motion }
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,10 +173,12 @@ private fun AppearanceButton(
     label: String,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier,
         colors = ButtonDefaults.colors(
             containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
@@ -251,7 +253,7 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
             }
         }
         Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Text(time, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+            Text(time, color = MaterialTheme.colorScheme.onSurface, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(appearance.description), fontSize = 13.sp, color = Color(0xffdee6f3))
             if (!motion) {
                 Text(stringResource(R.string.appearance_preview_static), fontSize = 11.sp, color = Color(0xffb7c5d6))

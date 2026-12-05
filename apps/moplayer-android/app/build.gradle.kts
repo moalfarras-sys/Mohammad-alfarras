@@ -172,6 +172,7 @@ dependencies {
     implementation("androidx.compose.ui:ui:1.7.6")
     implementation("androidx.compose.foundation:foundation:1.7.6")
     implementation("androidx.tv:tv-material:1.0.0")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
 
     // Core Android
     implementation(libs.androidx.core.ktx)

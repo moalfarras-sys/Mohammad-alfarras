@@ -27,6 +27,8 @@ import com.mo.moplayer.databinding.ActivityHomeBinding
 import com.mo.moplayer.ui.common.focus.LiquidFocusDelegate
 import com.mo.moplayer.ui.home.ContentItem
 import com.mo.moplayer.ui.home.ContentType
+import com.mo.moplayer.ui.common.design.ClassicAppearance
+import android.widget.LinearLayout
 import com.mo.moplayer.util.GlideHelper
 import com.mo.moplayer.util.ThemeManager
 import kotlinx.coroutines.Job
@@ -46,6 +48,7 @@ class HomeSpotlightController(
     private val onFocusMapDirty: () -> Unit
 ) : DefaultLifecycleObserver {
 
+    private var appearance = themeManager.appearance.value
     private var currentItem: ContentItem? = null
     private var defaultSpotlightItem: ContentItem? = null
     private var userBrowsingItem: Boolean = false
@@ -101,6 +104,25 @@ class HomeSpotlightController(
             applyFocusStrokeColor(accentColor)
         }
         applyAccentColor(accentColor)
+    }
+
+    fun updateAppearance(mode: ClassicAppearance) {
+        appearance = mode
+        val params = binding.btnSpotlightPill.layoutParams as LinearLayout.LayoutParams
+        val weight = when (mode) {
+            ClassicAppearance.CINEMA -> 0.56f
+            ClassicAppearance.GLASS -> 0.42f
+            ClassicAppearance.LIVING, ClassicAppearance.PURE -> 0.34f
+        }
+        if (params.weight != weight) {
+            params.weight = weight
+            binding.btnSpotlightPill.layoutParams = params
+        }
+        if (mode == ClassicAppearance.PURE && binding.btnSpotlightPill.isVisible) {
+            scheduleUpdate(null, fromUserFocus = false, delayMs = 0L)
+        } else if (mode != ClassicAppearance.PURE && currentItem == null && defaultSpotlightItem != null) {
+            scheduleUpdate(defaultSpotlightItem, fromUserFocus = false, delayMs = 0L)
+        }
     }
 
     fun updateAnimationsEnabled(enabled: Boolean) {
@@ -168,7 +190,7 @@ class HomeSpotlightController(
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {
-        if (item == null || activity.resources.configuration.screenWidthDp < 560) {
+        if (appearance == ClassicAppearance.PURE || item == null || activity.resources.configuration.screenWidthDp < 560) {
             debounceJob?.cancel()
             enrichJob?.cancel()
             currentItem = null

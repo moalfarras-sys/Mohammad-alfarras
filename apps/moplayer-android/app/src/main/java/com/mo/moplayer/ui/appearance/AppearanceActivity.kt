@@ -63,6 +63,7 @@ class AppearanceActivity : BaseTvActivity() {
                                 try {
                                     preferences.setClockFormat(draft.clock)
                                     preferences.setAnimationsEnabled(draft.motion)
+                                    backgroundManager.setAnimationEnabled(draft.motion)
                                     themeManager.setAppearance(draft.mode)
                                     if (draft.accent != current.accent) themeManager.setAccentPreset(draft.accent)
                                     leave()

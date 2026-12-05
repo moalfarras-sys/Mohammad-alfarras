@@ -73,52 +73,30 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <View
-        android:layout_width="340dp"
-        android:layout_height="340dp"
-        android:alpha="0.11"
-        android:background="@drawable/bg_logo_glow_large"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <View
-        android:layout_width="260dp"
-        android:layout_height="260dp"
-        android:alpha="0.09"
-        android:background="@drawable/bg_logo_glow_outer"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/loginSplit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.46" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/loginCardClean"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/login_clean_margin_horizontal"
-        android:layout_marginEnd="@dimen/login_clean_margin_horizontal"
-        android:layout_marginBottom="@dimen/login_clean_margin_bottom"
-        android:background="@drawable/bg_login_auth_panel_glass"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:elevation="6dp"
-        android:paddingStart="@dimen/login_clean_padding_horizontal"
-        android:paddingTop="@dimen/login_clean_padding_top"
-        android:paddingEnd="@dimen/login_clean_padding_horizontal"
-        android:paddingBottom="@dimen/login_clean_padding_bottom"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginStart="40dp"
+        android:layout_marginEnd="24dp"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/loginSplit"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.47"
-        app:layout_constraintWidth_max="@dimen/login_clean_width_max">
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <FrameLayout
             android:id="@+id/logoHaloContainer"
             android:layout_width="@dimen/login_clean_logo_halo_size"
             android:layout_height="@dimen/login_clean_logo_halo_size"
-            android:background="@drawable/bg_login_logo_ring"
+            android:background="@android:color/transparent"
             android:clipChildren="false"
             android:clipToPadding="false"
-            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
@@ -137,10 +115,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_title_margin_top"
-            android:gravity="center"
+            android:gravity="start"
             android:text="@string/login_clean_title"
             android:textColor="@color/login_white"
-            android:textSize="@dimen/login_clean_title_text_size"
+            android:textSize="30sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -151,14 +129,37 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_subtitle_margin_top"
-            android:gravity="center"
+            android:gravity="start"
             android:lineSpacingExtra="2dp"
             android:text="@string/login_form_subtitle"
             android:textColor="@color/color_text_primary_80"
-            android:textSize="@dimen/login_clean_subtitle_text_size"
+            android:textSize="15sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvLoginTitle" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="32dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp"
+        android:scrollbars="none"
+        android:focusable="false"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintWidth_max="440dp"
+        app:layout_constraintStart_toEndOf="@id/loginSplit"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/loginCardClean"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp">
 
         <LinearLayout
             android:id="@+id/setupChoicePanel"
@@ -168,14 +169,14 @@
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvLoginSubtitle">
+            app:layout_constraintTop_toTopOf="parent">
 
             <LinearLayout
                 android:id="@+id/btnChooseActivation"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/login_clean_choice_primary_height"
                 android:layout_marginBottom="@dimen/login_clean_choice_gap"
-                android:background="@drawable/selector_login_action_card"
+                android:background="@drawable/living_list_surface"
                 android:clickable="true"
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -191,7 +192,7 @@
                 <FrameLayout
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@drawable/bg_login_action_icon_badge">
+                    android:background="@android:color/transparent">
 
                     <ImageView
                         android:id="@+id/ivActivationIcon"
@@ -251,7 +252,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/login_clean_choice_height"
                 android:layout_marginBottom="@dimen/login_clean_choice_gap"
-                android:background="@drawable/selector_login_action_card"
+                android:background="@drawable/living_list_surface"
                 android:clickable="true"
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -268,7 +269,7 @@
                 <FrameLayout
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@drawable/bg_login_action_icon_badge">
+                    android:background="@android:color/transparent">
 
                     <ImageView
                         android:id="@+id/ivXtreamIcon"
@@ -314,7 +315,7 @@
                 android:id="@+id/btnChooseM3u"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/login_clean_choice_height"
-                android:background="@drawable/selector_login_action_card"
+                android:background="@drawable/living_list_surface"
                 android:clickable="true"
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -330,7 +331,7 @@
                 <FrameLayout
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@drawable/bg_login_action_icon_badge">
+                    android:background="@android:color/transparent">
 
                     <ImageView
                         android:id="@+id/ivM3uIcon"
@@ -385,7 +386,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvLoginSubtitle">
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/btnTabXtreamClean"
@@ -720,6 +721,7 @@
             tools:visibility="visible" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <TextView
         android:id="@+id/tvDeveloperCreditClean"

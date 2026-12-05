@@ -623,27 +623,19 @@ class LoginActivity : AppCompatActivity() {
         }
         setupDpadFocusOverrides()
 
-        applyPremiumFocus(
-            target = binding.btnChooseActivation,
-            icon = binding.ivActivationIcon,
-            focusedScale = 1.08f,
-            unfocusedAlpha = 0.82f,
-            focusedAlpha = 1f
-        )
-        applyPremiumFocus(
-            target = binding.btnChooseXtream,
-            icon = binding.ivXtreamIcon,
-            focusedScale = 1.07f,
-            unfocusedAlpha = 0.78f,
-            focusedAlpha = 0.98f
-        )
-        applyPremiumFocus(
-            target = binding.btnChooseM3u,
-            icon = binding.ivM3uIcon,
-            focusedScale = 1.07f,
-            unfocusedAlpha = 0.78f,
-            focusedAlpha = 0.98f
-        )
+        listOf(
+            binding.btnChooseActivation to binding.ivActivationIcon,
+            binding.btnChooseXtream to binding.ivXtreamIcon,
+            binding.btnChooseM3u to binding.ivM3uIcon
+        ).forEach { (action, icon) ->
+            applyPremiumFocus(
+                target = action,
+                icon = icon,
+                focusedScale = 1.025f,
+                unfocusedAlpha = 1f,
+                focusedAlpha = 1f
+            )
+        }
 
         listOf(
             binding.btnTabXtreamClean,

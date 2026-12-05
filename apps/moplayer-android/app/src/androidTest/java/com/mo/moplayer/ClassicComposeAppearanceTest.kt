@@ -8,7 +8,6 @@ import android.os.HandlerThread
 import android.view.FrameMetrics
 import android.view.Window
 import android.view.KeyEvent
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText

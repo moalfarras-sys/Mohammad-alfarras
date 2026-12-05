@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_md"
-    android:background="@drawable/selector_card_focus"
+    android:background="@drawable/living_list_surface"
     android:clickable="true"
     android:clipChildren="false"
     android:focusable="true"

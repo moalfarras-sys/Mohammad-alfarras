@@ -4,7 +4,7 @@
     android:id="@+id/dateContainer"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/selector_glass_button"
+    android:background="@drawable/living_list_surface"
     android:focusable="true"
     android:gravity="center"
     android:minWidth="80dp"

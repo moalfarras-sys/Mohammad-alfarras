@@ -1,0 +1,7 @@
+<resources>
+    <color name="living_ink">#101D2A</color>
+    <color name="living_selection">#21384A</color>
+    <color name="living_focus">#ABDDED</color>
+    <color name="living_focus_surface">#263F52</color>
+    <dimen name="living_control_radius">12dp</dimen>
+</resources>

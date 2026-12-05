@@ -6,7 +6,7 @@
     android:layout_marginStart="@dimen/card_margin"
     android:layout_marginEnd="@dimen/card_margin"
     android:layout_marginBottom="@dimen/spacing_md"
-    android:background="@drawable/selector_card_focus"
+    android:background="@drawable/living_list_surface"
     android:focusable="true"
     android:clickable="true"
     android:clipChildren="false"

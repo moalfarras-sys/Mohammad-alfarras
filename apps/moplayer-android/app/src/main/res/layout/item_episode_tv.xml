@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:layout_marginVertical="@dimen/tv_episode_card_margin"
     android:layout_marginHorizontal="4dp"
-    android:background="@drawable/selector_cinematic_card">
+    android:background="@drawable/living_list_surface">
 
     <androidx.cardview.widget.CardView
         android:id="@+id/episodeCard"

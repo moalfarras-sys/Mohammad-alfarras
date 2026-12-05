@@ -46,14 +46,14 @@ class FullScreenWeatherOverlay @JvmOverloads constructor(
     private var currentParams = WeatherFxParams()
 
     init {
-        setLayerType(LAYER_TYPE_HARDWARE, null)
+        // Draw into the hardware-accelerated window; a changing sky cannot reuse a cached layer.
         isClickable = false
         isFocusable = false
 
         particleSystem = WeatherParticleSystem(context, this) { intensity ->
             effectsRenderer.triggerLightning(intensity)
         }
-        effectsRenderer = WeatherEffectsRenderer(context, this, drawCelestialBodies = false)
+        effectsRenderer = WeatherEffectsRenderer(context, this, drawCelestialBodies = true)
 
         resolvedQuality = resolveAdaptiveQuality(effectsQuality)
         targetFrameTime = FRAME_TIME_BY_QUALITY[resolvedQuality] ?: 38L
@@ -150,7 +150,7 @@ class FullScreenWeatherOverlay @JvmOverloads constructor(
                 pauseAnimation()
                 return
             }
-            val currentTime = System.currentTimeMillis()
+            val currentTime = frameTimeNanos / 1_000_000L
             if (currentTime - lastFrameTime >= targetFrameTime) {
                 lastFrameTime = currentTime
                 particleSystem.update()
@@ -158,7 +158,8 @@ class FullScreenWeatherOverlay @JvmOverloads constructor(
                 invalidate()
             }
             if (animationRunning) {
-                scheduleNextFrame()
+                val delay = (targetFrameTime - (currentTime - lastFrameTime) - 5L).coerceAtLeast(0L)
+                Choreographer.getInstance().postFrameCallbackDelayed(this, delay)
             }
         }
     }

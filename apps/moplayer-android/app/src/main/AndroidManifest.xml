@@ -188,6 +188,11 @@
 
         <!-- Settings Activity -->
         <activity
+            android:name=".ui.appearance.AppearanceActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:launchMode="singleTop"

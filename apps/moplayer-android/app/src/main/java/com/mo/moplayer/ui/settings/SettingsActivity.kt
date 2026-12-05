@@ -64,6 +64,10 @@ class SettingsActivity : BaseTvActivity() {
         fun needsPersonalization(context: android.content.Context) =
             !context.getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).getBoolean("completed", false)
 
+        fun completePersonalization(context: android.content.Context) {
+            context.getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).edit().putBoolean("completed", true).apply()
+        }
+
         fun personalizationIntent(context: android.content.Context) =
             Intent(context, SettingsActivity::class.java).putExtra(FIRST_SETUP, true)
 
@@ -146,6 +150,9 @@ class SettingsActivity : BaseTvActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.btnAppearanceStyle.setOnClickListener {
+            startActivity(com.mo.moplayer.ui.appearance.AppearanceActivity.intent(this))
+        }
         binding.root.viewTreeObserver.addOnGlobalLayoutListener(panelLayoutVisibility)
         binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(panelFocusVisibility)
 
@@ -2306,7 +2313,7 @@ class SettingsActivity : BaseTvActivity() {
 
     private fun closeSettingsFromRemote() {
         if (firstSetup) {
-            getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).edit().putBoolean("completed", true).apply()
+            completePersonalization(this)
         }
         if (!isTaskRoot) {
             finish()

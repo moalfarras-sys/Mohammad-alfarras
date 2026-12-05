@@ -273,6 +273,28 @@ class ClassicPlayerRegressionTest {
         awaitPlaying(player)
     }
 
+    @Test fun streamDiagnosticsOpenFromPlaybackErrorAndReturnRemoteFocus() = withPlayer { scenario, player ->
+        awaitPlaying(player)
+        val activityClass = com.mo.moplayer.ui.player.PlayerActivity::class.java
+        val showError = activityClass.getDeclaredMethod("showPlaybackError", String::class.java).apply {
+            isAccessible = true
+        }
+        lateinit var title: String
+        scenario.onActivity { activity ->
+            showError.invoke(activity, activity.getString(R.string.player_error))
+            title = activity.getString(R.string.stream_diagnostics)
+            assertEquals(R.id.btnRetry, activity.currentFocus?.id)
+        }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        scenario.onActivity { assertEquals(R.id.btnStreamDiagnostics, it.currentFocus?.id) }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_DPAD_CENTER)
+        val window = instrumentation.uiAutomation.rootInActiveWindow
+        assertTrue(window.findAccessibilityNodeInfosByText(title).isNotEmpty())
+        assertTrue(window.findAccessibilityNodeInfosByText("Media3").isNotEmpty())
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_BACK)
+        scenario.onActivity { assertEquals(R.id.btnStreamDiagnostics, it.currentFocus?.id) }
+    }
+
     private fun awaitPaused(player: RunningPlayer) {
         // LibVLC pause() returns before its native state transition is observable on some TVs.
         val deadline = SystemClock.elapsedRealtime() + 5_000

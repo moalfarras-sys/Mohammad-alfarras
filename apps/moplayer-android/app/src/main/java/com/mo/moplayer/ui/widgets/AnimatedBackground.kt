@@ -1,6 +1,7 @@
 package com.mo.moplayer.ui.widgets
 
 import android.content.Context
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -164,6 +165,15 @@ class AnimatedBackground @JvmOverloads constructor(
         } else {
             false
         }
+    }
+
+    private var appearance = ClassicAppearance.LIVING
+
+    fun setAppearance(value: ClassicAppearance) {
+        if (appearance == value) return
+        appearance = value
+        staticFrameRendered = false
+        invalidate()
     }
 
     fun setParticleColor(color: Int) {
@@ -397,27 +407,30 @@ class AnimatedBackground @JvmOverloads constructor(
         )
         canvas.drawRect(0f, 0f, viewWidth, viewHeight, backgroundPaint)
         backgroundPaint.shader = null
-        if (photoDim > 0f) {
-            photoDimPaint.color = Color.argb((photoDim * 255).toInt(), 4, 10, 22)
+        val dim = if (appearance == ClassicAppearance.LIVING) photoDim else appearance.photoShade
+        if (dim > 0f) {
+            photoDimPaint.color = Color.argb((dim * 255).toInt(), 4, 10, 22)
             canvas.drawRect(0f, 0f, viewWidth, viewHeight, photoDimPaint)
         }
     }
 
     private fun drawAmbientBase(canvas: Canvas) {
-        canvas.drawColor(cinematicBottom)
+        val base = appearance.background
+        canvas.drawColor(base)
+        if (appearance == ClassicAppearance.PURE) return
         backgroundPaint.shader = LinearGradient(
             0f, 0f, 0f, viewHeight,
             intArrayOf(
-                blendColor(cinematicTop, primaryColor, 0.10f),
-                cinematicTop,
-                cinematicBottom
+                blendColor(appearance.surface, primaryColor, 0.12f),
+                appearance.background,
+                base
             ),
             floatArrayOf(0f, 0.42f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, viewWidth, viewHeight, backgroundPaint)
 
-        backgroundPaint.shader = RadialGradient(
+        val stageGlow = RadialGradient(
             viewWidth * 0.82f,
             -viewHeight * 0.08f,
             viewWidth * 0.72f,
@@ -429,6 +442,7 @@ class AnimatedBackground @JvmOverloads constructor(
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP
         )
+        backgroundPaint.shader = stageGlow
         canvas.drawRect(0f, 0f, viewWidth, viewHeight, backgroundPaint)
 
         backgroundPaint.shader = RadialGradient(

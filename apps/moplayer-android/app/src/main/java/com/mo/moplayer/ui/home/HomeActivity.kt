@@ -2,6 +2,7 @@ package com.mo.moplayer.ui.home
 
 import android.content.Intent
 import android.os.Bundle
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
@@ -135,6 +136,8 @@ class HomeActivity : BaseTvActivity() {
             activity = this,
             binding = binding,
             weatherService = weatherService,
+            appearance = themeManager.appearance,
+            animationsEnabled = tvUiPreferences.animationsEnabled,
             locationService = locationService,
             footballService = footballService,
             backgroundManager = backgroundManager,
@@ -208,6 +211,10 @@ class HomeActivity : BaseTvActivity() {
         else if (ambientController.homeCityWallpaperSelected) BackgroundVisualMode.HOME_CITY_WALLPAPER
         else BackgroundVisualMode.WEATHER_REACTIVE
 
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        binding.ambientStageGlow.alpha = appearance.atmosphere
+    }
+
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
         focusController.updateDockColors(color)
@@ -265,8 +272,8 @@ class HomeActivity : BaseTvActivity() {
         }
 
         lifecycleScope.launch {
-            combine(tvUiPreferences.posterSize, tvUiPreferences.animationsEnabled) { posterSize, animationsEnabled ->
-                posterSize to animationsEnabled
+            combine(tvUiPreferences.posterSize, tvUiPreferences.animationsEnabled, themeManager.appearance) { posterSize, animationsEnabled, appearance ->
+                posterSize to (animationsEnabled && appearance != ClassicAppearance.PURE)
             }.collect { (posterSize, animationsEnabled) ->
                 contentAdapter.updateUiPreferences(posterSize, animationsEnabled)
                 spotlightController.updateAnimationsEnabled(animationsEnabled)

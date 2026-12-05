@@ -5,9 +5,9 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.mo.moplayer.R
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 
 /**
  * Utility object for creating dynamic focus borders, glows, and indicators
@@ -22,8 +22,8 @@ object FocusStyleHelper {
     private const val FOCUS_BORDER_WIDTH = 2f
     private const val OUTER_GLOW_WIDTH = 4f
     
-    fun createLivingControl(context: Context, accentColor: Int): StateListDrawable {
-        val ink = ContextCompat.getColor(context, R.color.living_ink)
+    fun createLivingControl(context: Context, accentColor: Int, appearance: ClassicAppearance = ClassicAppearance.LIVING): StateListDrawable {
+        val ink = appearance.surface
         val outline = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.28f)
         val radius = context.resources.getDimension(R.dimen.living_control_radius)
         val strokeWidth = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)

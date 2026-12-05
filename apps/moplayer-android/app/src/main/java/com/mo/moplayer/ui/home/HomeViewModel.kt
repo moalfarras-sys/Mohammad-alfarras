@@ -433,6 +433,7 @@ class HomeViewModel @Inject constructor(
         topSeries: List<SeriesEntity>
     ): List<ContentItem> {
         val watchedIds = history.map { it.contentId }.toHashSet()
+        val watchedSeriesIds = history.mapNotNull { it.seriesId }.toHashSet()
         val preferredGenres = mutableSetOf<String>()
 
         history.take(8).forEach { entry ->
@@ -472,7 +473,7 @@ class HomeViewModel @Inject constructor(
             .map { it.toContentItem() }
 
         val scoredSeries = topSeries
-            .filterNot { watchedIds.contains(it.seriesId) }
+            .filterNot { it.seriesId in watchedIds || it.seriesId in watchedSeriesIds }
             .sortedByDescending { series ->
                 val genreMatch = series.genre?.split(",", "/", "|")
                     ?.count { preferredGenres.contains(it.trim().lowercase()) } ?: 0

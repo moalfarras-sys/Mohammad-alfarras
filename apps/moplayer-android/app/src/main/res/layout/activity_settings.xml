@@ -861,6 +861,18 @@
                         android:textSize="14sp"
                         android:lineSpacingExtra="2dp" />
 
+                    <Button
+                        android:id="@+id/btnAppearanceStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/settings_button_height"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/living_list_surface"
+                        android:stateListAnimator="@null"
+                        android:tag="living_control"
+                        android:text="@string/appearance_title"
+                        android:textAllCaps="false"
+                        android:textColor="@color/cinematic_text_primary" />
+
                     <!-- Background Theme -->
                     <LinearLayout
                         android:id="@+id/optionBackground"

@@ -19,6 +19,7 @@ import com.mo.moplayer.data.location.IpLocationService
 import com.mo.moplayer.data.weather.WeatherService
 import com.mo.moplayer.databinding.ActivityHomeBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.login.LoginActivity
 import com.mo.moplayer.ui.settings.SettingsActivity
 import com.mo.moplayer.ui.weather.CitySearchDialogHelper
@@ -43,6 +44,8 @@ class HomeChromeController(
     private val activity: BaseTvActivity,
     private val binding: ActivityHomeBinding,
     private val weatherService: WeatherService,
+    private val appearance: StateFlow<ClassicAppearance>,
+    private val animationsEnabled: kotlinx.coroutines.flow.Flow<Boolean>,
     private val locationService: IpLocationService,
     private val footballService: FootballService,
     private val backgroundManager: BackgroundManager,
@@ -263,15 +266,15 @@ class HomeChromeController(
         activity.lifecycleScope.launch {
             var weatherWidgetWasVisible: Boolean? = null
             combine(
-                combine(weatherService.weatherEnabled, widgetConfig) { enabled, config ->
-                    enabled && config.weatherEnabled
+                combine(weatherService.weatherEnabled, widgetConfig, appearance) { enabled, config, mode ->
+                    (enabled && config.weatherEnabled) to mode
                 },
                 weatherService.weatherEffectsQuality,
-                weatherService.weatherReduceMotion,
+                combine(weatherService.weatherReduceMotion, animationsEnabled) { reduced, motion -> reduced || !motion },
                 weatherService.weatherDisableLightning,
                 weatherService.cachedWeather
-            ) { enabled, quality, reduceMotion, disableLightning, weatherData ->
-                WeatherState(enabled, quality, reduceMotion, disableLightning, weatherData)
+            ) { (enabled, mode), quality, reduceMotion, disableLightning, weatherData ->
+                WeatherState(enabled, quality, reduceMotion || mode != ClassicAppearance.LIVING, disableLightning, weatherData, mode != ClassicAppearance.PURE)
             }.collect { state ->
                 val weatherVisible = state.enabled && widgetConfig.value.weatherEnabled
                 val effectsAllowed = !CrashGuard.shouldUseSafeMode(activity)
@@ -281,7 +284,7 @@ class HomeChromeController(
                     weatherWidgetWasVisible = weatherVisible
                     binding.root.post { onFocusMapDirty() }
                 }
-                val showOverlay = weatherVisible && effectsAllowed &&
+                val showOverlay = weatherVisible && state.showHorizon && effectsAllowed &&
                     effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
                 binding.weatherOverlay.visibility = if (showOverlay) View.VISIBLE else View.GONE
                 if (!showOverlay) {
@@ -339,7 +342,7 @@ class HomeChromeController(
             combine(footballService.footballWidgetEnabled, widgetConfig) { enabled, config ->
                 enabled && config.footballEnabled
             }.collect { visible ->
-                binding.footballWidget.visibility = if (visible) View.VISIBLE else View.GONE
+                binding.footballWidget.isVisible = visible
                 if (wasVisible != visible) {
                     wasVisible = visible
                     binding.root.post { onFocusMapDirty() }
@@ -435,6 +438,7 @@ class HomeChromeController(
         val quality: Int,
         val reduceMotion: Boolean,
         val disableLightning: Boolean,
-        val weatherData: WeatherService.WeatherData?
+        val weatherData: WeatherService.WeatherData?,
+        val showHorizon: Boolean
     )
 }

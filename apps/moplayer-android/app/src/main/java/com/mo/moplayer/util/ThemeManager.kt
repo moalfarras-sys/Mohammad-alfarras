@@ -2,6 +2,7 @@ package com.mo.moplayer.util
 
 import android.content.Context
 import android.graphics.Color
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -98,6 +99,15 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
             )
     }
 
+    private val appearanceKey = stringPreferencesKey("classic_appearance")
+    private val _appearance = MutableStateFlow(ClassicAppearance.LIVING)
+    val appearance: StateFlow<ClassicAppearance> = _appearance
+
+    suspend fun setAppearance(value: ClassicAppearance) {
+        context.themeDataStore.edit { it[appearanceKey] = value.name }
+        _appearance.value = value
+    }
+
     private val _currentAccentColor = MutableStateFlow(DEFAULT_ACCENT_COLOR)
     val currentAccentColor: StateFlow<Int> = _currentAccentColor
 
@@ -140,6 +150,10 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val accentId = accentIdFromName(name) ?: findAccentIdByColor(color) ?: DEFAULT_ACCENT_ID
         val themeId = themeIdFromName(name) ?: themeForAccent(accentId)
         setThemeAndAccent(themeId, accentId)
+    }
+
+    suspend fun setAccentPreset(accentId: AccentId) {
+        setThemeAndAccent(themeForAccent(accentId), accentId)
     }
 
     suspend fun setThemeFromPreset(preset: ThemeColor) {
@@ -226,6 +240,7 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
 
     private suspend fun loadPersistedTheme() {
         val prefs = context.themeDataStore.data.first()
+        _appearance.value = ClassicAppearance.fromStorage(prefs[appearanceKey])
 
         val persistedThemeId = prefs[ACTIVE_THEME_ID_KEY]?.let { parseThemeId(it) }
         val persistedAccentId = prefs[ACTIVE_ACCENT_ID_KEY]?.let { parseAccentId(it) }

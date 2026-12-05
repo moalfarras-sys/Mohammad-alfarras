@@ -804,6 +804,7 @@ class PlayerActivity : BaseTvActivity() {
             LivePlaybackRetryPolicy.reset()
             restartCurrentStream()
         }
+        binding.btnStreamDiagnostics.setOnClickListener { showStreamDiagnostics() }
         binding.optionSheet.setOnClickListener { hideOptionSheet() }
         binding.channelDrawer.setOnClickListener { hideChannelDrawer() }
 
@@ -985,6 +986,33 @@ class PlayerActivity : BaseTvActivity() {
 
     private fun replaceLiveExtension(url: String, extension: String): String =
         url.replace(Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))"), ".$extension")
+
+    private fun showStreamDiagnostics() {
+        val network = getString(if (isNetworkAvailable()) R.string.stream_network_connected else R.string.stream_network_offline)
+        val engine = when {
+            engineManager?.isUsingVlc == true || mediaPlayer != null -> "LibVLC"
+            engineManager != null -> "Media3"
+            else -> getString(R.string.stream_engine_not_started)
+        }
+        val stream = getString(if (isLiveStream) R.string.stream_kind_live else R.string.stream_kind_video)
+        val message = buildList {
+            add(getString(R.string.stream_diagnostic_network, network))
+            add(getString(R.string.stream_diagnostic_engine, engine))
+            add(getString(R.string.stream_diagnostic_source, stream))
+            if (isLiveStream) add(getString(R.string.stream_diagnostic_retries, liveRetryCount))
+            if (engine == "LibVLC") add(getString(R.string.stream_diagnostic_buffer, vlcBufferMs))
+        }.joinToString("\n")
+        android.app.AlertDialog.Builder(this, R.style.AlertDialogTheme)
+            .setTitle(R.string.stream_diagnostics)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .create().apply {
+                setOnDismissListener {
+                    if (binding.errorOverlay.isVisible) binding.btnStreamDiagnostics.requestFocus()
+                }
+                show()
+            }
+    }
 
     private fun showPlaybackError(message: String) {
         // Reset any prior "subscription expired" framing so the retry button behaves normally.

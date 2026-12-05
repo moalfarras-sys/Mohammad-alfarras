@@ -283,10 +283,11 @@ class LoginActivity : AppCompatActivity() {
     private fun setupHtcBackground() {
         val reducedVisuals = shouldUseReducedLoginVisuals()
         lifecycleScope.launch {
-            themeManager.currentAccentColor.collect { color ->
+            kotlinx.coroutines.flow.combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
+                binding.htcAnimatedBackground.setAppearance(appearance)
                 binding.htcAnimatedBackground.setParticleColor(color)
                 listOf(binding.btnChooseActivation, binding.btnChooseXtream, binding.btnChooseM3u).forEach {
-                    it.background = com.mo.moplayer.util.FocusStyleHelper.createLivingControl(this@LoginActivity, color)
+                    it.background = com.mo.moplayer.util.FocusStyleHelper.createLivingControl(this@LoginActivity, color, appearance)
                 }
                 CinematicBackgroundController.bindWeatherOverlay(
                     mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
@@ -1474,7 +1475,7 @@ class LoginActivity : AppCompatActivity() {
     private fun navigateToHome() {
         if (isFinishing || isDestroyed) return
         val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
-            com.mo.moplayer.ui.settings.SettingsActivity.personalizationIntent(this)
+            com.mo.moplayer.ui.appearance.AppearanceActivity.intent(this, firstSetup = true)
         } else {
             Intent(this, HomeActivity::class.java)
         }

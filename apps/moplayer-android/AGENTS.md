@@ -153,3 +153,16 @@ The revision is part of the selection so replacing a photo at the same path
 reloads it in an already-open screen. Keep the last valid photo when decoding
 a replacement fails. Run `ClassicAppearanceTest` on a clean emulator profile
 before shipping theme, wallpaper or weather setting changes.
+
+## Compose migration
+
+The appearance screen is the first Compose for TV screen. Keep it reachable
+from first source setup and the Interface panel. Focus previews a mode.
+Selecting stages it, and Apply saves it. Back and Skip discard staged changes.
+Persist mode IDs by name and keep Living as the default for existing installs.
+
+Use `ClassicAppearance` and `ThemeManager.appearance` for both Compose and Views.
+A rendering mode must leave saved provider, parental and player preferences
+intact. XML playback and navigation remain active while their Compose
+replacements are evaluated. Qualify new destinations on a TV emulator using
+the D-pad in both Arabic and English before moving their entry points.

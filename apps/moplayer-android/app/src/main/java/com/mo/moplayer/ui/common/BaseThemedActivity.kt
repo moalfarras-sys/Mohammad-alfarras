@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.lifecycle.lifecycleScope
 import com.mo.moplayer.util.BackgroundManager
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.util.ButtonStyleHelper
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.FocusStyleHelper
@@ -32,6 +33,7 @@ import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -175,8 +177,10 @@ abstract class BaseThemedActivity : AppCompatActivity() {
      */
     private fun observeThemeChanges() {
         lifecycleScope.launch {
-            themeManager.currentAccentColor.collect { color ->
+            combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
                 currentAccentColor = color
+                getAnimatedBackground()?.setAppearance(appearance)
+                onAppearanceChanged(appearance)
                 onThemeColorChanged(color)
             }
         }
@@ -263,6 +267,8 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     /**
      * Override to apply theme colors to custom views in the activity
      */
+    protected open fun onAppearanceChanged(appearance: ClassicAppearance) = Unit
+
     protected open fun applyThemeToViews(color: Int) {
         // Subclasses can override to apply colors to their specific views
     }
@@ -328,7 +334,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     }
 
     // Last accent color whose full view-tree walk was applied; guards against redundant work.
-    private var lastAppliedAccentColor: Int? = null
+    private var lastAppliedPalette: Pair<Int, ClassicAppearance>? = null
 
     /**
      * Apply the accent color across the current screen.
@@ -346,8 +352,9 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             weatherOverlay = getWeatherOverlayView(),
             accentColor = color
         )
-        if (color != lastAppliedAccentColor) {
-            lastAppliedAccentColor = color
+        val palette = color to themeManager.appearance.value
+        if (palette != lastAppliedPalette) {
+            lastAppliedPalette = palette
             (window.decorView as? ViewGroup)?.let { root ->
                 applyAccentTreeWalk(
                     root,
@@ -394,7 +401,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             }
 
             when (child.tag) {
-                "living_control" -> child.background = FocusStyleHelper.createLivingControl(child.context, color)
+                "living_control" -> child.background = FocusStyleHelper.createLivingControl(child.context, color, themeManager.appearance.value)
                 "accent_text" -> if (child is TextView) child.setTextColor(color)
                 "accent_icon" -> if (child is ImageView) child.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
                 "accent_background" -> child.backgroundTintList = ColorStateList.valueOf(getButtonAccentColor(58))

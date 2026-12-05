@@ -120,6 +120,20 @@ class ClassicPlayerRegressionTest {
         } finally { instrumentation.runOnMainSync { manager?.release() } }
     }
 
+    @Test fun dpadRevealsHiddenControlsWhenNothingIsFocused() = withPlayer { scenario, _ ->
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        scenario.onActivity { activity ->
+            PlayerActivity::class.java.getDeclaredMethod("hideControls").apply { isAccessible = true }.invoke(activity)
+            activity.currentFocus?.clearFocus()
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.onActivity { assertFalse("Chrome should start hidden", it.findViewById<android.view.View>(R.id.topControlsBar).isShown) }
+        ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+        scenario.onActivity {
+            assertTrue("D-pad Down must reveal the player controls on TV", it.findViewById<android.view.View>(R.id.topControlsBar).isShown)
+        }
+    }
+
     @Test fun pipExitRestoresBothControlBars() = withPlayer { scenario, player ->
         awaitPlaying(player)
         scenario.onActivity { activity ->

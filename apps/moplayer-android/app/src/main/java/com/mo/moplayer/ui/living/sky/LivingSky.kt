@@ -98,9 +98,14 @@ fun LivingSky(state: LivingSkyState, modifier: Modifier = Modifier) {
             val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
             val sim = state.simulation
             sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
-            with(sim) { drawStatic(blend(from.value, to.value, mix.value), state.layer) }
+            val palette = blend(from.value, to.value, mix.value)
+            with(sim) {
+                drawStatic(palette, state.layer)
+                // A still sky is one texture: weak TV GPUs then blit a single layer per frame.
+                if (!animate) drawDynamic(palette, state.layer)
+            }
         }
-        Canvas(Modifier.fillMaxSize()) {
+        if (animate) Canvas(Modifier.fillMaxSize()) {
             tick.longValue // Subscribes this draw phase only; composition is untouched per frame.
             val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
             val sim = state.simulation

@@ -281,7 +281,12 @@ class HomeChromeController(
                 },
                 weatherService.weatherEffectsQuality,
                 combine(weatherService.weatherReduceMotion, animationsEnabled) { reduced, motion -> reduced || !motion },
-                combine(weatherService.weatherDisableLightning, backgroundManager.currentTheme) { noLightning, theme ->
+                combine(
+                    weatherService.weatherDisableLightning,
+                    backgroundManager.currentTheme,
+                    backgroundManager.cityWallpaperState
+                ) { noLightning, theme, _ ->
+                    // Re-evaluated when a city photo finishes downloading, so the sky can step back.
                     noLightning to theme
                 },
                 weatherService.cachedWeather
@@ -308,8 +313,17 @@ class HomeChromeController(
         val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
         val showSky = weatherVisible && state.mode != ClassicAppearance.PURE &&
             !CrashGuard.shouldUseSafeMode(activity) && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
-        val photo = state.wallpaperTheme == BackgroundManager.THEME_CITY_WALLPAPER ||
-            state.wallpaperTheme == BackgroundManager.THEME_CUSTOM_IMAGE
+        lastSkyState = state to weatherVisible
+        // Only a photo the viewer can actually see counts. Constrained TVs hide the city photo
+        // through the background profile; the full sky must then replace it, not float over black.
+        val wallpaper = binding.ivHomeCityWallpaper
+        val photo = when (state.wallpaperTheme) {
+            BackgroundManager.THEME_CITY_WALLPAPER ->
+                wallpaper.visibility == View.VISIBLE && wallpaper.alpha > 0.05f && backgroundManager.hasCityWallpaper()
+            BackgroundManager.THEME_CUSTOM_IMAGE ->
+                binding.animatedBackground.alpha > 0.05f && backgroundManager.hasCustomImage()
+            else -> false
+        }
         val layer = if (photo) SkyLayer.WEATHER_ONLY else SkyLayer.FULL
         val animated = !state.reduceMotion &&
             (state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS)
@@ -326,6 +340,8 @@ class HomeChromeController(
         val coversBackground = showSky && layer == SkyLayer.FULL
         skyCoversBackground = coversBackground
         binding.animatedBackground.visibility = if (coversBackground) View.INVISIBLE else View.VISIBLE
+        // The photo scrim is pure overdraw under an opaque sky; weak TV GPUs feel every layer.
+        if (coversBackground) binding.homeWallpaperScrim.visibility = View.GONE
         binding.homeHorizonBand.background = if (coversBackground) null else
             androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)
 
@@ -367,6 +383,14 @@ class HomeChromeController(
         anchor.getLocationInWindow(a)
         sky.getLocationInWindow(b)
         sky.setHorizon((a[1] - b[1] + anchor.height).toFloat())
+    }
+
+    private var lastSkyState: Pair<WeatherState, Boolean>? = null
+
+    /** Re-decides the sky layer after the background profile showed or hid the photo. */
+    fun refreshSkyLayer() {
+        val (state, visible) = lastSkyState ?: return
+        applyLivingSky(state, visible)
     }
 
     /** True while an opaque sky hides the static background, so it need not be drawn. */

@@ -167,8 +167,13 @@ object TvNavigationManager {
                     if (rootView is ViewGroup) {
                         val id = screenId ?: rootView.javaClass.simpleName
                         requestInitialFocus(id, rootView)
-                        Log.d(TAG, "Recovered focus on DPAD key for $id")
-                        return true
+                        // Only swallow the key when focus was really restored. With nothing
+                        // focusable (e.g. hidden player chrome) the screen must see the key,
+                        // otherwise Up/Down can never reveal the playback controls.
+                        if (rootView.findFocus() != null) {
+                            Log.d(TAG, "Recovered focus on DPAD key for $id")
+                            return true
+                        }
                     }
                 }
             }

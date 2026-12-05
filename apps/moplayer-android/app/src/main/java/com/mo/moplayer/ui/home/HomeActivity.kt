@@ -202,6 +202,10 @@ class HomeActivity : BaseTvActivity() {
 
     override fun getWeatherOverlayView() = binding.weatherOverlay
 
+    override fun onBackgroundProfileApplied() {
+        if (::chromeController.isInitialized) chromeController.refreshSkyLayer()
+    }
+
     override fun getBackgroundWallpaperView() = binding.ivHomeCityWallpaper
 
     override fun getBackgroundScrimView() = binding.homeWallpaperScrim

@@ -400,7 +400,8 @@ class LoginActivity : AppCompatActivity() {
                 val showSky = !reducedVisuals && weatherVisible && quality != WeatherService.EFFECT_QUALITY_OFF
                 binding.weatherOverlay.visibility = android.view.View.GONE
                 binding.loginSky.visibility = if (showSky) android.view.View.VISIBLE else android.view.View.GONE
-                val photo = backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER
+                val photo = backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER &&
+                    backgroundManager.hasCityWallpaper()
                 val effective = weatherService.resolveEffectiveQuality(quality)
                 binding.loginSky.setRendering(
                     layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL,

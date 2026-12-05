@@ -766,7 +766,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:clipChildren="false"
+            android:clipChildren="true"
             android:paddingTop="4dp"
             android:paddingBottom="@dimen/spacing_4"
             android:nextFocusUp="@id/btnSearch"

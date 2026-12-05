@@ -242,7 +242,11 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             weatherOverlay = getWeatherOverlayView(),
             accentColor = currentAccentColor.takeIf { it != 0 } ?: particleColor
         )
+        onBackgroundProfileApplied()
     }
+
+    /** Called after the background profile may have shown or hidden the wallpaper photo. */
+    protected open fun onBackgroundProfileApplied() = Unit
 
     private fun applyBackgroundMotionState(animatedBackground: AnimatedBackground, userEnabled: Boolean) {
         val tier = DevicePerformance.tier(this@BaseThemedActivity)

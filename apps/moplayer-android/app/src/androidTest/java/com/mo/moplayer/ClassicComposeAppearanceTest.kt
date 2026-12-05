@@ -2,6 +2,11 @@ package com.mo.moplayer
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.os.Debug
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.FrameMetrics
+import android.view.Window
 import android.view.KeyEvent
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -45,20 +50,23 @@ class ClassicComposeAppearanceTest {
             for (language in listOf("en", "ar")) {
                 DisplayScale.setLanguage(context, language)
                 runBlocking { theme.setAppearance(ClassicAppearance.LIVING) }
-                ActivityScenario.launch<AppearanceActivity>(AppearanceActivity.intent(context)).use {
+                ActivityScenario.launch<AppearanceActivity>(AppearanceActivity.intent(context)).use { scenario ->
                     val localized = DisplayScale.localized(context)
                     waitForText(localized.getString(R.string.appearance_title))
-                    waitForText(localized.getString(R.string.appearance_living_desc))
-                    capture(language, ClassicAppearance.LIVING)
-                    ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
-                    waitForText(localized.getString(R.string.appearance_cinema_desc))
-                    capture(language, ClassicAppearance.CINEMA)
-                    ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
-                    ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
-                    waitForText(localized.getString(R.string.appearance_glass_desc))
-                    capture(language, ClassicAppearance.GLASS)
-                    ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
-                    waitForText(localized.getString(R.string.appearance_pure_desc))
+                    val logged = InstrumentationRegistry.getArguments().getString("screenshots") == "true"
+                    measurePreview(scenario, language, logged) {
+                        waitForText(localized.getString(R.string.appearance_living_desc))
+                        capture(language, ClassicAppearance.LIVING)
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
+                        waitForText(localized.getString(R.string.appearance_cinema_desc))
+                        capture(language, ClassicAppearance.CINEMA)
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                        waitForText(localized.getString(R.string.appearance_glass_desc))
+                        capture(language, ClassicAppearance.GLASS)
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                        waitForText(localized.getString(R.string.appearance_pure_desc))
+                    }
                     assertEquals(ClassicAppearance.LIVING, theme.appearance.value)
                     ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
                     waitForText(localized.getString(R.string.appearance_pure_desc))
@@ -80,6 +88,38 @@ class ClassicComposeAppearanceTest {
                 preferences.setClockFormat(previousClock)
             }
         }
+    }
+
+    private fun measurePreview(
+        scenario: ActivityScenario<AppearanceActivity>,
+        language: String,
+        enabled: Boolean,
+        browse: () -> Unit
+    ) {
+        if (!enabled) {
+            browse()
+            return
+        }
+        val metricsThread = HandlerThread("classic-compose-frame-metrics").apply { start() }
+        val durations = java.util.Collections.synchronizedList(mutableListOf<Long>())
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+            val duration = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+            if (duration > 0) durations += duration
+        }
+        scenario.onActivity { it.window.addOnFrameMetricsAvailableListener(listener, Handler(metricsThread.looper)) }
+        try {
+            browse()
+        } finally {
+            scenario.onActivity { it.window.removeOnFrameMetricsAvailableListener(listener) }
+            metricsThread.quitSafely()
+            metricsThread.join(2_000)
+        }
+        val samples = synchronized(durations) { durations.sorted() }
+        val p95 = samples.getOrNull((samples.size * 0.95).toInt())?.div(1_000_000.0)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "classic-compose-metrics-$language.txt").writeText(
+            "frames=${samples.size}\np95_ms=$p95\npss_kib=${Debug.getPss()}\n"
+        )
     }
 
     private fun capture(language: String, mode: ClassicAppearance) {

@@ -177,7 +177,7 @@ class ClassicHomeVisualTest {
                     scenario.onActivity { activity ->
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                         val rail = rows.getChildAt(0).findViewById<RecyclerView>(R.id.rvRowItems)
-                        assertTrue(rail.findViewHolderForAdapterPosition(0)!!.itemView.requestFocus())
+                        assertTrue("A visible card must receive remote focus", rail.getChildAt(0)?.requestFocus() == true)
                     }
                     val backward = if (language == "ar") KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
                     ClassicRemoteInput.press(backward)

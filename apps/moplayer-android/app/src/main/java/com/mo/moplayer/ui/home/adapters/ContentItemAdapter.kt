@@ -135,6 +135,7 @@ class ContentItemAdapter(
             if (binding.root.layoutParams.width != widthPx) binding.root.layoutParams = binding.root.layoutParams.apply { this.width = widthPx }
             val heightPx = cardHeightPx.takeIf { it > 0 } ?: (72 * density).roundToInt()
             if (binding.root.layoutParams.height != heightPx) binding.root.layoutParams = binding.root.layoutParams.apply { height = heightPx }
+            binding.tvTitle.maxLines = if (heightPx < (51 * density).roundToInt()) 1 else 2
             val thumbnailWidth = (heightPx * 2f / 3f).roundToInt()
             if (binding.ivPoster.layoutParams.width != thumbnailWidth) binding.ivPoster.layoutParams = binding.ivPoster.layoutParams.apply { this.width = thumbnailWidth }
             val verticalPad = if (heightPx < (56 * density).roundToInt()) (3 * density).roundToInt() else (6 * density).roundToInt()

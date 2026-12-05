@@ -74,7 +74,6 @@ class ArchiveActivity : BaseThemedActivity() {
         setupDateTabs()
         setupProgramList()
         loadPrograms()
-        binding.epgTimeline.startAutoUpdate()
     }
 
     override fun getAnimatedBackground() = binding.animatedBackground
@@ -147,6 +146,7 @@ class ArchiveActivity : BaseThemedActivity() {
     }
 
     private fun updateDateSelection(selectedIndex: Int) {
+        binding.epgTimeline.setCurrentTimeVisible(selectedIndex == 0)
         for (i in 0 until binding.datesContainer.childCount) {
             val child = binding.datesContainer.getChildAt(i)
             child.isSelected = (i == selectedIndex)
@@ -243,16 +243,8 @@ class ArchiveActivity : BaseThemedActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.animatedBackground.resumeAnimation()
-        binding.epgTimeline.startAutoUpdate()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        binding.animatedBackground.pauseAnimation()
-        binding.epgTimeline.stopAutoUpdate()
+    override fun applyThemeToViews(color: Int) {
+        binding.epgTimeline.setAccentColor(color)
     }
 
     // Archive Program Adapter

@@ -957,8 +957,10 @@ class PlayerActivity : BaseTvActivity() {
 
     private fun applyPlayerTheme(accentColor: Int, appearance: ClassicAppearance) {
         val panelCorner22 = 22f
+        // The dock floats on the cinema fade; a boxed panel hid a third of the picture.
+        setBackgroundPreservingPadding(binding.bottomControlsBar, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         setBackgroundPreservingPadding(
-            binding.bottomControlsBar,
+            binding.errorOverlay,
             FocusStyleHelper.createPanelSurface(this, accentColor, appearance, cornerRadiusDp = panelCorner22)
         )
         setBackgroundPreservingPadding(
@@ -967,10 +969,6 @@ class PlayerActivity : BaseTvActivity() {
         )
         setBackgroundPreservingPadding(
             binding.channelDrawerPanel,
-            FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
-        )
-        setBackgroundPreservingPadding(
-            binding.errorOverlay,
             FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
         )
         setBackgroundPreservingPadding(
@@ -1035,20 +1033,23 @@ class PlayerActivity : BaseTvActivity() {
         binding.ivSeekHudIcon.imageTintList = ColorStateList.valueOf(accentColor)
         binding.ivUnlockIcon.imageTintList = ColorStateList.valueOf(accentColor)
 
-        val primaryTextColors = buttonStyleHelper.createThemedButtonTextColors()
+        // One action language across player dialogs: filled accent pill for the primary
+        // action, living controls for the rest, all with the same radius and focus ring.
+        val primaryInk = FocusStyleHelper.readableForegroundColor(accentColor)
         listOf(binding.btnRetry, binding.btnPlayNextEpisode).forEach { btn ->
-            setBackgroundPreservingPadding(btn, buttonStyleHelper.createThemedButtonBackground(this))
-            btn.setTextColor(primaryTextColors)
+            setBackgroundPreservingPadding(btn, FocusStyleHelper.createPrimaryPill(this, accentColor))
+            btn.setTextColor(primaryInk)
         }
         listOf(
             binding.btnErrorBack,
+            binding.btnStreamDiagnostics,
             binding.btnDismissNextEpisode,
             binding.btnMxPlayer,
             binding.btnVlcExternal,
             binding.btnOtherPlayer,
             binding.btnCancelExternal
         ).forEach { btn ->
-            setBackgroundPreservingPadding(btn, buttonStyleHelper.createSecondaryButtonBackground(this))
+            setBackgroundPreservingPadding(btn, FocusStyleHelper.createLivingControl(this, accentColor, appearance))
             btn.setTextColor(getColor(R.color.cinematic_text_primary))
         }
     }
@@ -1218,6 +1219,8 @@ class PlayerActivity : BaseTvActivity() {
             title.ifBlank { getString(R.string.app_name) }
         )
         binding.errorOverlay.visibility = View.VISIBLE
+        binding.bottomControlsBar.visibility = View.GONE
+        binding.bottomScrim.visibility = View.GONE
         binding.btnRetry.requestFocus()
     }
 
@@ -1245,6 +1248,8 @@ class PlayerActivity : BaseTvActivity() {
         )
         binding.btnRetry.setText(R.string.subscription_expired_new_signin)
         binding.errorOverlay.visibility = View.VISIBLE
+        binding.bottomControlsBar.visibility = View.GONE
+        binding.bottomScrim.visibility = View.GONE
         binding.btnRetry.requestFocus()
     }
 
@@ -1962,8 +1967,10 @@ class PlayerActivity : BaseTvActivity() {
         optionSheetVisible = true
         binding.tvOptionSheetTitle.text = title
         binding.optionSheetContent.removeAllViews()
-        val selectedTextColors = buttonStyleHelper.createThemedButtonTextColors()
-        val unselectedTextColor = getColor(R.color.cinematic_text_primary)
+        val rowInk = getColor(R.color.cinematic_text_primary)
+        val accent = themeManager.currentAccentColor.value
+        val appearance = themeManager.appearance.value
+        val dp = resources.displayMetrics.density
         var initialFocusView: View? = null
         items.forEachIndexed { index, item ->
             val button = Button(this).apply {
@@ -1971,22 +1978,18 @@ class PlayerActivity : BaseTvActivity() {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).also { lp ->
-                    lp.topMargin = if (index == 0) 0 else 8
+                    lp.topMargin = if (index == 0) 0 else (6 * dp).toInt()
                 }
-                background = if (item.selected) {
-                    buttonStyleHelper.createThemedButtonBackground(this@PlayerActivity)
-                } else {
-                    buttonStyleHelper.createSecondaryButtonBackground(this@PlayerActivity)
-                }
+                // Living rows: selection is an accent wash, focus adds the ring, so both stay readable.
+                background = FocusStyleHelper.createLivingControl(this@PlayerActivity, accent, appearance)
+                backgroundTintList = null
+                isSelected = item.selected
+                stateListAnimator = null
                 text = if (item.selected) "✓  ${item.label}" else item.label
                 gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-                setPadding(22, 16, 22, 16)
+                setPadding((16 * dp).toInt(), (11 * dp).toInt(), (16 * dp).toInt(), (11 * dp).toInt())
                 isAllCaps = false
-                if (item.selected) {
-                    setTextColor(selectedTextColors)
-                } else {
-                    setTextColor(unselectedTextColor)
-                }
+                setTextColor(rowInk)
                 setOnClickListener { item.onClick.invoke() }
             }
             binding.optionSheetContent.addView(button)
@@ -2170,26 +2173,21 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun createChannelRow(title: String, selected: Boolean, onClick: () -> Unit): View {
-        val selectedTextColors = buttonStyleHelper.createThemedButtonTextColors()
+        val dp = resources.displayMetrics.density
         return Button(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).also { it.bottomMargin = 8 }
-            background = if (selected) {
-                buttonStyleHelper.createThemedButtonBackground(this@PlayerActivity)
-            } else {
-                buttonStyleHelper.createSecondaryButtonBackground(this@PlayerActivity)
-            }
+            ).also { it.bottomMargin = (6 * dp).toInt() }
+            background = FocusStyleHelper.createLivingControl(this@PlayerActivity, themeManager.currentAccentColor.value, themeManager.appearance.value)
+            backgroundTintList = null
+            isSelected = selected
+            stateListAnimator = null
             text = if (selected) "▶  $title" else title
             gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
             isAllCaps = false
-            setPadding(18, 16, 18, 16)
-            if (selected) {
-                setTextColor(selectedTextColors)
-            } else {
-                setTextColor(getColor(R.color.cinematic_text_primary))
-            }
+            setPadding((14 * dp).toInt(), (11 * dp).toInt(), (14 * dp).toInt(), (11 * dp).toInt())
+            setTextColor(getColor(R.color.cinematic_text_primary))
             setOnClickListener { onClick() }
         }
     }
@@ -2258,7 +2256,10 @@ class PlayerActivity : BaseTvActivity() {
         binding.topScrim.visibility = View.VISIBLE
         binding.bottomScrim.visibility = View.VISIBLE
         binding.topControlsBar.visibility = View.VISIBLE
-        binding.bottomControlsBar.visibility = View.VISIBLE
+        // The error card owns the screen; transport controls would sit under it.
+        val dockAllowed = !binding.errorOverlay.isVisible
+        binding.bottomScrim.visibility = if (dockAllowed) View.VISIBLE else View.GONE
+        binding.bottomControlsBar.visibility = if (dockAllowed) View.VISIBLE else View.GONE
         
         // Restore last focused view or default to play/pause
         if (lastFocusedViewId != View.NO_ID) {
@@ -2319,6 +2320,20 @@ class PlayerActivity : BaseTvActivity() {
             val progress = ((currentTime.toFloat() / duration) * 100).toInt()
             binding.seekBar.progress = progress
         }
+        updateEndsAt(currentTime, duration)
+    }
+
+    /** "Ends at 23:41" for movies and episodes, adjusted for the current playback speed. */
+    private fun updateEndsAt(position: Long, duration: Long) {
+        val remaining = duration - position
+        if (isLiveStream || duration <= 0 || remaining <= 0) {
+            binding.tvEndsAt.visibility = View.GONE
+            return
+        }
+        val speed = playbackSpeeds.getOrElse(currentSpeedIndex) { 1f }.coerceAtLeast(0.25f)
+        val end = java.util.Date(System.currentTimeMillis() + (remaining / speed).toLong())
+        binding.tvEndsAt.text = getString(R.string.player_ends_at, android.text.format.DateFormat.getTimeFormat(this).format(end))
+        binding.tvEndsAt.visibility = View.VISIBLE
     }
 
     private fun updateDuration() {

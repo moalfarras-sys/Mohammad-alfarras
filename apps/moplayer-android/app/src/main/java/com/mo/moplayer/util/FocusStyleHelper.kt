@@ -201,6 +201,22 @@ object FocusStyleHelper {
         }
     }
 
+    /** Filled accent action (Retry, Play next). Focus brightens it and adds a white ring. */
+    fun createPrimaryPill(context: Context, accentColor: Int): StateListDrawable {
+        val radius = context.resources.getDimension(R.dimen.living_control_radius)
+        val strokeWidth = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        fun pill(fill: Int, ring: Boolean) = GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(fill)
+            if (ring) setStroke(strokeWidth, Color.WHITE)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), pill(ColorUtils.blendARGB(accentColor, Color.BLACK, 0.12f), true))
+            addState(intArrayOf(android.R.attr.state_focused), pill(ColorUtils.blendARGB(accentColor, Color.WHITE, 0.18f), true))
+            addState(intArrayOf(), pill(accentColor, false))
+        }
+    }
+
     fun createPanelSurface(
         context: Context,
         accentColor: Int,

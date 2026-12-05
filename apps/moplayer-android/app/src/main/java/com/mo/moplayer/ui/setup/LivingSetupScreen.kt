@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -267,11 +268,23 @@ private fun StepContent(
         }
         SetupStep.LOOK -> {
             LivingSectionTitle(stringResource(R.string.living_look_title), stringResource(R.string.living_look_subtitle))
+            Text(stringResource(R.string.pack_title), color = LivingTokens.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            ThemePack.entries.chunked(3).forEachIndexed { row, packs ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    packs.forEachIndexed { col, pack ->
+                        PackCard(pack, selected = pack.matches(d),
+                            modifier = Modifier.weight(1f).then(if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier)) {
+                            set { copy(mode = pack.mode, accent = pack.accent, backdrop = pack.backdrop) }
+                        }
+                    }
+                }
+            }
+            Text(stringResource(R.string.pack_custom), color = LivingTokens.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             ClassicAppearance.entries.chunked(2).forEachIndexed { row, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(LivingTokens.gap)) {
                     pair.forEachIndexed { col, mode ->
                         LivingOption(stringResource(mode.title),
-                            Modifier.weight(1f).then(if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier),
+                            Modifier.weight(1f),
                             subtitle = stringResource(mode.description), selected = d.mode == mode,
                             leading = { Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Color(mode.surface)).border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(5.dp))) }
                         ) { set { copy(mode = mode) } }
@@ -439,6 +452,36 @@ private fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier
     ) {
         Text(label, color = when { !enabled -> LivingTokens.inkFaint; focused -> Color(0xFF07101A); else -> LivingTokens.ink },
             fontSize = 12.5.sp, fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center)
+    }
+}
+
+/** A miniature of the look: its sky-to-accent gradient, a focus ring and the pack name. */
+@Composable
+private fun PackCard(pack: ThemePack, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = LocalLivingColors.current
+    var focused by remember { mutableStateOf(false) }
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (focused) LivingTokens.FOCUS_SCALE else 1f, label = "pack")
+    val shape = RoundedCornerShape(LivingTokens.radius)
+    Column(
+        modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(colors.card)
+            .border(if (focused) 2.dp else 1.dp, when { focused -> Color.White; selected -> colors.accent; else -> LivingTokens.hairline }, shape)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(LivingTokens.radiusSmall))
+                .background(Brush.linearGradient(listOf(Color(pack.from), Color(pack.to)))),
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            if (selected) Box(Modifier.padding(5.dp).size(9.dp).clip(CircleShape).background(Color.White))
+        }
+        Text(stringResource(pack.title), color = LivingTokens.ink, fontSize = 12.5.sp,
+            fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
     }
 }
 

@@ -76,8 +76,8 @@ class ClassicLivingSetupTest {
             next()
 
             waitFor(res.getString(R.string.living_look_title))
-            focusOn(res.getString(R.string.appearance_cinema))
-            ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN) // Cinema -> Glass
+            focusOn(res.getString(R.string.pack_aurora))
+            ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN) // Aurora -> Arctic glass pack
             ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)
             capture("2-look")
             next()

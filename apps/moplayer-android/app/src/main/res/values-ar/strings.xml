@@ -1080,4 +1080,13 @@
     <string name="living_on">تشغيل</string>
     <string name="living_off">إيقاف</string>
     <string name="living_preview_title">معاينة الرئيسية</string>
+    <string name="player_ends_at">ينتهي عند %1$s</string>
+    <string name="pack_title">حزم الثيمات</string>
+    <string name="pack_custom">أو صمّم مظهرك</string>
+    <string name="pack_aurora">الشفق</string>
+    <string name="pack_dusk">غروب الصحراء</string>
+    <string name="pack_midnight">سينما منتصف الليل</string>
+    <string name="pack_arctic">زجاج قطبي</string>
+    <string name="pack_iris">سوسن ملكي</string>
+    <string name="pack_mono">أحادي</string>
 </resources>

@@ -1106,4 +1106,13 @@
     <string name="living_on">On</string>
     <string name="living_off">Off</string>
     <string name="living_preview_title">Home preview</string>
+    <string name="player_ends_at">Ends at %1$s</string>
+    <string name="pack_title">Theme packs</string>
+    <string name="pack_custom">Or build your own</string>
+    <string name="pack_aurora">Aurora</string>
+    <string name="pack_dusk">Desert dusk</string>
+    <string name="pack_midnight">Midnight cinema</string>
+    <string name="pack_arctic">Arctic glass</string>
+    <string name="pack_iris">Royal iris</string>
+    <string name="pack_mono">Mono</string>
 </resources>

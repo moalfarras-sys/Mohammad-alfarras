@@ -299,7 +299,10 @@ class LoginActivity : AppCompatActivity() {
         binding.htcAnimatedBackground.setTvOptimizationMode(isTvDevice())
         binding.htcAnimatedBackground.setCinematicMode(!reducedVisuals)
         binding.htcAnimatedBackground.setAnimationEnabled(!reducedVisuals)
-        binding.weatherOverlay.visibility = if (reducedVisuals) View.GONE else View.VISIBLE
+        binding.weatherOverlay.visibility = View.GONE
+        binding.loginSky.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            (v as com.mo.moplayer.ui.living.sky.LivingSkyView).setHorizon(v.height * 0.62f)
+        }
         CinematicBackgroundController.applyBackgroundProfile(
             mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
             background = binding.htcAnimatedBackground,
@@ -394,37 +397,40 @@ class LoginActivity : AppCompatActivity() {
                 lastWeatherQuality = quality
                 val weatherVisible = enabled && remoteWeatherEnabled && !reducedVisuals
                 binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
-                binding.weatherOverlay.visibility = when {
-                    reducedVisuals -> android.view.View.GONE
-                    !weatherVisible -> android.view.View.GONE
-                    quality == WeatherService.EFFECT_QUALITY_OFF -> android.view.View.GONE
-                    else -> android.view.View.VISIBLE
-                }
-                val overlay = binding.weatherOverlay as FullScreenWeatherOverlay
-                overlay.setEffectSettings(
-                    quality = if (reducedVisuals) WeatherService.EFFECT_QUALITY_OFF else quality,
-                    reduceMotion = reducedVisuals || reduceMotion,
-                    disableLightning = disableLightning
+                val showSky = !reducedVisuals && weatherVisible && quality != WeatherService.EFFECT_QUALITY_OFF
+                binding.weatherOverlay.visibility = android.view.View.GONE
+                binding.loginSky.visibility = if (showSky) android.view.View.VISIBLE else android.view.View.GONE
+                val photo = backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER
+                val effective = weatherService.resolveEffectiveQuality(quality)
+                binding.loginSky.setRendering(
+                    layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL,
+                    quality = when {
+                        reduceMotion -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
+                        effective == WeatherService.EFFECT_QUALITY_HIGH -> com.mo.moplayer.ui.living.sky.SkyQuality.HIGH
+                        effective == WeatherService.EFFECT_QUALITY_LOW -> com.mo.moplayer.ui.living.sky.SkyQuality.LOW
+                        else -> com.mo.moplayer.ui.living.sky.SkyQuality.MEDIUM
+                    },
+                    lightning = !disableLightning
                 )
-                weatherData?.let { data: WeatherService.WeatherData ->
-                    val category = weatherService.getWeatherCategory(data.conditionCode)
-                    overlay.setSunTimes(
-                        data.sunriseEpochMs,
-                        data.sunsetEpochMs,
-                        data.timezone.ifBlank { null }
-                    )
-                    overlay.setWeatherData(
-                        category = category,
-                        isDay = data.isDay,
-                        params = FullScreenWeatherOverlay.WeatherFxParams(
-                            windSpeedKph = data.windSpeed,
+                binding.loginSky.setBaseColor(themeManager.appearance.value.background)
+                binding.loginSky.setConditions(
+                    weatherData?.let { data ->
+                        com.mo.moplayer.ui.living.sky.SkyConditions(
+                            category = weatherService.getWeatherCategory(data.conditionCode),
+                            isDay = data.isDay,
+                            sunriseMs = data.sunriseEpochMs,
+                            sunsetMs = data.sunsetEpochMs,
+                            timeZoneId = data.timezone.ifBlank { null },
+                            windKph = data.windSpeed,
                             windDegree = data.windDegree,
-                            humidity = data.humidity,
                             precipMm = data.precipMm,
-                            cloud = data.cloud
+                            cloud = data.cloud,
+                            humidity = data.humidity
                         )
+                    } ?: com.mo.moplayer.ui.living.sky.SkyConditions(
+                        isDay = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 7..18
                     )
-                }
+                )
             }
         }
     }
@@ -1560,6 +1566,7 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setCinematicMode(false)
             binding.weatherOverlay.visibility = View.GONE
             binding.weatherOverlay.pauseAnimation()
+            binding.loginSky.setHostRunning(false)
         } else {
             binding.htcAnimatedBackground.setCinematicMode(true)
             binding.htcAnimatedBackground.setAnimationEnabled(true)
@@ -1567,12 +1574,9 @@ class LoginActivity : AppCompatActivity() {
             val showWeatherOverlay = lastWeatherEnabled &&
                 remoteWeatherEnabled &&
                 lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF
-            binding.weatherOverlay.visibility = if (showWeatherOverlay) View.VISIBLE else View.GONE
-            if (showWeatherOverlay) {
-                binding.weatherOverlay.startAnimation()
-            } else {
-                binding.weatherOverlay.pauseAnimation()
-            }
+            binding.weatherOverlay.visibility = View.GONE
+            binding.weatherOverlay.pauseAnimation()
+            binding.loginSky.setHostRunning(showWeatherOverlay)
         }
         
         // Check clipboard for auto-login credentials
@@ -1608,6 +1612,7 @@ class LoginActivity : AppCompatActivity() {
         if (!::binding.isInitialized) return
         binding.htcAnimatedBackground.pauseAnimation()
         binding.weatherOverlay.pauseAnimation()
+        binding.loginSky.setHostRunning(false)
     }
 
     override fun onDestroy() {

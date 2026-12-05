@@ -41,11 +41,23 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Cinematic entry: the same real-weather Living Sky as Home, with a wide horizon. -->
+    <com.mo.moplayer.ui.living.sky.LivingSkyView
+        android:id="@+id/loginSky"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
         android:id="@+id/weatherOverlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:alpha="0.46"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -174,7 +186,8 @@
             <LinearLayout
                 android:id="@+id/btnChooseActivation"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/login_clean_choice_primary_height"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/login_clean_choice_primary_height"
                 android:layout_marginBottom="@dimen/login_clean_choice_gap"
                 android:background="@drawable/living_list_surface"
                 android:clickable="true"
@@ -250,7 +263,8 @@
             <LinearLayout
                 android:id="@+id/btnChooseXtream"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/login_clean_choice_height"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/login_clean_choice_height"
                 android:layout_marginBottom="@dimen/login_clean_choice_gap"
                 android:background="@drawable/living_list_surface"
                 android:clickable="true"
@@ -314,7 +328,8 @@
             <LinearLayout
                 android:id="@+id/btnChooseM3u"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/login_clean_choice_height"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/login_clean_choice_height"
                 android:background="@drawable/living_list_surface"
                 android:clickable="true"
                 android:clipChildren="false"

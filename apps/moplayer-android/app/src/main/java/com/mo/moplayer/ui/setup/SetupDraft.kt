@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.mo.moplayer.R
 import com.mo.moplayer.data.weather.WeatherService
 import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.util.DevicePerformance
@@ -14,6 +15,28 @@ import com.mo.moplayer.util.TvUiPreferences
 
 /** How Home is painted behind the content. Each maps to real background and weather settings. */
 enum class Backdrop { LIVING_SKY, CITY_PHOTO, CALM }
+
+/**
+ * Curated looks: one press sets mode, accent and backdrop together. Each value is an existing
+ * setting, so a pack is only a shortcut and the user can fine-tune every part afterwards.
+ */
+enum class ThemePack(
+    val title: Int,
+    val mode: ClassicAppearance,
+    val accent: ThemeManager.AccentId,
+    val backdrop: Backdrop,
+    val from: Long,
+    val to: Long
+) {
+    AURORA(R.string.pack_aurora, ClassicAppearance.LIVING, ThemeManager.AccentId.TEAL, Backdrop.LIVING_SKY, 0xFF0B2A3A, 0xFF1FB59A),
+    DUSK(R.string.pack_dusk, ClassicAppearance.LIVING, ThemeManager.AccentId.AMBER, Backdrop.LIVING_SKY, 0xFF2A1B3D, 0xFFFF8A3D),
+    MIDNIGHT(R.string.pack_midnight, ClassicAppearance.CINEMA, ThemeManager.AccentId.CRIMSON, Backdrop.CALM, 0xFF090B12, 0xFFEF4444),
+    ARCTIC(R.string.pack_arctic, ClassicAppearance.GLASS, ThemeManager.AccentId.CYAN, Backdrop.LIVING_SKY, 0xFF10304A, 0xFFAFC0FF),
+    IRIS(R.string.pack_iris, ClassicAppearance.GLASS, ThemeManager.AccentId.PURPLE, Backdrop.LIVING_SKY, 0xFF1D1636, 0xFFBC9DFA),
+    MONO(R.string.pack_mono, ClassicAppearance.PURE, ThemeManager.AccentId.WHITE, Backdrop.CALM, 0xFF101217, 0xFFE8EAF0);
+
+    fun matches(d: SetupDraft) = d.mode == mode && d.accent == accent && d.backdrop == backdrop
+}
 
 enum class SetupStep { LANGUAGE, LOOK, SKY, CLOCK, LIBRARY, PLAYER, MOTION, PARENTAL, READY }
 

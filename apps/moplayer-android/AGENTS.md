@@ -182,11 +182,35 @@ Run `ClassicHomeVisualTest` with `weatherGallery=true screenshots=true` and
 inspect every scene (day, dawn, golden, dusk, night, rain, storm, snow, fog,
 and the night variants) after changing the sky.
 
+## Player chrome and entry screen
+
+The player dock floats on `bg_player_bottom_gradient` without a boxed panel;
+keep `clipChildren=false` on the dock rows so the focused Play ring is never
+cut. The error card owns the screen: `showControls` keeps the bottom dock and
+scrim hidden while `errorOverlay` is visible. Dialog actions use
+`FocusStyleHelper.createPrimaryPill` for the primary action and
+`createLivingControl` for the rest. Media3 track names come from
+`ExoPlayerEngine.trackLabel` ("English · 5.1"); never show raw codes such as
+`und`. Movies and episodes show "Ends at" adjusted for playback speed.
+
+Login paints `loginSky` (Living Sky, horizon at 62%) and keeps the legacy
+`weatherOverlay` hidden. A city photo backdrop keeps only the weather layer.
+Login choice rows wrap their content with a minimum height so Arabic subtitles
+are never clipped; chevrons auto-mirror in RTL.
+
+`ClassicPlayerVisualTest` needs a local clip at
+`/data/local/tmp/classic-player-fixture.mp4` (any credential-free H.264 file)
+and captures movie, audio sheet, live and error states.
+`ClassicLoginVisualTest` captures the entry screen in English and Arabic.
+
 ## Compose migration
 
 Compose screens use `ui/living/LivingDesign.kt` (`LivingTheme`, `LivingPanel`,
 `LivingOption`, `LivingButton`, `LivingSwitch`). Focus scales and lights a
 choice; selection keeps an accent wash, so the two never look alike.
+
+Theme packs (`ThemePack` in `ui/setup/SetupDraft.kt`) are shortcuts that set
+mode, accent and backdrop together; they must only combine existing settings.
 
 First source setup opens `ui/setup/LivingSetupActivity`, a nine-step wizard
 (language, look, sky, clock, library, player, motion, parental, ready) with

@@ -232,6 +232,20 @@ class ExoPlayerEngine(
     override val subtitleTracks: List<PlayerEngine.TrackInfo>
         get() = extractTracks(C.TRACK_TYPE_TEXT)
 
+    /** "English · 5.1" instead of raw codes such as "und" or "eng". */
+    private fun trackLabel(format: androidx.media3.common.Format, trackType: Int, number: Int): String {
+        val localized = DisplayScale.localized(appContext)
+        val code = format.language?.takeIf { it.isNotBlank() && it != "und" && it != "zxx" && it != "mul" }
+        val locale = localized.resources.configuration.locales[0]
+        val language = code?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(locale).takeIf { name -> name.isNotBlank() && name != it } ?: it }
+        val name = format.label?.takeIf { it.isNotBlank() && it != format.language } ?: language
+            ?: localized.getString(if (trackType == C.TRACK_TYPE_TEXT) R.string.player_subtitle_number else R.string.player_track_number, number)
+        val channels = if (trackType != C.TRACK_TYPE_AUDIO) null else when (format.channelCount) {
+            1 -> "1.0"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; else -> null
+        }
+        return listOfNotNull(name, channels).joinToString(" · ")
+    }
+
     private fun extractTracks(trackType: Int): List<PlayerEngine.TrackInfo> {
         val list = mutableListOf<PlayerEngine.TrackInfo>()
         val tracks = exoPlayer.currentTracks
@@ -240,9 +254,8 @@ class ExoPlayerEngine(
             if (group.type == trackType) {
                 for (i in 0 until group.length) {
                     val format = group.getTrackFormat(i)
-                    val label = format.label ?: format.language
-                        ?: DisplayScale.localized(appContext).getString(R.string.player_track_number, i + 1)
-                    list.add(PlayerEngine.TrackInfo(index++, label, format.language))
+                    list.add(PlayerEngine.TrackInfo(index, trackLabel(format, trackType, index + 1), format.language))
+                    index++
                 }
             }
         }

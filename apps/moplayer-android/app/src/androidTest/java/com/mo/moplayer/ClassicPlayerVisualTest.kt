@@ -43,7 +43,7 @@ class ClassicPlayerVisualTest {
             runBlocking { preferences.setPlayerType(args.getString("engine")?.toIntOrNull() ?: PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER) }
             launch(video, "MOVIE", "Blue Horizon", "Chapter 3 · The long night").use { scenario ->
                 waitForVideo(scenario)
-                ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                revealControls(scenario)
                 capture("$language-movie-controls", 900)
                 scenario.onActivity { it.findViewById<View>(R.id.btnAudio).performClick() }
                 capture("$language-movie-audio-sheet", 900)
@@ -53,7 +53,7 @@ class ClassicPlayerVisualTest {
             }
             launch(video, "CHANNEL", "MoPlayer Live 1", null).use { scenario ->
                 waitForVideo(scenario)
-                ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                revealControls(scenario)
                 capture("$language-live-controls", 900)
             }
             launch(File(context.cacheDir, "missing-classic-fixture.mp4"), "MOVIE", "Missing stream", null).use {
@@ -76,6 +76,18 @@ class ClassicPlayerVisualTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         if (subtitle != null) intent.putExtra(PlayerActivity.EXTRA_SERIES_NAME, subtitle)
         return ActivityScenario.launch(intent)
+    }
+
+    /**
+     * Shows the chrome the way an OK/menu press does. D-pad Down is not used because on live
+     * channels it zaps to the next channel while the chrome is hidden.
+     */
+    private fun revealControls(scenario: ActivityScenario<PlayerActivity>) {
+        scenario.onActivity { activity ->
+            PlayerActivity::class.java.getDeclaredMethod("showControls").apply { isAccessible = true }.invoke(activity)
+        }
+        instrumentation.waitForIdleSync()
+        scenario.onActivity { assertTrue("Player chrome did not appear", it.findViewById<View>(R.id.topControlsBar).isShown) }
     }
 
     private fun waitForVideo(scenario: ActivityScenario<PlayerActivity>) {

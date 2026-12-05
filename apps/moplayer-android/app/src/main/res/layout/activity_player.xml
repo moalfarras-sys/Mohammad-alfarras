@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black"
+    android:clipChildren="false"
     android:keepScreenOn="true">
 
     <!-- ExoPlayer SurfaceView (primary engine) -->
@@ -321,15 +322,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginStart="28dp"
-        android:layout_marginEnd="28dp"
-        android:layout_marginBottom="24dp"
-        android:background="@drawable/bg_player_bottom_bar"
+        android:layout_marginBottom="14dp"
+        android:background="@null"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:layoutDirection="ltr"
         android:orientation="vertical"
-        android:paddingStart="24dp"
+        android:paddingStart="48dp"
         android:paddingTop="16dp"
-        android:paddingEnd="24dp"
+        android:paddingEnd="48dp"
         android:paddingBottom="18dp"
         android:visibility="gone"
         tools:visibility="visible">
@@ -383,11 +384,27 @@
                 tools:text="02:20" />
         </LinearLayout>
 
+        <!-- Apple TV style "ends at" hint for movies and episodes; hidden for live. -->
+        <TextView
+            android:id="@+id/tvEndsAt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="-6dp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/cinematic_text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Ends at 23:41"
+            tools:visibility="visible" />
+
         <!-- Controls: transport cluster (left) · utilities (right), one D-pad row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -418,8 +435,8 @@
 
             <ImageButton
                 android:id="@+id/btnPlayPause"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
+                android:layout_width="62dp"
+                android:layout_height="62dp"
                 android:layout_marginStart="12dp"
                 android:layout_marginEnd="12dp"
                 android:background="@drawable/bg_player_play_circle"

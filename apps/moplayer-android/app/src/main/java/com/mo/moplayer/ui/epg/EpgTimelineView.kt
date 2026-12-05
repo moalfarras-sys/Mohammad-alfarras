@@ -36,6 +36,7 @@ class EpgTimelineView @JvmOverloads constructor(
     
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val labelBounds = Rect()
+    private val labelGap = resources.displayMetrics.density * 8f
     private val hourLabels = List(24) { hour -> String.format(Locale.ROOT, "%02d:00", hour) }
     private var showCurrentTime = true
 
@@ -79,7 +80,13 @@ class EpgTimelineView @JvmOverloads constructor(
         // Draw hour markers and labels
         val hoursInDay = 24
         val hourWidth = width / hoursInDay
-        
+        val labelWidth = textPaint.measureText(hourLabels[0])
+        val labelEvery = when {
+            hourWidth >= labelWidth + labelGap -> 1
+            hourWidth * 2 >= labelWidth + labelGap -> 2
+            else -> 4
+        }
+
         for (hour in 0 until hoursInDay) {
             val x = hour * hourWidth
             
@@ -87,7 +94,9 @@ class EpgTimelineView @JvmOverloads constructor(
             canvas.drawLine(x, 0f, x, height, gridPaint)
             
             // Draw hour label
-            canvas.drawText(hourLabels[hour], x + hourWidth / 2, height - 20f, textPaint)
+            if (hour % labelEvery == 0) {
+                canvas.drawText(hourLabels[hour], x + hourWidth * labelEvery / 2, height - 20f, textPaint)
+            }
             
             // Draw 30-minute marker
             val halfX = x + hourWidth / 2
@@ -105,18 +114,19 @@ class EpgTimelineView @JvmOverloads constructor(
         textPaint.getTextBounds(currentTime, 0, currentTime.length, labelBounds)
         
         // Background for time label
-        val labelPadding = 8f
+        val labelHalfWidth = labelBounds.width() / 2f + labelGap
+        val labelX = currentTimeX.coerceIn(labelHalfWidth, (width - labelHalfWidth).coerceAtLeast(labelHalfWidth))
         canvas.drawRect(
-            currentTimeX - labelBounds.width() / 2 - labelPadding,
+            labelX - labelHalfWidth,
             10f,
-            currentTimeX + labelBounds.width() / 2 + labelPadding,
+            labelX + labelHalfWidth,
             labelBounds.height() + 20f,
             labelBgPaint
         )
         
         // Time label text
         textPaint.color = timeLabelTextColor
-        canvas.drawText(currentTime, currentTimeX, labelBounds.height() + 15f, textPaint)
+        canvas.drawText(currentTime, labelX, labelBounds.height() + 15f, textPaint)
         textPaint.color = textSecondary // Reset
     }
     

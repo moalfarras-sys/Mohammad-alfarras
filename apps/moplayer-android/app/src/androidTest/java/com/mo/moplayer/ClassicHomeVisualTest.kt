@@ -150,7 +150,9 @@ class ClassicHomeVisualTest {
                         assertTrue(dock.requestFocus())
                     }
                     // Reflow an actual shorter viewport (e.g. older phone system/navigation insets).
+                    var originalViewportHeight = 0
                     scenario.onActivity { activity ->
+                        originalViewportHeight = activity.findViewById<View>(R.id.rvContent).height
                         val container = activity.findViewById<View>(R.id.mainContentContainer)
                         container.setPadding(container.paddingLeft, container.paddingTop, container.paddingRight,
                             container.paddingBottom + (16 * activity.resources.displayMetrics.density).toInt())
@@ -161,7 +163,7 @@ class ClassicHomeVisualTest {
                         scenario.onActivity { activity ->
                             val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                             val bounds = Rect()
-                            insetFits = !rows.isLayoutRequested && rows.childCount == 3 &&
+                            insetFits = rows.height in 1 until originalViewportHeight && rows.childCount == 3 &&
                                 (0 until rows.childCount).all { index ->
                                     val row = rows.getChildAt(index)
                                     val rowFits = row.getGlobalVisibleRect(bounds) && bounds.height() == row.height
@@ -172,7 +174,20 @@ class ClassicHomeVisualTest {
                         }
                         if (!insetFits) SystemClock.sleep(50)
                     }
-                    assertTrue("Shorter viewport clipped a shelf: $language/$size", insetFits)
+                    if (!insetFits) scenario.onActivity { activity ->
+                        val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
+                        val sizes = (0 until rows.childCount).map { index ->
+                            val row = rows.getChildAt(index)
+                            val title = row.findViewById<RecyclerView>(R.id.rvRowItems).getChildAt(0)
+                                ?.findViewById<View>(R.id.tvTitle)
+                            val bounds = Rect()
+                            row.getGlobalVisibleRect(bounds)
+                            val rowVisible = bounds.height()
+                            title?.getGlobalVisibleRect(bounds)
+                            "row=${row.height}/$rowVisible title=${title?.height}/${bounds.height()}"
+                        }
+                        org.junit.Assert.fail("Shorter viewport clipped a shelf: $language/$size viewport=${rows.height} $sizes")
+                    }
                     // Real remote browsing must keep the background stable and each rail reachable.
                     scenario.onActivity { activity ->
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)

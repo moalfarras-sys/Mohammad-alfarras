@@ -144,7 +144,7 @@ class ContentRowAdapter(
             val railPadding = binding.rvRowItems.paddingTop + binding.rvRowItems.paddingBottom
             val preferred = (80 * density).roundToInt()
             // Keep all three shelves visible above the dock across interface sizes and older insets.
-            val minimum = (34 * density).roundToInt() + railPadding
+            val minimum = (28 * density).roundToInt() + railPadding
             val rail = (available / itemCount - heading - padding).coerceIn(minimum.coerceAtMost(preferred), preferred)
             if (binding.rvRowItems.layoutParams.height != rail) {
                 binding.rvRowItems.layoutParams = binding.rvRowItems.layoutParams.apply { height = rail }

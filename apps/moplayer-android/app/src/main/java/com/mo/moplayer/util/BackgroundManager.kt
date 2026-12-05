@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.graphics.Color
 import android.media.ExifInterface
+import android.util.AtomicFile
 import com.mo.moplayer.R
 import com.mo.moplayer.data.background.CityWallpaperService
 import com.mo.moplayer.data.location.IpLocationService
@@ -14,11 +15,16 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -50,10 +56,13 @@ class BackgroundManager @Inject constructor(
         val isFallback: Boolean
     )
 
+    private val customWallpaperLock = Mutex()
+
     companion object {
         private val BACKGROUND_THEME_KEY = intPreferencesKey("background_theme")
         private val PARTICLE_COLOR_KEY = intPreferencesKey("particle_color")
         private val GLOW_COLOR_KEY = intPreferencesKey("glow_color")
+        private val CUSTOM_IMAGE_REVISION_KEY = longPreferencesKey("custom_image_revision")
         private val CUSTOM_IMAGE_PATH_KEY = stringPreferencesKey("custom_image_path")
         private val CUSTOM_IMAGE_URL_KEY = stringPreferencesKey("custom_image_url")
         private val USE_CUSTOM_IMAGE_KEY = intPreferencesKey("use_custom_image")
@@ -96,9 +105,17 @@ class BackgroundManager @Inject constructor(
         prefs[GLOW_COLOR_KEY] ?: DEFAULT_GLOW_COLOR
     }
 
-    val customImagePath: Flow<String?> = context.dataStore.data.map { prefs ->
-        prefs[CUSTOM_IMAGE_PATH_KEY]
-    }
+    data class WallpaperSelection(val theme: Int, val revision: String?)
+
+    val wallpaperSelection: Flow<WallpaperSelection> = context.dataStore.data.map { prefs ->
+        val theme = normalizeTheme(prefs[BACKGROUND_THEME_KEY] ?: THEME_SOLID)
+        val revision = when (theme) {
+            THEME_CUSTOM_IMAGE -> prefs[CUSTOM_IMAGE_REVISION_KEY]?.toString()
+            THEME_CITY_WALLPAPER -> prefs[CITY_WALLPAPER_LAST_REFRESH_KEY]
+            else -> null
+        }
+        WallpaperSelection(theme, revision)
+    }.distinctUntilChanged()
 
     val imageBlurAmount: Flow<Int> = context.dataStore.data.map { prefs ->
         prefs[IMAGE_BLUR_AMOUNT_KEY] ?: 15
@@ -176,75 +193,56 @@ class BackgroundManager @Inject constructor(
     suspend fun setCustomImageFromUrl(imageUrl: String): Boolean = withContext(Dispatchers.IO) {
         try {
             val url = URL(imageUrl)
-            val connection = url.openConnection()
-            connection.connectTimeout = 10000
-            connection.readTimeout = 15000
-            
-            val inputStream = connection.getInputStream()
-            val bitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-
-            if (bitmap != null) {
-                saveCustomImage(bitmap)
-                
-                context.dataStore.edit { prefs ->
-                    prefs[CUSTOM_IMAGE_URL_KEY] = imageUrl
-                    prefs[BACKGROUND_THEME_KEY] = THEME_CUSTOM_IMAGE
-                }
-                bitmap.recycle()
-                true
-            } else {
-                false
+            if (url.protocol != "https" && url.protocol != "http") return@withContext false
+            val connection = url.openConnection().apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+            val temp = File.createTempFile("wallpaper-download-", ".image", context.cacheDir)
+            try {
+                connection.getInputStream().use { input ->
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                }
+                applyCustomImage(temp.absolutePath, imageUrl)
+            } finally {
+                temp.delete()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             false
         }
     }
 
     suspend fun setCustomImageFromPath(imagePath: String): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val file = File(imagePath)
-            if (!file.exists()) return@withContext false
-            
-            val bitmap = decodeBackgroundBitmap(imagePath)
-            if (bitmap != null) {
-                saveCustomImage(bitmap)
-                
-                context.dataStore.edit { prefs ->
-                    prefs[CUSTOM_IMAGE_PATH_KEY] = getCustomImageFile().absolutePath
-                    prefs[BACKGROUND_THEME_KEY] = THEME_CUSTOM_IMAGE
-                }
-                bitmap.recycle()
-                true
-            } else {
-                false
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
+        applyCustomImage(imagePath, null)
     }
 
-    private fun saveCustomImage(bitmap: Bitmap) {
-        val file = getCustomImageFile()
-        FileOutputStream(file).use { out ->
-            val maxSize = preferredBackgroundMaxSize()
-            val scaledBitmap = if (bitmap.width > maxSize || bitmap.height > maxSize) {
-                val scale = maxSize.toFloat() / maxOf(bitmap.width, bitmap.height)
-                Bitmap.createScaledBitmap(
-                    bitmap,
-                    (bitmap.width * scale).toInt(),
-                    (bitmap.height * scale).toInt(),
-                    true
-                )
-            } else {
-                bitmap
+    private suspend fun applyCustomImage(imagePath: String, imageUrl: String?): Boolean = customWallpaperLock.withLock {
+        val bitmap = decodeBackgroundBitmap(imagePath) ?: return@withLock false
+        val target = AtomicFile(getCustomImageFile())
+        try {
+            val out = target.startWrite()
+            try {
+                check(bitmap.compress(Bitmap.CompressFormat.WEBP, if (DevicePerformance.isLow(context)) 78 else 86, out))
+                target.finishWrite(out)
+            } catch (e: Exception) {
+                target.failWrite(out)
+                throw e
             }
-            scaledBitmap.compress(Bitmap.CompressFormat.WEBP, if (DevicePerformance.isLow(context)) 78 else 86, out)
-            if (scaledBitmap != bitmap) {
-                scaledBitmap.recycle()
+            context.dataStore.edit { prefs ->
+                prefs[CUSTOM_IMAGE_PATH_KEY] = getCustomImageFile().absolutePath
+                if (imageUrl != null) prefs[CUSTOM_IMAGE_URL_KEY] = imageUrl else prefs.remove(CUSTOM_IMAGE_URL_KEY)
+                prefs[CUSTOM_IMAGE_REVISION_KEY] = (prefs[CUSTOM_IMAGE_REVISION_KEY] ?: 0L) + 1
+                prefs[BACKGROUND_THEME_KEY] = THEME_CUSTOM_IMAGE
             }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -360,14 +358,16 @@ class BackgroundManager @Inject constructor(
         }
     }
 
-    suspend fun clearCustomImage() {
-        getCustomImageFile().delete()
-        context.dataStore.edit { prefs ->
-            prefs.remove(CUSTOM_IMAGE_PATH_KEY)
-            prefs.remove(CUSTOM_IMAGE_URL_KEY)
-            if (prefs[BACKGROUND_THEME_KEY] == THEME_CUSTOM_IMAGE) {
-                prefs[BACKGROUND_THEME_KEY] = THEME_SOLID
+    suspend fun clearCustomImage() = withContext(Dispatchers.IO) {
+        customWallpaperLock.withLock {
+            context.dataStore.edit { prefs ->
+                prefs.remove(CUSTOM_IMAGE_PATH_KEY)
+                prefs.remove(CUSTOM_IMAGE_URL_KEY)
+                if (normalizeTheme(prefs[BACKGROUND_THEME_KEY] ?: THEME_SOLID) == THEME_CUSTOM_IMAGE) {
+                    prefs[BACKGROUND_THEME_KEY] = THEME_SOLID
+                }
             }
+            AtomicFile(getCustomImageFile()).delete()
         }
     }
 

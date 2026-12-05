@@ -121,6 +121,7 @@
                     android:id="@+id/btnOpenGuide"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
+                    android:tag="living_control"
                     android:background="@drawable/selector_tv_button"
                     android:contentDescription="@string/epg_guide_open"
                     android:focusable="true"

@@ -140,3 +140,16 @@ repeatable ten-second rain scene on the real home view using test-only weather
 input. Use real device weather separately to verify the service. When checking
 a signed installation, confirm the resumed package and inspect the captured
 video stream before treating a successful launch or screenrecord exit as proof.
+
+## Appearance across screens
+
+`ThemeManager.currentAccentColor` carries the user's saved accent across activities.
+Controls that use the shared rectangular surface can opt into live color updates
+with `android:tag="living_control"`. Keep focus, pressed and selected states
+distinct and use neutral text and surface colors on top of photos.
+
+Observe `BackgroundManager.wallpaperSelection` for custom and city artwork.
+The revision is part of the selection so replacing a photo at the same path
+reloads it in an already-open screen. Keep the last valid photo when decoding
+a replacement fails. Run `ClassicAppearanceTest` on a clean emulator profile
+before shipping theme, wallpaper or weather setting changes.

@@ -13,9 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -112,9 +110,6 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
     private val _currentAccentId = MutableStateFlow(DEFAULT_ACCENT_ID)
     val currentAccentId: StateFlow<AccentId> = _currentAccentId
 
-    private val _themeUpdateEvent = MutableSharedFlow<Int>(replay = 0)
-    val themeUpdateEvent: SharedFlow<Int> = _themeUpdateEvent
-
     val accentColor: Flow<Int> = currentAccentColor
     val themeName: Flow<String> = currentThemeName
 
@@ -145,15 +140,6 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val accentId = accentIdFromName(name) ?: findAccentIdByColor(color) ?: DEFAULT_ACCENT_ID
         val themeId = themeIdFromName(name) ?: themeForAccent(accentId)
         setThemeAndAccent(themeId, accentId)
-    }
-
-    suspend fun broadcastThemeChange(color: Int) {
-        _themeUpdateEvent.emit(color)
-    }
-
-    suspend fun overrideRuntimeAccentColor(color: Int) {
-        _currentAccentColor.value = color
-        _themeUpdateEvent.emit(color)
     }
 
     suspend fun setThemeFromPreset(preset: ThemeColor) {
@@ -244,7 +230,7 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val persistedThemeId = prefs[ACTIVE_THEME_ID_KEY]?.let { parseThemeId(it) }
         val persistedAccentId = prefs[ACTIVE_ACCENT_ID_KEY]?.let { parseAccentId(it) }
         if (persistedThemeId != null && persistedAccentId != null) {
-            applyThemeSelection(persistedThemeId, persistedAccentId, persist = false, emit = false)
+            applyThemeSelection(persistedThemeId, persistedAccentId, persist = false)
             return
         }
 
@@ -252,14 +238,13 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val legacyAccentColor = prefs[LEGACY_ACCENT_COLOR_KEY]
         val migratedAccent = findAccentIdByColor(legacyAccentColor) ?: accentIdFromName(legacyThemeName) ?: DEFAULT_ACCENT_ID
         val migratedTheme = themeIdFromName(legacyThemeName) ?: themeForAccent(migratedAccent)
-        applyThemeSelection(migratedTheme, migratedAccent, persist = true, emit = false)
+        applyThemeSelection(migratedTheme, migratedAccent, persist = true)
     }
 
     private suspend fun applyThemeSelection(
         themeId: AppThemeId,
         accentId: AccentId,
-        persist: Boolean,
-        emit: Boolean = true
+        persist: Boolean
     ) {
         val normalizedAccent = normalizeAccentForTheme(themeId, accentId)
         val theme = THEMES.getValue(themeId)
@@ -279,9 +264,6 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         _currentAccentId.value = normalizedAccent
         _currentAccentColor.value = accent.color
 
-        if (emit) {
-            _themeUpdateEvent.emit(accent.color)
-        }
     }
 
     private fun normalizeAccentForTheme(themeId: AppThemeId, accentId: AccentId): AccentId {

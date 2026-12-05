@@ -309,7 +309,6 @@ class SettingsActivity : BaseTvActivity() {
             binding.switchWeatherEnabled.isChecked = true
             binding.switchAutoCityWallpaper.isChecked = true
             applyThemeToViews(accentColor)
-            applyBackgroundSelectionImmediately(BackgroundManager.THEME_CITY_WALLPAPER)
             Toast.makeText(this@SettingsActivity, getString(R.string.setup_preset_applied), Toast.LENGTH_SHORT).show()
         }
     }
@@ -855,7 +854,6 @@ class SettingsActivity : BaseTvActivity() {
                     onSuccess = { state -> getString(R.string.settings_city_wallpaper_status_ready, state.cityName, state.source) },
                     onFailure = { error -> getString(R.string.settings_update_failed, error.message ?: "") }
                 )
-                applyBackgroundSelectionImmediately(BackgroundManager.THEME_CITY_WALLPAPER)
             }
         }
         binding.btnUseCityWallpaperTop.setOnClickListener(useCityWallpaperClick)
@@ -1031,13 +1029,10 @@ class SettingsActivity : BaseTvActivity() {
                         }
                         backgroundManager.setTheme(selected.first)
                         binding.tvBackgroundValue.text = selected.second
-                        applyBackgroundSelectionImmediately(selected.first)
                         if (selected.first == BackgroundManager.THEME_CITY_WALLPAPER) {
                             backgroundManager.setAutoCityWallpaperEnabled(true)
                             binding.switchAutoCityWallpaper.isChecked = true
-                            if (backgroundManager.refreshCityWallpaper(force = true).isSuccess) {
-                                binding.animatedBackground.reloadCityWallpaperIfAvailable()
-                            }
+                            backgroundManager.refreshCityWallpaper(force = true)
                         }
                     }
                     d.dismiss()
@@ -1047,20 +1042,6 @@ class SettingsActivity : BaseTvActivity() {
             dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
             dialog.show()
         }
-    }
-
-    private fun applyBackgroundSelectionImmediately(theme: Int) {
-        val background = binding.animatedBackground
-        if (theme == BackgroundManager.THEME_CUSTOM_IMAGE && backgroundManager.hasCustomImage()) {
-            background.loadCustomImageFromFile(backgroundManager.getCustomImageFile().absolutePath)
-        } else {
-            background.setCustomImage(null)
-            background.setCurrentTheme(theme)
-        }
-        val enabled = binding.switchAnimationEnabled.isChecked &&
-            com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this)
-        background.setAnimationEnabled(enabled)
-        if (enabled) background.resumeAnimation() else background.pauseAnimation()
     }
 
     private fun showWeatherDebugDialog() {
@@ -1415,11 +1396,6 @@ class SettingsActivity : BaseTvActivity() {
                 updateAllAccentChipVisuals(selectedAccent)
             }
         }
-        lifecycleScope.launch {
-            themeManager.currentAccentColor.collect { color ->
-                applyThemeToViews(color)
-            }
-        }
     }
     
     private fun applyThemeColor(themeId: ThemeManager.AppThemeId, accentId: ThemeManager.AccentId) {
@@ -1431,10 +1407,6 @@ class SettingsActivity : BaseTvActivity() {
             val glowColor = Color.argb(40, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
             backgroundManager.setGlowColor(glowColor)
              
-            binding.animatedBackground.setParticleColor(accentColor)
-            binding.animatedBackground.setGlowColor(glowColor)
-            applyThemeToViews(accentColor)
-            updateAllAccentChipVisuals(accentId)
              
             val themeName = getString(
                 when (themeId) {
@@ -1481,27 +1453,19 @@ class SettingsActivity : BaseTvActivity() {
                 Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_loading), Toast.LENGTH_SHORT).show()
                 
                 val success = withContext(Dispatchers.IO) {
-                    // Copy the image to app internal storage
-                    val inputStream = contentResolver.openInputStream(uri) ?: return@withContext false
-                    val file = java.io.File(filesDir, "custom_background.jpg")
-                    inputStream.use { input ->
-                        file.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
+                    val input = contentResolver.openInputStream(uri) ?: return@withContext false
+                    val file = java.io.File.createTempFile("wallpaper-picker-", ".image", cacheDir)
+                    try {
+                        input.use { stream -> file.outputStream().use { output -> stream.copyTo(output) } }
+                        backgroundManager.setCustomImageFromPath(file.absolutePath)
+                    } finally {
+                        file.delete()
                     }
-                    
-                    // Apply the custom image (BackgroundManager will downscale + persist)
-                    backgroundManager.setCustomImageFromPath(file.absolutePath)
                 }
                 if (success) {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_success), Toast.LENGTH_SHORT).show()
                     binding.tvBackgroundValue.text = getString(R.string.theme_custom_image)
 
-                    // Apply the custom image to the animated background immediately (no need to restart the app)
-                    val customImageFile = backgroundManager.getCustomImageFile()
-                    if (customImageFile.exists()) {
-                        binding.animatedBackground.loadCustomImageFromFile(customImageFile.absolutePath)
-                    }
                 } else {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_failed), Toast.LENGTH_SHORT).show()
                 }
@@ -1543,11 +1507,6 @@ class SettingsActivity : BaseTvActivity() {
                 if (success) {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_success), Toast.LENGTH_SHORT).show()
                     binding.tvBackgroundValue.text = getString(R.string.theme_custom_image)
-                    // Apply the custom image to the animated background immediately
-                    val customImageFile = backgroundManager.getCustomImageFile()
-                    if (customImageFile.exists()) {
-                        binding.animatedBackground.loadCustomImageFromFile(customImageFile.absolutePath)
-                    }
                 } else {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_failed), Toast.LENGTH_SHORT).show()
                 }
@@ -1559,7 +1518,6 @@ class SettingsActivity : BaseTvActivity() {
                 backgroundManager.clearCustomImage()
                 binding.etCustomImageUrl.text?.clear()
                 binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_SOLID)
-                applyBackgroundSelectionImmediately(BackgroundManager.THEME_SOLID)
                 Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_cleared), Toast.LENGTH_SHORT).show()
             }
         }
@@ -2428,7 +2386,13 @@ class SettingsActivity : BaseTvActivity() {
             categoryAdapter.updateAccentColor(color)
         }
         val tint = ColorStateList.valueOf(color)
-        val softTint = ColorStateList.valueOf(withAlpha(color, 62))
+        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val thumbTint = ColorStateList(states, intArrayOf(
+            getColor(R.color.cinematic_text_secondary), color, getColor(R.color.cinematic_text_primary)
+        ))
+        val trackTint = ColorStateList(states, intArrayOf(
+            withAlpha(Color.WHITE, 24), withAlpha(color, 90), withAlpha(Color.WHITE, 55)
+        ))
 
         listOf(
             binding.tvServerType,
@@ -2449,8 +2413,8 @@ class SettingsActivity : BaseTvActivity() {
             binding.switchParentalEnabled,
             binding.switchLockAdult
         ).forEach { switch ->
-            switch.thumbTintList = tint
-            switch.trackTintList = softTint
+            switch.thumbTintList = thumbTint
+            switch.trackTintList = trackTint
         }
 
         binding.spinnerWeatherEffectsQuality.backgroundTintList = tint

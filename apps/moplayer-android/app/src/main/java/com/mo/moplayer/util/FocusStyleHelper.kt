@@ -1,8 +1,13 @@
 package com.mo.moplayer.util
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import com.mo.moplayer.R
 
 /**
  * Utility object for creating dynamic focus borders, glows, and indicators
@@ -17,6 +22,24 @@ object FocusStyleHelper {
     private const val FOCUS_BORDER_WIDTH = 2f
     private const val OUTER_GLOW_WIDTH = 4f
     
+    fun createLivingControl(context: Context, accentColor: Int): StateListDrawable {
+        val ink = ContextCompat.getColor(context, R.color.living_ink)
+        val outline = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.28f)
+        val radius = context.resources.getDimension(R.dimen.living_control_radius)
+        val strokeWidth = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        fun surface(accentWeight: Float, active: Boolean = false) = GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(ColorUtils.blendARGB(ink, accentColor, accentWeight))
+            if (active) setStroke(strokeWidth, outline)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), surface(0.30f, active = true))
+            addState(intArrayOf(android.R.attr.state_focused), surface(0.16f, active = true))
+            addState(intArrayOf(android.R.attr.state_selected), surface(0.22f))
+            addState(intArrayOf(), surface(0f))
+        }
+    }
+
     /** One theme-colored outline with a restrained halo; no second competing ring. */
     fun createFocusBorder(accentColor: Int, density: Float = 1f): LayerDrawable = LayerDrawable(arrayOf(
         createOuterGlowLayer(accentColor, density),

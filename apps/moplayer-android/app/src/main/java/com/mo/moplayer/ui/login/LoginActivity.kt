@@ -253,13 +253,6 @@ class LoginActivity : AppCompatActivity() {
     private fun applyRemoteConfigState(config: AppRemoteConfig) {
         remoteWeatherEnabled = config.weatherEnabled && !shouldUseReducedLoginVisuals()
         binding.weatherWidget.visibility = if (remoteWeatherEnabled) View.VISIBLE else View.GONE
-        parseRemoteAccentColor(config.accentColor)?.let { accentColor ->
-            binding.htcAnimatedBackground.setParticleColor(accentColor)
-            lifecycleScope.launch {
-                themeManager.overrideRuntimeAccentColor(accentColor)
-            }
-        }
-
         val blockedMessage = when {
             !config.enabled -> config.message.ifBlank { getString(R.string.remote_config_unavailable_retry_later) }
             config.maintenanceMode -> config.message.ifBlank { getString(R.string.remote_config_maintenance_check_back) }
@@ -287,17 +280,21 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun parseRemoteAccentColor(value: String): Int? {
-        return runCatching {
-            val trimmed = value.trim()
-            if (trimmed.matches(Regex("^#[0-9A-Fa-f]{6}$"))) Color.parseColor(trimmed) else null
-        }.getOrNull()
-    }
-
     private fun setupHtcBackground() {
         val reducedVisuals = shouldUseReducedLoginVisuals()
-        // Set default particle color for animated background (will be overridden by persisted theme if set)
-        binding.htcAnimatedBackground.setParticleColor(Color.WHITE)
+        lifecycleScope.launch {
+            themeManager.currentAccentColor.collect { color ->
+                binding.htcAnimatedBackground.setParticleColor(color)
+                listOf(binding.btnChooseActivation, binding.btnChooseXtream, binding.btnChooseM3u).forEach {
+                    it.background = com.mo.moplayer.util.FocusStyleHelper.createLivingControl(this@LoginActivity, color)
+                }
+                CinematicBackgroundController.bindWeatherOverlay(
+                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
+                    weatherOverlay = binding.weatherOverlay,
+                    accentColor = color
+                )
+            }
+        }
         binding.htcAnimatedBackground.setTvOptimizationMode(isTvDevice())
         binding.htcAnimatedBackground.setCinematicMode(!reducedVisuals)
         binding.htcAnimatedBackground.setAnimationEnabled(!reducedVisuals)
@@ -310,34 +307,22 @@ class LoginActivity : AppCompatActivity() {
             wallpaperScrim = binding.viewLoginWallpaperScrim
         )
 
-        // Respect persisted background settings (theme, custom image, and animation on/off)
-        binding.htcAnimatedBackground.post {
-            lifecycleScope.launch {
-                val currentTheme = backgroundManager.currentTheme.first()
-                val particleColor = backgroundManager.particleColor.first()
-                val (customImagePath, cityImagePath) = withContext(Dispatchers.IO) {
-                    val custom = backgroundManager.getCustomImageFile().takeIf { it.exists() }?.absolutePath
-                    val city = backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
-                    custom to city
+        lifecycleScope.launch {
+            backgroundManager.wallpaperSelection.collect { selection ->
+                val custom = withContext(Dispatchers.IO) {
+                    backgroundManager.getCustomImageFile().takeIf {
+                        selection.theme == BackgroundManager.THEME_CUSTOM_IMAGE && it.isFile
+                    }?.absolutePath
                 }
-
                 binding.htcAnimatedBackground.initializeFromSettings(
-                    customImagePath = customImagePath,
-                    cityImagePath = cityImagePath,
-                    currentTheme = currentTheme,
-                    particleColor = particleColor
+                    customImagePath = custom,
+                    currentTheme = selection.theme,
+                    particleColor = themeManager.currentAccentColor.value
                 )
-                binding.htcAnimatedBackground.setAnimationEnabled(!reducedVisuals)
-                CinematicBackgroundController.bindWeatherOverlay(
-                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
-                    weatherOverlay = binding.weatherOverlay,
-                    accentColor = particleColor
-                )
-                observeLoginWallpaper()
             }
         }
-        
-        
+        observeLoginWallpaper()
+
         // Initialize Weather Widget only on capable devices; the old TV emulator shows
         // continuous render jank when this compact widget keeps repainting.
         if (reducedVisuals) {
@@ -355,27 +340,29 @@ class LoginActivity : AppCompatActivity() {
 
     private fun observeLoginWallpaper() {
         lifecycleScope.launch {
-            backgroundManager.cityWallpaperState.collect { state ->
+            kotlinx.coroutines.flow.combine(backgroundManager.currentTheme, backgroundManager.cityWallpaperState) { theme, state ->
+                state.takeIf { theme == BackgroundManager.THEME_CITY_WALLPAPER }
+            }.collect { state ->
                 val imagePath = state?.imagePath
                 val shouldShowWallpaper = withContext(Dispatchers.IO) {
-                    !imagePath.isNullOrBlank() &&
-                        java.io.File(imagePath).exists() &&
-                        backgroundManager.autoCityWallpaperEnabled.first()
+                    !imagePath.isNullOrBlank() && java.io.File(imagePath).isFile
                 }
 
                 val usableImagePath = imagePath?.takeIf { shouldShowWallpaper }
                 if (usableImagePath != null) {
                     binding.ivLoginCityWallpaper.visibility = View.VISIBLE
                     binding.viewLoginWallpaperScrim.visibility = View.VISIBLE
-                    if (binding.ivLoginCityWallpaper.tag != usableImagePath) {
-                        binding.ivLoginCityWallpaper.tag = usableImagePath
+                    val revision = usableImagePath to state?.lastUpdatedEpochMs
+                    if (binding.ivLoginCityWallpaper.tag != revision) {
+                        binding.ivLoginCityWallpaper.tag = revision
                         Glide.with(this@LoginActivity)
                             .load(java.io.File(usableImagePath))
+                            .signature(com.bumptech.glide.signature.ObjectKey(revision))
                             .centerCrop()
                             .into(binding.ivLoginCityWallpaper)
                     }
                 } else {
-                    binding.ivLoginCityWallpaper.setImageDrawable(null)
+                    Glide.with(this@LoginActivity).clear(binding.ivLoginCityWallpaper)
                     binding.ivLoginCityWallpaper.tag = null
                     binding.ivLoginCityWallpaper.visibility = View.GONE
                     binding.viewLoginWallpaperScrim.visibility = View.GONE
@@ -384,7 +371,9 @@ class LoginActivity : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
-            backgroundManager.refreshCityWallpaper(force = false)
+            if (backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER) {
+                backgroundManager.refreshCityWallpaper(force = false)
+            }
         }
     }
     

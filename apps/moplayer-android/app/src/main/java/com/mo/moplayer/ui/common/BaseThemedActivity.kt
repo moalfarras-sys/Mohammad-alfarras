@@ -31,7 +31,7 @@ import com.mo.moplayer.ui.widgets.AnimatedBackground
 import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -161,7 +161,6 @@ abstract class BaseThemedActivity : AppCompatActivity() {
         if (!themeAndBackgroundObserversStarted) {
             themeAndBackgroundObserversStarted = true
             observeThemeChanges()
-            observeThemeUpdates()
             applyPersistedBackground()
         }
         
@@ -183,48 +182,31 @@ abstract class BaseThemedActivity : AppCompatActivity() {
         }
     }
     
-    /**
-     * Observes theme update events for immediate cross-activity updates
-     */
-    private fun observeThemeUpdates() {
+    private fun applyPersistedBackground() {
+        val background = getAnimatedBackground() ?: return
         lifecycleScope.launch {
-            themeManager.themeUpdateEvent.collect { color ->
-                currentAccentColor = color
-                applyThemeImmediately(color)
+            backgroundManager.wallpaperSelection.collect { selection ->
+                val path = withContext(Dispatchers.IO) {
+                    when (selection.theme) {
+                        BackgroundManager.THEME_CUSTOM_IMAGE -> backgroundManager.getCustomImageFile()
+                        BackgroundManager.THEME_CITY_WALLPAPER -> backgroundManager.getCityWallpaperFile()
+                        else -> null
+                    }?.takeIf { it.isFile }?.absolutePath
+                }
+                background.initializeFromSettings(
+                    customImagePath = path.takeIf { selection.theme == BackgroundManager.THEME_CUSTOM_IMAGE },
+                    cityImagePath = path.takeIf { selection.theme == BackgroundManager.THEME_CITY_WALLPAPER },
+                    currentTheme = selection.theme,
+                    particleColor = themeManager.currentAccentColor.value
+                )
+                applyBackgroundProfileState(background, themeManager.currentAccentColor.value)
+                applyBackgroundMotionState(background, backgroundManager.animationEnabled.first())
             }
         }
-    }
-
-    /**
-     * Applies persisted background settings including custom images
-     */
-    private fun applyPersistedBackground() {
         lifecycleScope.launch {
-            val animatedBackground = getAnimatedBackground() ?: return@launch
-            
-            val currentTheme = backgroundManager.currentTheme.first()
-            val particleColor = backgroundManager.particleColor.first()
-            val (customImagePath, cityImagePath) = withContext(Dispatchers.IO) {
-                val custom = backgroundManager.getCustomImageFile().takeIf { it.exists() }?.absolutePath
-                val city = backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
-                custom to city
+            backgroundManager.animationEnabled.distinctUntilChanged().collect { enabled ->
+                applyBackgroundMotionState(background, enabled)
             }
-            
-            animatedBackground.initializeFromSettings(
-                customImagePath = customImagePath,
-                cityImagePath = cityImagePath,
-                currentTheme = currentTheme,
-                particleColor = particleColor
-            )
-
-            applyBackgroundProfileState(animatedBackground, particleColor)
-
-            // One observer owns motion; TV defaults must not re-enable disabled animation.
-            combine(backgroundManager.currentTheme, backgroundManager.animationEnabled) { theme, enabled -> theme to enabled }
-                .collect { (theme, userEnabled) ->
-                    animatedBackground.setCurrentTheme(theme)
-                    applyBackgroundMotionState(animatedBackground, userEnabled)
-                }
         }
     }
 
@@ -235,7 +217,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     protected fun refreshBackgroundProfile() {
         val animatedBackground = getAnimatedBackground() ?: return
         lifecycleScope.launch {
-            val particleColor = backgroundManager.particleColor.first()
+            val particleColor = themeManager.currentAccentColor.value
             val userEnabled = backgroundManager.animationEnabled.first()
             applyBackgroundProfileState(animatedBackground, particleColor)
             applyBackgroundMotionState(animatedBackground, userEnabled)
@@ -275,13 +257,6 @@ abstract class BaseThemedActivity : AppCompatActivity() {
      * Called when theme color changes. Override to apply colors to custom views.
      */
     protected open fun onThemeColorChanged(color: Int) {
-        applyAccentColor(color)
-    }
-
-    /**
-     * Applies theme immediately when broadcast event is received
-     */
-    private fun applyThemeImmediately(color: Int) {
         applyAccentColor(color)
     }
 
@@ -419,6 +394,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             }
 
             when (child.tag) {
+                "living_control" -> child.background = FocusStyleHelper.createLivingControl(child.context, color)
                 "accent_text" -> if (child is TextView) child.setTextColor(color)
                 "accent_icon" -> if (child is ImageView) child.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
                 "accent_background" -> child.backgroundTintList = ColorStateList.valueOf(getButtonAccentColor(58))

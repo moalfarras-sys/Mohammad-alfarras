@@ -126,7 +126,8 @@ class HomeAmbientController(
         hasUsableWallpaper: Boolean
     ) {
         if (!homeCityWallpaperSelected) {
-            binding.ivHomeCityWallpaper.setImageDrawable(null)
+            binding.animatedBackground.alpha = 1f
+            Glide.with(activity).clear(binding.ivHomeCityWallpaper)
             binding.ivHomeCityWallpaper.tag = null
             binding.ivHomeCityWallpaper.visibility = View.GONE
             binding.homeWallpaperScrim.visibility = View.GONE
@@ -135,7 +136,8 @@ class HomeAmbientController(
 
         val imagePath = state?.imagePath
         if (imagePath.isNullOrBlank() || !hasUsableWallpaper) {
-            binding.ivHomeCityWallpaper.setImageDrawable(null)
+            binding.animatedBackground.alpha = 1f
+            Glide.with(activity).clear(binding.ivHomeCityWallpaper)
             binding.ivHomeCityWallpaper.tag = null
             binding.ivHomeCityWallpaper.alpha = 0f
             binding.ivHomeCityWallpaper.visibility = View.GONE
@@ -149,10 +151,12 @@ class HomeAmbientController(
         binding.animatedBackground.alpha = 0f
         binding.animatedBackground.setAnimationEnabled(false)
         binding.animatedBackground.pauseAnimation()
-        if (binding.ivHomeCityWallpaper.tag != imagePath) {
-            binding.ivHomeCityWallpaper.tag = imagePath
+        val revision = imagePath to state.lastUpdatedEpochMs
+        if (binding.ivHomeCityWallpaper.tag != revision) {
+            binding.ivHomeCityWallpaper.tag = revision
             Glide.with(activity)
                 .load(File(imagePath))
+                .signature(com.bumptech.glide.signature.ObjectKey(revision))
                 .centerCrop()
                 .into(binding.ivHomeCityWallpaper)
         }

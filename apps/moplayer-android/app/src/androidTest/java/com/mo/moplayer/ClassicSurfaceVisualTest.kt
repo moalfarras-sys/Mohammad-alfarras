@@ -18,6 +18,8 @@ import com.mo.moplayer.data.local.entity.SeriesEntity
 import com.mo.moplayer.data.local.entity.WatchHistoryEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.ui.epg.EpgGuideActivity
+import com.mo.moplayer.ui.livetv.ArchiveActivity
+import com.mo.moplayer.ui.livetv.LiveTvActivity
 import com.mo.moplayer.ui.favorites.FavoritesActivity
 import com.mo.moplayer.ui.movies.MovieDetailActivity
 import com.mo.moplayer.ui.movies.MoviesActivity
@@ -92,6 +94,8 @@ class ClassicSurfaceVisualTest {
             Screen("favorites", Intent(context, FavoritesActivity::class.java), R.id.rvFavorites),
             Screen("search", Intent(context, SearchActivity::class.java), R.id.chipAll),
             Screen("epg", Intent(context, EpgGuideActivity::class.java), R.id.btnJumpNow),
+            Screen("live", Intent(context, LiveTvActivity::class.java), R.id.btnOpenGuide),
+            Screen("archive", Intent(context, ArchiveActivity::class.java), R.id.btnBack),
             Screen("movie-detail", Intent(context, MovieDetailActivity::class.java).putExtra("movie_id", movie.movieId), R.id.btnPlay),
             Screen("series-detail", Intent(context, SeriesDetailActivity::class.java).putExtra("series_id", series.seriesId), R.id.rvSeasons))
         screens += listOf(

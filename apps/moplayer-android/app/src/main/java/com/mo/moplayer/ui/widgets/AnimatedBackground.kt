@@ -23,7 +23,9 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /**
@@ -71,7 +73,7 @@ class AnimatedBackground @JvmOverloads constructor(
 
     private var customBitmap: Bitmap? = null
     private var blurredBitmap: Bitmap? = null
-    private var savedImagePath: String? = null
+    private var imageLoad: Job? = null
 
     /**
      * Darkening drawn over a photo background (city wallpaper or custom image) so posters, lists
@@ -109,15 +111,15 @@ class AnimatedBackground @JvmOverloads constructor(
         particleColor: Int
     ) {
         this.currentTheme = normalizeTheme(currentTheme)
+        imageLoad?.cancel()
+        setCustomImage(null)
         setParticleColor(particleColor)
 
         when {
             this.currentTheme == BackgroundManager.THEME_CUSTOM_IMAGE && !customImagePath.isNullOrEmpty() -> {
-                savedImagePath = customImagePath
                 loadCustomImageFromFile(customImagePath)
             }
             this.currentTheme == BackgroundManager.THEME_CITY_WALLPAPER && !cityImagePath.isNullOrEmpty() -> {
-                savedImagePath = cityImagePath
                 loadCustomImageFromFile(cityImagePath, blurAmount = 0)
             }
         }
@@ -156,7 +158,6 @@ class AnimatedBackground @JvmOverloads constructor(
     fun reloadCityWallpaperIfAvailable(): Boolean {
         val cityWallpaperPath = File(context.filesDir, BackgroundManager.CITY_BG_FILENAME).absolutePath
         return if (File(cityWallpaperPath).exists()) {
-            savedImagePath = cityWallpaperPath
             currentTheme = BackgroundManager.THEME_CITY_WALLPAPER
             loadCustomImageFromFile(cityWallpaperPath, blurAmount = 0)
             true
@@ -205,20 +206,18 @@ class AnimatedBackground @JvmOverloads constructor(
     }
 
     fun loadCustomImageFromFile(filePath: String, blurAmount: Int = 8) {
-        scope.launch(Dispatchers.IO) {
+        imageLoad?.cancel()
+        imageLoad = scope.launch {
+            var decoded: Bitmap? = null
             try {
-                val bitmap = decodeSampledBitmap(filePath)
-                if (bitmap != null) {
-                    val scaledBitmap = scaleBitmapToFit(bitmap)
-                    launch(Dispatchers.Main) {
-                        setCustomImage(scaledBitmap, blurAmount)
-                    }
-                    if (scaledBitmap != bitmap) {
-                        bitmap.recycle()
-                    }
+                withContext(Dispatchers.IO) { decoded = decodeSampledBitmap(filePath) }
+                decoded?.let { bitmap ->
+                    val scaled = scaleBitmapToFit(bitmap)
+                    if (scaled === bitmap) decoded = null
+                    setCustomImage(scaled, blurAmount)
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } finally {
+                decoded?.recycle()
             }
         }
     }
@@ -469,9 +468,8 @@ class AnimatedBackground @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        scope.cancel()
-        customBitmap?.recycle()
-        blurredBitmap?.recycle()
+        scope.coroutineContext.cancelChildren()
+        setCustomImage(null)
         offscreenBitmap?.recycle()
         offscreenBitmap = null
         offscreenCanvas = null

@@ -14,22 +14,43 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.locationDataStore: DataStore<Preferences> by preferencesDataStore(name = "location_settings")
 
 /**
- * IP-based Location Service
- * 
- * Automatically detects user location using IP address via ip-api.com
- * Free service with no API key required
+ * Location Service supporting both automatic IP geolocation and user-selected city override.
+ *
+ * Uses Open-Meteo Geocoding API for city search and ipwho.is / ip-api.com for IP detection.
  */
 @Singleton
 class IpLocationService @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    enum class LocationMode {
+        AUTO_IP,
+        MANUAL
+    }
+
+    data class CitySearchResult(
+        val name: String,
+        val country: String,
+        val admin1: String,
+        val latitude: Double,
+        val longitude: Double,
+        val timezone: String
+    ) {
+        fun getDisplayName(): String =
+            listOf(name, admin1.takeIf { it.isNotBlank() && !it.equals(name, ignoreCase = true) }, country)
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .joinToString(", ")
+    }
+
     companion object {
         private val LATITUDE_PREF = doublePreferencesKey("location_latitude")
         private val LONGITUDE_PREF = doublePreferencesKey("location_longitude")
@@ -39,127 +60,254 @@ class IpLocationService @Inject constructor(
         private val TIMEZONE_PREF = stringPreferencesKey("location_timezone")
         private val LAST_UPDATE_PREF = stringPreferencesKey("location_last_update")
 
-        // ip-api.com - Free, no key required, 45 requests/minute
-        private const val IP_API_URL = "http://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,query"
-        
-        // Cache expiration: 24 hours
+        private val LOCATION_MODE_PREF = stringPreferencesKey("location_mode")
+        private val MANUAL_LAT_PREF = doublePreferencesKey("manual_location_lat")
+        private val MANUAL_LON_PREF = doublePreferencesKey("manual_location_lon")
+        private val MANUAL_CITY_PREF = stringPreferencesKey("manual_location_city")
+        private val MANUAL_COUNTRY_PREF = stringPreferencesKey("manual_location_country")
+        private val MANUAL_REGION_PREF = stringPreferencesKey("manual_location_region")
+        private val MANUAL_TIMEZONE_PREF = stringPreferencesKey("manual_location_timezone")
+
+        private const val IP_API_URL =
+            "http://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,lat,lon,timezone"
+        private const val IP_WHO_URL = "https://ipwho.is/"
+        private const val GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
         private const val CACHE_EXPIRATION_MS = 24 * 60 * 60 * 1000L
+        private const val CONNECT_TIMEOUT_MS = 7_000
+        private const val READ_TIMEOUT_MS = 7_000
+    }
+
+    val locationMode: Flow<LocationMode> = context.locationDataStore.data.map { prefs ->
+        runCatching {
+            LocationMode.valueOf(prefs[LOCATION_MODE_PREF] ?: LocationMode.AUTO_IP.name)
+        }.getOrDefault(LocationMode.AUTO_IP)
     }
 
     val locationData: Flow<LocationData?> = context.locationDataStore.data.map { prefs ->
+        resolveLocationFromPrefs(prefs)
+    }
+
+    private fun resolveLocationFromPrefs(prefs: Preferences): LocationData? {
+        val mode = runCatching {
+            LocationMode.valueOf(prefs[LOCATION_MODE_PREF] ?: LocationMode.AUTO_IP.name)
+        }.getOrDefault(LocationMode.AUTO_IP)
+
+        if (mode == LocationMode.MANUAL) {
+            val lat = prefs[MANUAL_LAT_PREF]
+            val lon = prefs[MANUAL_LON_PREF]
+            val city = prefs[MANUAL_CITY_PREF]
+            if (lat != null && lon != null && !city.isNullOrBlank()) {
+                return LocationData(
+                    latitude = lat,
+                    longitude = lon,
+                    city = city,
+                    country = prefs[MANUAL_COUNTRY_PREF] ?: "",
+                    region = prefs[MANUAL_REGION_PREF] ?: "",
+                    timezone = prefs[MANUAL_TIMEZONE_PREF] ?: "",
+                    isManual = true
+                )
+            }
+        }
+
         val lat = prefs[LATITUDE_PREF]
         val lon = prefs[LONGITUDE_PREF]
         val city = prefs[CITY_PREF]
-        
-        if (lat != null && lon != null && city != null) {
+        return if (lat != null && lon != null && !city.isNullOrBlank()) {
             LocationData(
                 latitude = lat,
                 longitude = lon,
                 city = city,
                 country = prefs[COUNTRY_PREF] ?: "",
                 region = prefs[REGION_PREF] ?: "",
-                timezone = prefs[TIMEZONE_PREF] ?: ""
+                timezone = prefs[TIMEZONE_PREF] ?: "",
+                isManual = false
             )
         } else {
             null
         }
     }
 
+    suspend fun setManualCity(result: CitySearchResult): LocationData {
+        val saved = LocationData(
+            latitude = result.latitude,
+            longitude = result.longitude,
+            city = result.name,
+            country = result.country,
+            region = result.admin1,
+            timezone = result.timezone,
+            isManual = true
+        )
+        context.locationDataStore.edit { prefs ->
+            prefs[LOCATION_MODE_PREF] = LocationMode.MANUAL.name
+            prefs[MANUAL_LAT_PREF] = result.latitude
+            prefs[MANUAL_LON_PREF] = result.longitude
+            prefs[MANUAL_CITY_PREF] = result.name
+            prefs[MANUAL_COUNTRY_PREF] = result.country
+            prefs[MANUAL_REGION_PREF] = result.admin1
+            prefs[MANUAL_TIMEZONE_PREF] = result.timezone
+        }
+        return saved
+    }
+
+    suspend fun setAutoIpLocation(): Result<LocationData> {
+        context.locationDataStore.edit { prefs ->
+            prefs[LOCATION_MODE_PREF] = LocationMode.AUTO_IP.name
+        }
+        return fetchLocation(forceRefresh = true)
+    }
+
+    suspend fun searchCities(query: String, language: String = "en"): Result<List<CitySearchResult>> =
+        withContext(Dispatchers.IO) {
+            val trimmed = query.trim()
+            if (trimmed.length < 2) {
+                return@withContext Result.success(emptyList())
+            }
+            try {
+                val encoded = URLEncoder.encode(trimmed, "UTF-8")
+                val lang = if (language.startsWith("ar", ignoreCase = true)) "ar" else "en"
+                val url = "$GEOCODING_URL?name=$encoded&count=8&language=$lang&format=json"
+                val body = httpGet(url)
+                val root = JSONObject(body)
+                val resultsArray = root.optJSONArray("results") ?: return@withContext Result.success(emptyList())
+                val items = buildList {
+                    for (i in 0 until resultsArray.length()) {
+                        val obj = resultsArray.optJSONObject(i) ?: continue
+                        val name = obj.optString("name").trim()
+                        if (name.isBlank()) continue
+                        add(
+                            CitySearchResult(
+                                name = name,
+                                country = obj.optString("country", ""),
+                                admin1 = obj.optString("admin1", ""),
+                                latitude = obj.optDouble("latitude", 0.0),
+                                longitude = obj.optDouble("longitude", 0.0),
+                                timezone = obj.optString("timezone", "")
+                            )
+                        )
+                    }
+                }
+                Result.success(items)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     /**
-     * Fetch location from IP address
-     * Uses cached data if available and not expired
+     * Fetch active location (manual override if configured, otherwise automatic IP geolocation).
      */
     suspend fun fetchLocation(forceRefresh: Boolean = false): Result<LocationData> = withContext(Dispatchers.IO) {
+        val currentPrefs = context.locationDataStore.data.first()
+        val mode = runCatching {
+            LocationMode.valueOf(currentPrefs[LOCATION_MODE_PREF] ?: LocationMode.AUTO_IP.name)
+        }.getOrDefault(LocationMode.AUTO_IP)
+
+        if (mode == LocationMode.MANUAL) {
+            val manual = resolveLocationFromPrefs(currentPrefs)
+            if (manual != null) {
+                return@withContext Result.success(manual)
+            }
+        }
+
         try {
-            // Check cache if not forcing refresh
             if (!forceRefresh) {
-                val prefs = context.locationDataStore.data.first()
-                val lastUpdate = prefs[LAST_UPDATE_PREF]?.toLongOrNull() ?: 0
+                val lastUpdate = currentPrefs[LAST_UPDATE_PREF]?.toLongOrNull() ?: 0L
                 val now = System.currentTimeMillis()
-                
                 if (now - lastUpdate < CACHE_EXPIRATION_MS) {
-                    val lat = prefs[LATITUDE_PREF]
-                    val lon = prefs[LONGITUDE_PREF]
-                    val city = prefs[CITY_PREF]
-                    
-                    if (lat != null && lon != null && city != null) {
-                        return@withContext Result.success(LocationData(
-                            latitude = lat,
-                            longitude = lon,
-                            city = city,
-                            country = prefs[COUNTRY_PREF] ?: "",
-                            region = prefs[REGION_PREF] ?: "",
-                            timezone = prefs[TIMEZONE_PREF] ?: ""
-                        ))
+                    val cached = resolveLocationFromPrefs(currentPrefs)
+                    if (cached != null) {
+                        return@withContext Result.success(cached)
                     }
                 }
             }
-            
-            // Fetch from API
-            val response = URL(IP_API_URL).readText()
-            val json = JSONObject(response)
-            
-            // Check for API error
-            val status = json.getString("status")
-            if (status != "success") {
-                val message = json.optString("message", "Unknown error")
-                return@withContext Result.failure(Exception("IP location failed: $message"))
-            }
-            
-            val locationData = LocationData(
-                latitude = json.getDouble("lat"),
-                longitude = json.getDouble("lon"),
-                city = json.getString("city"),
-                country = json.getString("country"),
-                region = json.getString("regionName"),
-                timezone = json.getString("timezone")
-            )
-            
-            // Cache the result
+
+            val detected = fetchFromIpWho() ?: fetchFromIpApi()
+                ?: throw IllegalStateException("IP geolocation failed")
+
             context.locationDataStore.edit { prefs ->
-                prefs[LATITUDE_PREF] = locationData.latitude
-                prefs[LONGITUDE_PREF] = locationData.longitude
-                prefs[CITY_PREF] = locationData.city
-                prefs[COUNTRY_PREF] = locationData.country
-                prefs[REGION_PREF] = locationData.region
-                prefs[TIMEZONE_PREF] = locationData.timezone
+                prefs[LATITUDE_PREF] = detected.latitude
+                prefs[LONGITUDE_PREF] = detected.longitude
+                prefs[CITY_PREF] = detected.city
+                prefs[COUNTRY_PREF] = detected.country
+                prefs[REGION_PREF] = detected.region
+                prefs[TIMEZONE_PREF] = detected.timezone
                 prefs[LAST_UPDATE_PREF] = System.currentTimeMillis().toString()
             }
-            
-            Result.success(locationData)
+
+            Result.success(detected)
         } catch (e: Exception) {
-            e.printStackTrace()
+            val cached = resolveLocationFromPrefs(currentPrefs)
+            if (cached != null) {
+                return@withContext Result.success(cached)
+            }
             val fallback = LocationData(
                 latitude = 52.52,
                 longitude = 13.405,
                 city = "Berlin",
                 country = "Germany",
                 region = "Berlin",
-                timezone = "Europe/Berlin"
+                timezone = "Europe/Berlin",
+                isManual = false
             )
-            context.locationDataStore.edit { prefs ->
-                prefs[LATITUDE_PREF] = fallback.latitude
-                prefs[LONGITUDE_PREF] = fallback.longitude
-                prefs[CITY_PREF] = fallback.city
-                prefs[COUNTRY_PREF] = fallback.country
-                prefs[REGION_PREF] = fallback.region
-                prefs[TIMEZONE_PREF] = fallback.timezone
-                prefs[LAST_UPDATE_PREF] = System.currentTimeMillis().toString()
-            }
             Result.success(fallback)
         }
     }
-    
-    /**
-     * Get cached location data synchronously
-     */
+
+    private fun fetchFromIpWho(): LocationData? = runCatching {
+        val json = JSONObject(httpGet(IP_WHO_URL))
+        if (!json.optBoolean("success", false)) return@runCatching null
+        val city = json.optString("city").trim()
+        if (city.isBlank()) return@runCatching null
+        val tzObj = json.optJSONObject("timezone")
+        LocationData(
+            latitude = json.optDouble("latitude", 0.0),
+            longitude = json.optDouble("longitude", 0.0),
+            city = city,
+            country = json.optString("country", ""),
+            region = json.optString("region", ""),
+            timezone = tzObj?.optString("id", "") ?: "",
+            isManual = false
+        )
+    }.getOrNull()
+
+    private fun fetchFromIpApi(): LocationData? = runCatching {
+        val json = JSONObject(httpGet(IP_API_URL))
+        if (json.optString("status") != "success") return@runCatching null
+        val city = json.optString("city").trim()
+        if (city.isBlank()) return@runCatching null
+        LocationData(
+            latitude = json.optDouble("lat", 0.0),
+            longitude = json.optDouble("lon", 0.0),
+            city = city,
+            country = json.optString("country", ""),
+            region = json.optString("regionName", ""),
+            timezone = json.optString("timezone", ""),
+            isManual = false
+        )
+    }.getOrNull()
+
+    private fun httpGet(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw java.io.IOException("HTTP $code")
+            }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun getCachedLocation(): LocationData? {
         return locationData.first()
     }
-    
-    /**
-     * Clear cached location data
-     */
+
     suspend fun clearCache() {
         context.locationDataStore.edit { prefs ->
             prefs.clear()
@@ -172,13 +320,16 @@ class IpLocationService @Inject constructor(
         val city: String,
         val country: String,
         val region: String,
-        val timezone: String
+        val timezone: String,
+        val isManual: Boolean = false
     ) {
         fun getDisplayName(): String {
-            return if (region.isNotEmpty() && region != city) {
-                "$city, $region, $country"
-            } else {
+            return if (region.isNotEmpty() && !region.equals(city, ignoreCase = true)) {
+                "$city, $region, $country".trimEnd(',', ' ')
+            } else if (country.isNotEmpty()) {
                 "$city, $country"
+            } else {
+                city
             }
         }
     }

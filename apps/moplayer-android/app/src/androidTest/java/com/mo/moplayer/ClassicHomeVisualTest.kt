@@ -97,7 +97,7 @@ class ClassicHomeVisualTest {
                     while (!ready && SystemClock.elapsedRealtime() < deadline) {
                         scenario.onActivity { activity ->
                             val rowsReady = (activity.findViewById<RecyclerView>(R.id.rvContent).adapter?.itemCount ?: 0) == 3
-                            val clockReady = activity.findViewById<android.widget.TextView>(R.id.tvHomeTime).text.isNotBlank()
+                            val clockReady = activity.findViewById<android.widget.TextView>(R.id.tvMinute2).text.isNotBlank()
                             ready = rowsReady && clockReady && activity.hasWindowFocus() &&
                                 activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                         }
@@ -117,9 +117,11 @@ class ClassicHomeVisualTest {
                             assertTrue(bounds.left >= 0 && bounds.right <= root.width)
                         }
                         assertEquals(if (language == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR, root.layoutDirection)
-                        val clock = activity.findViewById<android.widget.TextView>(R.id.tvHomeTime)
-                        assertTrue(clock.text.toString().matches(Regex("[0-9]{2}:[0-9]{2}")))
-                        assertEquals(View.GONE, activity.findViewById<View>(R.id.topSignalBar).visibility)
+                        for (id in listOf(R.id.tvHour1, R.id.tvHour2, R.id.tvMinute1, R.id.tvMinute2)) {
+                            val digit = activity.findViewById<android.widget.TextView>(id)
+                            assertTrue(digit.isShown && digit.text.toString().matches(Regex("[0-9]")))
+                        }
+                        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.topSignalBar).visibility)
                         assertEquals(View.GONE, activity.findViewById<View>(R.id.previewInfoPanel).visibility)
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                         val adapter = rows.adapter as ContentRowAdapter

@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sense Atmosphere OS: Secondary Glass Card / Preview Surface -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/cinematic_radius_surface" />
             <gradient
                 android:angle="315"
-                android:startColor="#D8122340"
-                android:endColor="#BE070C1B" />
-            <stroke android:width="1dp" android:color="#409DEBFF" />
+                android:startColor="#E40E1C32"
+                android:centerColor="#DE091323"
+                android:endColor="#E6050B16" />
+            <stroke
+                android:width="1dp"
+                android:color="#308DB0D4" />
         </shape>
     </item>
-    <!-- Top highlight -->
-    <item android:top="1dp" android:left="20dp" android:right="20dp">
+    <item
+        android:gravity="top|fill_horizontal"
+        android:height="1dp"
+        android:top="1dp"
+        android:left="20dp"
+        android:right="20dp">
         <shape android:shape="rectangle">
             <corners android:radius="1dp" />
             <gradient
@@ -20,18 +28,6 @@
                 android:startColor="#00FFFFFF"
                 android:centerColor="#24FFFFFF"
                 android:endColor="#00FFFFFF" />
-            <size android:height="1dp" />
-        </shape>
-    </item>
-    <!-- Inner reflection -->
-    <item android:top="2dp" android:left="8dp" android:right="8dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="@dimen/cinematic_radius_surface" />
-            <gradient
-                android:angle="270"
-                android:startColor="#08FFFFFF"
-                android:endColor="#00000000" />
-            <size android:height="20dp" />
         </shape>
     </item>
 </layer-list>

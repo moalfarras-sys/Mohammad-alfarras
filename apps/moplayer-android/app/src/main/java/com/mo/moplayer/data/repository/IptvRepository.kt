@@ -681,6 +681,9 @@ class IptvRepository @Inject constructor(
     
     fun getRecentlyAddedMovies(serverId: Long, limit: Int = 30): Flow<List<MovieEntity>> =
         movieDao.getRecentlyAddedMovies(serverId, limit)
+
+    fun getTopRatedMovies(serverId: Long, limit: Int = 20): Flow<List<MovieEntity>> =
+        movieDao.getTopRatedMovies(serverId, limit)
     
     fun searchMovies(serverId: Long, query: String): Flow<List<MovieEntity>> =
         movieDao.searchMovies(serverId, query)
@@ -882,6 +885,12 @@ class IptvRepository @Inject constructor(
     
     fun getRecentlyAddedSeries(serverId: Long, limit: Int = 30): Flow<List<SeriesEntity>> =
         seriesDao.getRecentlyAddedSeries(serverId, limit)
+
+    fun getTopRatedSeries(serverId: Long, limit: Int = 20): Flow<List<SeriesEntity>> =
+        seriesDao.getTopRatedSeries(serverId, limit)
+
+    fun getEpisodes(seriesId: String): Flow<List<EpisodeEntity>> =
+        seriesDao.getEpisodes(seriesId)
     
     fun searchSeries(serverId: Long, query: String): Flow<List<SeriesEntity>> =
         seriesDao.searchSeries(serverId, query)

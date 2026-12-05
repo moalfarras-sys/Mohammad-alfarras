@@ -50,6 +50,16 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
         }
     }
 
+    enum class ClockFormat(val storageValue: Int) {
+        HOUR_24(0),
+        HOUR_12(1);
+
+        companion object {
+            fun fromStorage(value: Int): ClockFormat =
+                entries.firstOrNull { it.storageValue == value } ?: HOUR_24
+        }
+    }
+
     data class PosterMetrics(
         val widthDp: Int,
         val heightDp: Int,
@@ -63,6 +73,7 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
         private val BACKGROUND_BEHAVIOR_KEY = intPreferencesKey("background_behavior")
         private val ANIMATIONS_ENABLED_KEY = booleanPreferencesKey("animations_enabled")
         private val PLAYER_AUTO_HIDE_SECONDS_KEY = intPreferencesKey("player_auto_hide_seconds")
+        private val CLOCK_FORMAT_KEY = intPreferencesKey("clock_format")
 
         const val PLAYER_AUTO_HIDE_DEFAULT_SECONDS = 4
     }
@@ -85,6 +96,10 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
 
     val playerAutoHideSeconds: Flow<Int> = context.tvUiDataStore.data.map { prefs ->
         (prefs[PLAYER_AUTO_HIDE_SECONDS_KEY] ?: PLAYER_AUTO_HIDE_DEFAULT_SECONDS).coerceIn(3, 5)
+    }
+
+    val clockFormat: Flow<ClockFormat> = context.tvUiDataStore.data.map { prefs ->
+        ClockFormat.fromStorage(prefs[CLOCK_FORMAT_KEY] ?: ClockFormat.HOUR_24.storageValue)
     }
 
     suspend fun setPosterSize(size: PosterSize) {
@@ -114,6 +129,12 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
     suspend fun setPlayerAutoHideSeconds(seconds: Int) {
         context.tvUiDataStore.edit { prefs ->
             prefs[PLAYER_AUTO_HIDE_SECONDS_KEY] = seconds.coerceIn(3, 5)
+        }
+    }
+
+    suspend fun setClockFormat(format: ClockFormat) {
+        context.tvUiDataStore.edit { prefs ->
+            prefs[CLOCK_FORMAT_KEY] = format.storageValue
         }
     }
 

@@ -867,4 +867,45 @@
     <string name="setup_pink">وردي</string>
     <string name="setup_white">أبيض</string>
     <string name="setup_green">نعناعي</string>
+
+    <!-- Weather Conditions & Sense Atmosphere -->
+    <string name="weather_cond_clear">صافٍ</string>
+    <string name="weather_cond_partly_cloudy">غائم جزئيًا</string>
+    <string name="weather_cond_cloudy">غائم</string>
+    <string name="weather_cond_fog">ضبابي</string>
+    <string name="weather_cond_drizzle">رذاذ خفيف</string>
+    <string name="weather_cond_rain">ممطر</string>
+    <string name="weather_cond_heavy_rain">أمطار غزيرة</string>
+    <string name="weather_cond_snow">ثلوج</string>
+    <string name="weather_cond_storm">عاصفة رعدية</string>
+    <string name="weather_change_city">تغيير المدينة</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="weather_details_high_low_format">العظمى: %1$d°  الصغرى: %2$d°</string>
+    <string name="weather_details_sun_format">الشروق: %1$s  •  الغروب: %2$s</string>
+    <string name="settings_weather_effects_auto">تلقائي (متكيّف)</string>
+    <string name="settings_clock_format_24">نظام 24 ساعة (14:30)</string>
+    <string name="settings_clock_format_12">نظام 12 ساعة (2:30 م)</string>
+    <string name="settings_weather_location_mode_auto">تلقائي (IP): %1$s</string>
+    <string name="settings_weather_location_mode_manual">المدينة: %1$s</string>
+    <string name="settings_weather_change_city_desc">اختر مدينة الطقس يدويًا أو عد إلى تحديد الموقع التلقائي</string>
+    <string name="city_search_title">اختر مدينة الطقس</string>
+    <string name="city_search_hint">ابحث عن مدينة (مثل: برلين، دمشق، دبي)</string>
+    <string name="city_search_button">بحث</string>
+    <string name="city_search_use_auto_ip">استخدام الموقع التلقائي (IP)</string>
+    <string name="city_search_searching">جارٍ البحث عن المدن…</string>
+    <string name="city_search_empty">لم يتم العثور على مدن مطابقة. جرّب اسمًا آخر.</string>
+    <string name="city_search_error">تعذّر البحث عن المدينة. تحقق من الاتصال.</string>
+    <string name="city_search_selected_format">تم تعيين مدينة الطقس إلى %1$s</string>
+    <string name="city_search_auto_restored">تمت العودة إلى تحديد الموقع التلقائي</string>
+
+    <!-- Sense Living Home Lenses & Shelves -->
+    <string name="home_lens_overview">الرئيسية</string>
+    <string name="home_lens_for_you">لك خصيصًا</string>
+    <string name="home_lens_live_saved">المباشر والمفضلة</string>
+    <string name="home_spotlight_prefix">مميز: %1$s</string>
+    <string name="section_featured">مختارات مميزة</string>
+    <string name="section_top_rated">الأعلى تقييماً</string>
+    <string name="section_next_episodes">الحلقات التالية</string>
+    <string name="section_recent_channels">القنوات المشاهدة حديثًا</string>
+    <string name="section_personalized_picks">مقترحة لك</string>
 </resources>

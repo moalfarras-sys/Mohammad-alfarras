@@ -1,0 +1,424 @@
+package com.mo.moplayer.ui.home.controllers
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.View
+import androidx.core.view.isVisible
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.mo.moplayer.R
+import com.mo.moplayer.data.config.AppRemoteConfig
+import com.mo.moplayer.data.football.FootballService
+import com.mo.moplayer.data.football.LiveMatchData
+import com.mo.moplayer.data.local.entity.ServerEntity
+import com.mo.moplayer.data.location.IpLocationService
+import com.mo.moplayer.data.weather.WeatherService
+import com.mo.moplayer.databinding.ActivityHomeBinding
+import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.login.LoginActivity
+import com.mo.moplayer.ui.settings.SettingsActivity
+import com.mo.moplayer.ui.weather.CitySearchDialogHelper
+import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
+import com.mo.moplayer.util.BackgroundManager
+import com.mo.moplayer.util.CrashGuard
+import com.mo.moplayer.util.DevicePerformance
+import com.mo.moplayer.util.ProviderSubscription
+import com.mo.moplayer.util.TvUiPreferences
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+
+class HomeChromeController(
+    private val activity: BaseTvActivity,
+    private val binding: ActivityHomeBinding,
+    private val weatherService: WeatherService,
+    private val locationService: IpLocationService,
+    private val footballService: FootballService,
+    private val backgroundManager: BackgroundManager,
+    private val widgetConfig: StateFlow<AppRemoteConfig>,
+    private val shouldUseReducedStartupVisuals: () -> Boolean,
+    private val onFocusMapDirty: () -> Unit
+) : DefaultLifecycleObserver {
+
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private val weatherUpdateHandler = Handler(Looper.getMainLooper())
+    private val weatherUpdateInterval = 30 * 60 * 1000L
+
+    private var weatherDetailsJob: Job? = null
+    private var lastWeatherCategory: WeatherService.WeatherCategory? = null
+    private var clockFormat = TvUiPreferences.ClockFormat.HOUR_24
+    private var chromeInitialized = false
+    private var subscriptionExpiredShownForServerId: Long? = null
+    private var subscriptionExpiredDialog: AlertDialog? = null
+
+    private val clockRunnable = object : Runnable {
+        override fun run() {
+            updateClock()
+            clockHandler.postDelayed(this, 60_000L - (System.currentTimeMillis() % 60_000L))
+        }
+    }
+
+    private val weatherUpdateRunnable = object : Runnable {
+        override fun run() {
+            binding.weatherWidget.refresh()
+            weatherUpdateHandler.postDelayed(this, weatherUpdateInterval)
+        }
+    }
+
+    fun isChromeInitialized(): Boolean = chromeInitialized
+
+    fun initializeChrome() {
+        if (chromeInitialized) return
+        chromeInitialized = true
+        setupClock()
+        binding.topSignalBar.isVisible = true
+        binding.flipClockContainer.isVisible = true
+        binding.tvHomeTime.isVisible = false
+        applyHomeWidgetPerformanceMode()
+        setupWeather()
+        setupFootballWidget()
+        binding.flipClockContainer.setOnClickListener { showWeatherDetailsOverlay() }
+        binding.serverExpiryWidget.setOnClickListener {
+            activity.startActivity(Intent(activity, SettingsActivity::class.java))
+        }
+        binding.weatherOverlay.isVisible = false
+        binding.weatherOverlay.pauseAnimation()
+    }
+
+    fun updateClockFormat(format: TvUiPreferences.ClockFormat) {
+        if (clockFormat != format) {
+            clockFormat = format
+            if (chromeInitialized) {
+                updateClock()
+            }
+        }
+    }
+
+    fun updateAccentColor(color: Int) {
+        binding.footballWidget.setAccentColor(color)
+    }
+
+    fun onServerUpdated(server: ServerEntity?) {
+        binding.serverExpiryWidget.text = buildServerExpiryText(server)
+        binding.serverExpiryWidget.visibility = View.VISIBLE
+        maybeShowSubscriptionExpiredDialog(server)
+    }
+
+    fun handleBack(): Boolean {
+        if (binding.weatherDetailsOverlay.isVisible) {
+            binding.weatherDetailsOverlay.hide()
+            return true
+        }
+        if (binding.matchDetailsOverlay.isVisible) {
+            binding.matchDetailsOverlay.hide()
+            return true
+        }
+        return false
+    }
+
+    override fun onResume(owner: LifecycleOwner) {
+        if (chromeInitialized) {
+            startClockLoop()
+            startWeatherRefreshLoop()
+            binding.footballWidget.onActivityResumed()
+        }
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        clockHandler.removeCallbacks(clockRunnable)
+        weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
+        if (chromeInitialized) {
+            binding.footballWidget.onActivityPaused()
+        }
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        weatherDetailsJob?.cancel()
+        weatherDetailsJob = null
+        clockHandler.removeCallbacks(clockRunnable)
+        weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
+        subscriptionExpiredDialog?.dismiss()
+        subscriptionExpiredDialog = null
+    }
+
+    private fun applyHomeWidgetPerformanceMode() {
+        val lightweightWidgets = DevicePerformance.useLightweightHomeWidgets(activity)
+        binding.weatherWidget.setLowPowerMode(lightweightWidgets)
+        binding.footballWidget.setLowPowerMode(lightweightWidgets)
+    }
+
+    private fun setupClock() {
+        updateClock()
+        startClockLoop()
+    }
+
+    private fun startClockLoop() {
+        clockHandler.removeCallbacks(clockRunnable)
+        clockHandler.post(clockRunnable)
+    }
+
+    private fun updateClock() {
+        val now = Calendar.getInstance()
+        val hour24 = now.get(Calendar.HOUR_OF_DAY)
+        val use24Hour = clockFormat == TvUiPreferences.ClockFormat.HOUR_24
+        val displayHour = if (use24Hour) {
+            hour24
+        } else {
+            val h = now.get(Calendar.HOUR)
+            if (h == 0) 12 else h
+        }
+        val time = String.format(Locale.ROOT, "%02d%02d", displayHour, now.get(Calendar.MINUTE))
+        val reduceMotion = shouldUseReducedStartupVisuals() ||
+            Settings.Global.getFloat(activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) <= 0f
+        val clock = binding.flipClock
+        listOf(clock.tvHour1, clock.tvHour2, clock.tvMinute1, clock.tvMinute2).forEachIndexed { index, tile ->
+            val digit = time[index].toString()
+            tile.setReduceMotion(reduceMotion)
+            val animate = tile.text.isNotEmpty() && !reduceMotion
+            tile.setDigit(digit, animate = animate)
+        }
+        if (use24Hour) {
+            clock.tvClockAmPm.visibility = View.GONE
+        } else {
+            clock.tvClockAmPm.visibility = View.VISIBLE
+            clock.tvClockAmPm.text = if (hour24 < 12) "AM" else "PM"
+        }
+        val dayLabel = SimpleDateFormat("EEE", Locale.getDefault())
+            .format(now.time)
+            .uppercase(Locale.getDefault())
+        clock.tvClockDate.text = String.format(Locale.ROOT, "%s %02d", dayLabel, now.get(Calendar.DAY_OF_MONTH))
+        binding.flipClockContainer.contentDescription = android.text.format.DateFormat.getTimeFormat(activity).format(now.time)
+    }
+
+    private fun setupWeather() {
+        binding.weatherWidget.initialize(weatherService)
+        binding.weatherWidget.setOnClickListener { showWeatherDetailsOverlay() }
+        binding.weatherWidget.setOnLongClickListener {
+            showWeatherDetailsOverlay()
+            true
+        }
+
+        binding.weatherDetailsOverlay.setOnDismissListener {
+            weatherDetailsJob?.cancel()
+            weatherDetailsJob = null
+            binding.weatherWidget.requestFocus()
+        }
+        binding.weatherDetailsOverlay.setOnChangeCityListener {
+            CitySearchDialogHelper.show(
+                context = activity,
+                scope = activity.lifecycleScope,
+                locationService = locationService,
+                weatherService = weatherService,
+                backgroundManager = backgroundManager
+            ) {
+                binding.weatherWidget.refresh(forceRefresh = true)
+            }
+        }
+        binding.weatherDetailsOverlay.setOnRefreshListener {
+            binding.weatherWidget.refresh(forceRefresh = true)
+        }
+
+        setupWeatherOverlay()
+        startWeatherRefreshLoop()
+    }
+
+    private fun showWeatherDetailsOverlay() {
+        binding.weatherDetailsOverlay.showLoading()
+        weatherDetailsJob?.cancel()
+        weatherDetailsJob = activity.lifecycleScope.launch {
+            weatherService.cachedWeather.collect { data ->
+                data?.let { binding.weatherDetailsOverlay.update(it) }
+            }
+        }
+        activity.lifecycleScope.launch {
+            val first = weatherService.cachedWeather.first()
+            first?.let { binding.weatherDetailsOverlay.show(it) }
+        }
+    }
+
+    private fun setupWeatherOverlay() {
+        activity.lifecycleScope.launch {
+            var weatherWidgetWasVisible: Boolean? = null
+            combine(
+                combine(weatherService.weatherEnabled, widgetConfig) { enabled, config ->
+                    enabled && config.weatherEnabled
+                },
+                weatherService.weatherEffectsQuality,
+                weatherService.weatherReduceMotion,
+                weatherService.weatherDisableLightning,
+                weatherService.cachedWeather
+            ) { enabled, quality, reduceMotion, disableLightning, weatherData ->
+                WeatherState(enabled, quality, reduceMotion, disableLightning, weatherData)
+            }.collect { state ->
+                val weatherVisible = state.enabled && widgetConfig.value.weatherEnabled
+                val effectsAllowed = !CrashGuard.shouldUseSafeMode(activity)
+                val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
+                binding.weatherWidget.visibility = if (weatherVisible) View.VISIBLE else View.GONE
+                if (weatherWidgetWasVisible != weatherVisible) {
+                    weatherWidgetWasVisible = weatherVisible
+                    binding.root.post { onFocusMapDirty() }
+                }
+                binding.weatherOverlay.visibility = when {
+                    !weatherVisible -> View.GONE
+                    !effectsAllowed -> View.GONE
+                    effectiveQuality == WeatherService.EFFECT_QUALITY_OFF -> View.GONE
+                    else -> View.VISIBLE
+                }
+                if (!effectsAllowed || effectiveQuality == WeatherService.EFFECT_QUALITY_OFF) {
+                    binding.weatherOverlay.pauseAnimation()
+                }
+                binding.weatherOverlay.setEffectSettings(
+                    quality = state.quality,
+                    reduceMotion = state.reduceMotion,
+                    disableLightning = state.disableLightning
+                )
+                state.weatherData?.let { weatherData ->
+                    val category = weatherService.getWeatherCategory(weatherData.conditionCode)
+                    binding.weatherOverlay.setSunTimes(weatherData.sunriseEpochMs, weatherData.sunsetEpochMs)
+                    binding.weatherOverlay.setWeatherData(
+                        category = category,
+                        isDay = weatherData.isDay,
+                        params = FullScreenWeatherOverlay.WeatherFxParams(
+                            windSpeedKph = weatherData.windSpeed,
+                            windDegree = weatherData.windDegree,
+                            humidity = weatherData.humidity,
+                            precipMm = weatherData.precipMm,
+                            cloud = weatherData.cloud
+                        )
+                    )
+                    val isPrecipitation = category == WeatherService.WeatherCategory.RAINY ||
+                        category == WeatherService.WeatherCategory.STORMY
+                    if (isPrecipitation && lastWeatherCategory != category && binding.weatherOverlay.isShown) {
+                        binding.weatherOverlay.triggerWiperSweep()
+                    }
+                    lastWeatherCategory = category
+                }
+            }
+        }
+    }
+
+    private fun startWeatherRefreshLoop() {
+        weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
+        weatherUpdateHandler.post(weatherUpdateRunnable)
+    }
+
+    private fun setupFootballWidget() {
+        binding.footballWidget.initialize(footballService)
+        binding.footballWidget.onMatchClick = { match -> showMatchDetailsOverlay(match) }
+        binding.matchDetailsOverlay.setOnDismissListener { binding.footballWidget.requestFocus() }
+
+        activity.lifecycleScope.launch {
+            var wasVisible: Boolean? = null
+            combine(footballService.footballWidgetEnabled, widgetConfig) { enabled, config ->
+                enabled && config.footballEnabled
+            }.collect { visible ->
+                binding.footballWidget.visibility = if (visible) View.VISIBLE else View.GONE
+                if (wasVisible != visible) {
+                    wasVisible = visible
+                    binding.root.post { onFocusMapDirty() }
+                }
+            }
+        }
+    }
+
+    private fun showMatchDetailsOverlay(match: LiveMatchData) {
+        activity.lifecycleScope.launch {
+            val data = footballService.footballData.first()
+            val related = data?.let { footballData ->
+                (footballData.importantMatches + footballData.previousDay + footballData.today + footballData.nextDay + footballData.matches)
+                    .distinctBy { it.timestamp.toString() + it.homeTeam + it.awayTeam }
+                    .filterNot { it.homeTeam == match.homeTeam && it.awayTeam == match.awayTeam && it.timestamp == match.timestamp }
+                    .sortedWith(
+                        compareByDescending<LiveMatchData> { it.competitionPriority }
+                            .thenBy { abs(it.timestamp - match.timestamp) }
+                    )
+                    .take(8)
+            }.orEmpty()
+            binding.matchDetailsOverlay.show(match, related)
+        }
+    }
+
+    private fun buildServerExpiryText(server: ServerEntity?): String {
+        if (server == null) return activity.getString(R.string.home_subscription_no_source)
+        val expiry = server.expirationDate?.takeIf { it.isNotBlank() }?.let { raw ->
+            val expiryMillis = ProviderSubscription.parseProviderDateMillis(raw)
+            val expiryDate = ProviderSubscription.formatProviderDate(raw)
+            if (expiryMillis == null) {
+                activity.getString(R.string.home_subscription_last_day, expiryDate)
+            } else {
+                val remainingMs = expiryMillis - System.currentTimeMillis()
+                when {
+                    remainingMs <= 0L -> activity.getString(R.string.home_subscription_expired, expiryDate)
+                    remainingMs < 48L * 60L * 60L * 1000L -> {
+                        val hoursLeft = max(1L, remainingMs / (60L * 60L * 1000L))
+                        activity.getString(R.string.home_subscription_hours_left, hoursLeft, expiryDate)
+                    }
+                    else -> {
+                        val daysLeft = max(1L, remainingMs / (24L * 60L * 60L * 1000L))
+                        activity.getString(R.string.home_subscription_days_left, daysLeft, expiryDate)
+                    }
+                }
+            }
+        }
+        return expiry ?: activity.getString(R.string.home_subscription_active)
+    }
+
+    private fun maybeShowSubscriptionExpiredDialog(server: ServerEntity?) {
+        server ?: return
+        val info = ProviderSubscription.infoFor(server)
+        if (!info.isExpired) {
+            if (subscriptionExpiredShownForServerId == server.id) {
+                subscriptionExpiredShownForServerId = null
+            }
+            return
+        }
+        if (subscriptionExpiredShownForServerId == server.id) return
+        if (subscriptionExpiredDialog?.isShowing == true) return
+        if (activity.isFinishing || activity.isDestroyed) return
+        subscriptionExpiredShownForServerId = server.id
+
+        val dateLine = info.expiryLabel?.let { activity.getString(R.string.subscription_expired_on, it) }
+        val message = listOfNotNull(activity.getString(R.string.subscription_expired_message), dateLine)
+            .joinToString("\n\n")
+
+        subscriptionExpiredDialog = AlertDialog.Builder(activity, R.style.AlertDialogTheme)
+            .setTitle(R.string.subscription_expired_title)
+            .setMessage(message)
+            .setCancelable(true)
+            .setPositiveButton(R.string.subscription_expired_new_signin) { d, _ ->
+                d.dismiss()
+                openLoginForNewSource()
+            }
+            .setNegativeButton(R.string.subscription_expired_later) { d, _ -> d.dismiss() }
+            .setOnDismissListener { subscriptionExpiredDialog = null }
+            .create()
+        subscriptionExpiredDialog?.show()
+    }
+
+    private fun openLoginForNewSource() {
+        val intent = Intent(activity, LoginActivity::class.java).apply {
+            putExtra("add_new_server", true)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        activity.startActivity(intent)
+    }
+
+    private data class WeatherState(
+        val enabled: Boolean,
+        val quality: Int,
+        val reduceMotion: Boolean,
+        val disableLightning: Boolean,
+        val weatherData: WeatherService.WeatherData?
+    )
+}

@@ -3,107 +3,109 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:gravity="center"
-    android:layoutDirection="ltr"
-    android:orientation="horizontal"
+    android:background="@android:color/transparent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:paddingVertical="0dp"
-    android:paddingHorizontal="0dp"
-    android:background="@android:color/transparent">
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="2dp">
 
-    <!-- Hour Digit 1 -->
-    <FrameLayout
+    <com.mo.moplayer.ui.widgets.SplitFlapDigitView
+        android:id="@+id/tvHour1"
         android:layout_width="@dimen/flip_clock_digit_width"
         android:layout_height="@dimen/flip_clock_digit_height"
-        android:background="@android:color/transparent">
+        android:fontFamily="sans-serif-condensed"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="#F8FAFF"
+        android:textSize="@dimen/flip_clock_text_size"
+        android:textStyle="bold"
+        tools:text="1" />
 
-        <TextView
-            android:id="@+id/tvHour1"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#FFFFFF"
-            android:textSize="@dimen/flip_clock_text_size"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            tools:text="1" />
-
-    </FrameLayout>
-
-    <!-- Hour Digit 2 -->
-    <FrameLayout
+    <com.mo.moplayer.ui.widgets.SplitFlapDigitView
+        android:id="@+id/tvHour2"
         android:layout_width="@dimen/flip_clock_digit_width"
         android:layout_height="@dimen/flip_clock_digit_height"
         android:layout_marginStart="@dimen/spacing_2"
-        android:background="@android:color/transparent">
+        android:fontFamily="sans-serif-condensed"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="#F8FAFF"
+        android:textSize="@dimen/flip_clock_text_size"
+        android:textStyle="bold"
+        tools:text="4" />
 
-        <TextView
-            android:id="@+id/tvHour2"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#FFFFFF"
-            android:textSize="@dimen/flip_clock_text_size"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            tools:text="4" />
-
-    </FrameLayout>
-
-    <!-- Colon -->
     <TextView
         android:id="@+id/tvColon"
         android:layout_width="@dimen/flip_clock_colon_width"
         android:layout_height="@dimen/flip_clock_digit_height"
         android:gravity="center"
+        android:includeFontPadding="false"
         android:text=":"
         android:textColor="@color/moplayer_orange"
         android:textSize="@dimen/flip_clock_text_size"
         android:textStyle="bold"
-        android:includeFontPadding="false" />
+        tools:ignore="HardcodedText" />
 
-    <!-- Minute Digit 1 -->
-    <FrameLayout
+    <com.mo.moplayer.ui.widgets.SplitFlapDigitView
+        android:id="@+id/tvMinute1"
         android:layout_width="@dimen/flip_clock_digit_width"
         android:layout_height="@dimen/flip_clock_digit_height"
-        android:background="@android:color/transparent">
+        android:fontFamily="sans-serif-condensed"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="#F8FAFF"
+        android:textSize="@dimen/flip_clock_text_size"
+        android:textStyle="bold"
+        tools:text="3" />
 
-        <TextView
-            android:id="@+id/tvMinute1"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#FFFFFF"
-            android:textSize="@dimen/flip_clock_text_size"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            tools:text="3" />
-
-    </FrameLayout>
-
-    <!-- Minute Digit 2 -->
-    <FrameLayout
+    <com.mo.moplayer.ui.widgets.SplitFlapDigitView
+        android:id="@+id/tvMinute2"
         android:layout_width="@dimen/flip_clock_digit_width"
         android:layout_height="@dimen/flip_clock_digit_height"
         android:layout_marginStart="@dimen/spacing_2"
-        android:background="@android:color/transparent">
+        android:fontFamily="sans-serif-condensed"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="#F8FAFF"
+        android:textSize="@dimen/flip_clock_text_size"
+        android:textStyle="bold"
+        tools:text="5" />
+
+    <LinearLayout
+        android:id="@+id/clockMetaColumn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:gravity="start|center_vertical"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/tvMinute2"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:fontFamily="sans-serif-condensed"
-            android:textColor="#FFFFFF"
-            android:textSize="@dimen/flip_clock_text_size"
-            android:textStyle="bold"
+            android:id="@+id/tvClockAmPm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/jetbrainsmono_medium"
             android:includeFontPadding="false"
-            tools:text="5" />
+            android:textColor="@color/moplayer_orange_light"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="PM"
+            tools:visibility="visible" />
 
-    </FrameLayout>
+        <TextView
+            android:id="@+id/tvClockDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:fontFamily="@font/ui_body_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/cinematic_text_secondary"
+            android:textSize="11sp"
+            tools:text="FRI 04" />
+    </LinearLayout>
 
 </LinearLayout>

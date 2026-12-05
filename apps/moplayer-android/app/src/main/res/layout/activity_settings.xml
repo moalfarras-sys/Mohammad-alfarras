@@ -888,7 +888,7 @@
                         android:focusable="true"
                         android:nextFocusLeft="@id/rvCategories"
                         android:nextFocusUp="@id/btnOpenWeatherLabTop"
-                        android:nextFocusDown="@id/optionPosterSize">
+                        android:nextFocusDown="@id/optionClockFormat">
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -966,7 +966,7 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/optionPosterSize"
+                        android:id="@+id/optionClockFormat"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
@@ -977,7 +977,53 @@
                         android:focusable="true"
                         android:nextFocusLeft="@id/rvCategories"
                         android:nextFocusUp="@id/optionAnimationToggle"
-                        android:nextFocusDown="@id/colorChipGreen">
+                        android:nextFocusDown="@id/optionPosterSize">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_ui_clock_format"
+                                android:textColor="@color/htc_text_primary"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:id="@+id/tvClockFormatValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/htc_text_tertiary"
+                                android:textSize="14sp"
+                                tools:text="24-hour (14:30)" />
+
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_arrow_right"
+                            app:tint="@color/htc_text_tertiary"
+                            tools:ignore="ContentDescription" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/optionPosterSize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/selector_card_focus"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/settings_card_padding"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/rvCategories"
+                        android:nextFocusUp="@id/optionClockFormat"
+                        android:nextFocusDown="@id/optionLayoutStyle">
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -1760,7 +1806,15 @@
                                 android:layout_marginTop="@dimen/spacing_xs"
                                 android:textColor="@color/htc_text_tertiary"
                                 android:textSize="13sp"
-                                tools:text="Damascus, Syria" />
+                                tools:text="Auto (IP): Damascus, Syria" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_weather_change_city_desc"
+                                android:textColor="@color/htc_text_tertiary"
+                                android:textSize="12sp" />
 
                         </LinearLayout>
 

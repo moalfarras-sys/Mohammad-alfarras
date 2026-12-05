@@ -143,8 +143,8 @@ class ContentRowAdapter(
             val padding = binding.root.paddingTop + binding.root.paddingBottom
             val railPadding = binding.rvRowItems.paddingTop + binding.rvRowItems.paddingBottom
             val preferred = (80 * density).roundToInt()
-            // Preserve readable cards on unusually constrained windows; the outer list can scroll.
-            val minimum = (56 * density).roundToInt() + railPadding
+            // Keep all three shelves visible above the dock across interface sizes and older insets.
+            val minimum = (46 * density).roundToInt() + railPadding
             val rail = (available / itemCount - heading - padding).coerceIn(minimum.coerceAtMost(preferred), preferred)
             if (binding.rvRowItems.layoutParams.height != rail) {
                 binding.rvRowItems.layoutParams = binding.rvRowItems.layoutParams.apply { height = rail }

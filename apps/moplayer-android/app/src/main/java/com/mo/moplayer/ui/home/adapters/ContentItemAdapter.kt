@@ -1,7 +1,6 @@
 package com.mo.moplayer.ui.home.adapters
 
 import android.content.res.ColorStateList
-import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -77,7 +76,6 @@ class ContentItemAdapter(
 
     inner class ItemViewHolder(private val binding: ItemHomeCompactCardBinding) : RecyclerView.ViewHolder(binding.root) {
         private val density = binding.root.resources.displayMetrics.density
-        private val placeholder = ColorDrawable(binding.root.context.getColor(R.color.cinematic_bg_base))
         private var boundPoster: String? = null
         private var boundId: String? = null
         private var shortcut: RemoteShortcutManager? = null
@@ -99,7 +97,7 @@ class ContentItemAdapter(
                     Glide.with(binding.ivPoster).load(item.posterUrl)
                         .override(width, width * 3 / 2).centerCrop().dontAnimate()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-                        .placeholder(placeholder).error(placeholder).into(binding.ivPoster)
+                        .placeholder(R.drawable.ic_content_placeholder).error(R.drawable.ic_content_placeholder).into(binding.ivPoster)
                 }
             }
             shortcut?.reset()
@@ -139,6 +137,9 @@ class ContentItemAdapter(
             if (binding.root.layoutParams.height != heightPx) binding.root.layoutParams = binding.root.layoutParams.apply { height = heightPx }
             val thumbnailWidth = (heightPx * 2f / 3f).roundToInt()
             if (binding.ivPoster.layoutParams.width != thumbnailWidth) binding.ivPoster.layoutParams = binding.ivPoster.layoutParams.apply { this.width = thumbnailWidth }
+            val verticalPad = if (heightPx < (56 * density).roundToInt()) (3 * density).roundToInt() else (6 * density).roundToInt()
+            val horizontalPad = (10 * density).roundToInt()
+            binding.tvTitle.setPadding(horizontalPad, verticalPad, horizontalPad, verticalPad)
             binding.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (posterSize == TvUiPreferences.PosterSize.LARGE) 13.5f else 13f)
         }
 

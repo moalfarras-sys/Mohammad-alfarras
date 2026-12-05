@@ -893,4 +893,45 @@
     <string name="setup_pink">Rose</string>
     <string name="setup_white">White</string>
     <string name="setup_green">Mint</string>
+
+    <!-- Weather Conditions & Sense Atmosphere -->
+    <string name="weather_cond_clear">Clear</string>
+    <string name="weather_cond_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cond_cloudy">Cloudy</string>
+    <string name="weather_cond_fog">Foggy</string>
+    <string name="weather_cond_drizzle">Drizzle</string>
+    <string name="weather_cond_rain">Rain</string>
+    <string name="weather_cond_heavy_rain">Heavy rain</string>
+    <string name="weather_cond_snow">Snow</string>
+    <string name="weather_cond_storm">Thunderstorm</string>
+    <string name="weather_change_city">Change city</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="weather_details_high_low_format">H: %1$d°  L: %2$d°</string>
+    <string name="weather_details_sun_format">Sunrise: %1$s  •  Sunset: %2$s</string>
+    <string name="settings_weather_effects_auto">Auto (Adaptive)</string>
+    <string name="settings_clock_format_24">24-hour (14:30)</string>
+    <string name="settings_clock_format_12">12-hour (2:30 PM)</string>
+    <string name="settings_weather_location_mode_auto">Auto (IP): %1$s</string>
+    <string name="settings_weather_location_mode_manual">City: %1$s</string>
+    <string name="settings_weather_change_city_desc">Choose a weather city manually or return to automatic IP detection</string>
+    <string name="city_search_title">Choose Weather City</string>
+    <string name="city_search_hint">Search city (e.g., Berlin, Damascus, Dubai)</string>
+    <string name="city_search_button">Search</string>
+    <string name="city_search_use_auto_ip">Use Automatic IP Location</string>
+    <string name="city_search_searching">Searching cities…</string>
+    <string name="city_search_empty">No matching cities found. Try another spelling.</string>
+    <string name="city_search_error">City search failed. Check your connection.</string>
+    <string name="city_search_selected_format">Weather city set to %1$s</string>
+    <string name="city_search_auto_restored">Switched back to automatic IP location</string>
+
+    <!-- Sense Living Home Lenses & Shelves -->
+    <string name="home_lens_overview">Overview</string>
+    <string name="home_lens_for_you">For You</string>
+    <string name="home_lens_live_saved">Live &amp; Saved</string>
+    <string name="home_spotlight_prefix">Featured: %1$s</string>
+    <string name="section_featured">Featured Spotlight</string>
+    <string name="section_top_rated">Top Rated</string>
+    <string name="section_next_episodes">Next Episodes</string>
+    <string name="section_recent_channels">Recently Watched Channels</string>
+    <string name="section_personalized_picks">Recommended For You</string>
 </resources>

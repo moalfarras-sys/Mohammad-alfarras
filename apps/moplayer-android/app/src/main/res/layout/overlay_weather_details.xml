@@ -2,151 +2,286 @@
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Dim background: focusable/clickable so focus and clicks stay in overlay -->
     <View
         android:id="@+id/weatherDetailsScrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#CC000000"
+        android:background="#CC040914"
         android:clickable="true"
         android:focusable="true"
         android:focusableInTouchMode="true" />
 
-    <!-- Center card -->
     <LinearLayout
         android:id="@+id/weatherDetailsCard"
-        android:layout_width="460dp"
+        android:layout_width="540dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/bg_glass_panel_premium"
         android:orientation="vertical"
-        android:paddingHorizontal="22dp"
-        android:paddingVertical="18dp"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="20dp"
         tools:ignore="UselessParent">
 
-        <TextView
-            android:id="@+id/tvWeatherDetailsTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/weather_details_title"
-            android:textColor="@color/htc_text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvWeatherDetailsCity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/htc_text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            tools:text="Damascus" />
-
-        <TextView
-            android:id="@+id/tvWeatherDetailsCondition"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/htc_text_secondary"
-            android:textSize="12sp"
-            tools:text="Cloudy" />
-
-        <TextView
-            android:id="@+id/tvWeatherDetailsTemp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:textColor="@color/htc_text_primary"
-            android:textSize="38sp"
-            android:textStyle="bold"
-            tools:text="-2°" />
-
+        <!-- Header: Title + City + Condition -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvWeatherDetailsFeelsLike"
-                android:layout_width="match_parent"
+            <ImageView
+                android:id="@+id/ivWeatherDetailsIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="14dp"
+                android:src="@drawable/ic_weather_sunny"
+                tools:ignore="ContentDescription" />
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Feels like: -6°" />
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvWeatherDetailsHumidity"
-                android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/tvWeatherDetailsTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/weather_details_title"
+                    android:textColor="@color/htc_text_tertiary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsCity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/htc_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="Damascus" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsCondition"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="13sp"
+                    tools:text="Cloudy" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Humidity: 72%" />
+                android:gravity="end"
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvWeatherDetailsWind"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Wind: 12 km/h (250°)" />
+                <TextView
+                    android:id="@+id/tvWeatherDetailsTemp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-condensed"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/htc_text_primary"
+                    android:textSize="42sp"
+                    android:textStyle="bold"
+                    tools:text="22°" />
 
-            <TextView
-                android:id="@+id/tvWeatherDetailsGust"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Gust: 22 km/h" />
-
-            <TextView
-                android:id="@+id/tvWeatherDetailsPrecip"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Precip: 0.2 mm" />
-
-            <TextView
-                android:id="@+id/tvWeatherDetailsCloud"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="12sp"
-                tools:text="Cloud: 90%" />
-
+                <TextView
+                    android:id="@+id/tvWeatherDetailsHighLow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/moplayer_orange_light"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="H: 25°  L: 14°"
+                    tools:visibility="visible" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Metrics 2-Column Grid -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsFeelsLike"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Feels like: 20°" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsHumidity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Humidity: 72%" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsWind"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Wind: 12 km/h (250°)" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsGust"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Gust: 22 km/h" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsPrecip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Precip: 0.2 mm" />
+
+                <TextView
+                    android:id="@+id/tvWeatherDetailsCloud"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="12sp"
+                    tools:text="Cloud: 90%" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Sunrise / Sunset Line -->
         <TextView
-            android:id="@+id/tvWeatherDetailsUpdated"
+            android:id="@+id/tvWeatherDetailsSun"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:textColor="@color/htc_text_tertiary"
-            android:textSize="11sp"
-            tools:text="Updated: 5 min ago" />
+            android:textColor="@color/cinematic_text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Sunrise: 06:18  •  Sunset: 19:42"
+            tools:visibility="visible" />
 
-        <Button
-            android:id="@+id/btnWeatherDetailsClose"
+        <!-- 5-Day Forecast Strip -->
+        <LinearLayout
+            android:id="@+id/forecastStripContainer"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/selector_glass_button"
-            android:focusable="true"
-            android:text="@string/weather_details_close"
-            android:textAllCaps="false"
-            android:textColor="@color/htc_text_primary"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- Updated & Provider Attribution -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvWeatherDetailsUpdated"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/htc_text_tertiary"
+                android:textSize="11sp"
+                tools:text="Updated: 5 min ago" />
+
+            <TextView
+                android:id="@+id/tvWeatherDetailsCredit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/htc_text_tertiary"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="Weather data by Open-Meteo.com"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <!-- Actions Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnWeatherDetailsChangeCity"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/selector_glass_button"
+                android:focusable="true"
+                android:nextFocusRight="@id/btnWeatherDetailsRefresh"
+                android:text="@string/weather_change_city"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnWeatherDetailsRefresh"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="0.9"
+                android:background="@drawable/selector_glass_button"
+                android:focusable="true"
+                android:nextFocusLeft="@id/btnWeatherDetailsChangeCity"
+                android:nextFocusRight="@id/btnWeatherDetailsClose"
+                android:text="@string/action_refresh"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnWeatherDetailsClose"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="0.85"
+                android:background="@drawable/bg_button_primary"
+                android:focusable="true"
+                android:nextFocusLeft="@id/btnWeatherDetailsRefresh"
+                android:text="@string/weather_details_close"
+                android:textAllCaps="false"
+                android:textColor="@color/cinematic_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </LinearLayout>
 

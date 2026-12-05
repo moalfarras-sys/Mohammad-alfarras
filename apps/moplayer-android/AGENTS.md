@@ -6,8 +6,8 @@ This folder is the classic Android TV app. It is not an independent product. It 
 
 - Product slug: `moplayer`.
 - Android package: `com.mo.moplayer`.
-- Public website/API: `../web`, deployed at `https://moalfarras.space`.
-- Admin control center: `../admin`, deployed at `https://admin.moalfarras.space`.
+- Public website/API: `../web`, deployed at `https://moalfarras.de`.
+- Admin control center: `../admin`, deployed at `https://admin.moalfarras.de`.
 - MoPlayer Pro sibling app: `../moplayer-pro-android`, slug `moplayer2`, package `com.moalfarras.moplayerpro`.
 - Shared product slug metadata: `../../packages/shared`.
 - Database migrations: `../../supabase/migrations`.
@@ -17,7 +17,7 @@ This folder is the classic Android TV app. It is not an independent product. It 
 - Classic Android TV experience using XML/View-based Android UI.
 - Live TV and player stability for the classic app.
 - Sideload/play build flavors and classic release packaging.
-- Integration with `WEB_API_BASE_URL`, defaulting to `https://moalfarras.space`.
+- Integration with `WEB_API_BASE_URL`, defaulting to `https://moalfarras.de`.
 
 ## Critical Product Rules
 
@@ -88,7 +88,7 @@ metadata is a real program title, not a duplicate Live badge; fence delayed guid
 results by content/load owner. Visual tests wait for deferred Home chrome before
 checking bounds and D-pad reachability.
 
-Home is intentionally limited to latest movies, latest series and VOD resume.
+The Overview lens shows latest movies, latest series and VOD resume. For You and Live & Saved use their own repository-backed rows. Keep spotlight artwork outside the scrolling shelves and route selection through the existing content handler.
 All three populated shelves must fit together above the dock at each interface
 size, in Arabic and English. Home uses its own compact holder/view type; never
 share that holder with portrait library grids. Progress-only changes must update

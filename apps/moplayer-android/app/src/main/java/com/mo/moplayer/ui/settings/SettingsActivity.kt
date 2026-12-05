@@ -182,6 +182,8 @@ class SettingsActivity : BaseTvActivity() {
             SettingsCategory("accent", getString(R.string.setup_accent), R.drawable.ic_visibility),
             SettingsCategory("weather", getString(R.string.settings_weather_title), R.drawable.ic_weather_partly_cloudy),
             SettingsCategory("football", getString(R.string.settings_football_widget_title), R.drawable.ic_football),
+            SettingsCategory("player", getString(R.string.settings_player), R.drawable.ic_play),
+            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_lock),
             SettingsCategory("finish", getString(R.string.setup_enter), R.drawable.ic_home)
         ) else listOf(
             SettingsCategory("server", getString(R.string.settings_server), R.drawable.ic_login_server),
@@ -200,7 +202,10 @@ class SettingsActivity : BaseTvActivity() {
                 }
                 when (category.id) {
                     "finish" -> closeSettingsFromRemote()
-                    "background", "accent", "weather", "football" -> showSetupSection(focusControl = true)
+                    "background", "accent", "weather", "football" -> {
+                        showPanel(SettingsPanel.INTERFACE, focusPanel = false)
+                        showSetupSection(focusControl = true)
+                    }
                     "server" -> showPanel(SettingsPanel.SERVER)
                     "player" -> showPanel(SettingsPanel.PLAYER)
                     "parental" -> showPanel(SettingsPanel.PARENTAL)
@@ -247,7 +252,7 @@ class SettingsActivity : BaseTvActivity() {
 
     private fun showSetupSection(focusControl: Boolean) {
         val controls = when (setupSection) {
-            "accent" -> listOf(binding.accentStrip, binding.optionInterfaceSize)
+            "accent" -> listOf(binding.accentStrip, binding.optionInterfaceSize, binding.optionLanguage, binding.optionClockFormat, binding.optionLayoutStyle, binding.optionPosterSize)
             "weather" -> listOf(binding.optionWeatherEnabled, binding.optionWeatherEffectsQuality,
                 binding.optionWeatherReduceMotion, binding.optionDetectedLocation)
             "football" -> listOf(binding.optionFootballWidget)
@@ -702,6 +707,16 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         lifecycleScope.launch {
+            tvUiPreferences.clockFormat.collect { format ->
+                binding.tvClockFormatValue.text = clockFormatLabel(format)
+            }
+        }
+
+        binding.optionClockFormat.setOnClickListener {
+            showClockFormatDialog()
+        }
+
+        lifecycleScope.launch {
             tvUiPreferences.posterSize.collect { size ->
                 binding.tvPosterSizeValue.text = posterSizeLabel(size)
             }
@@ -829,12 +844,20 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun setupWeatherSettings() {
-        // Weather effects quality spinner
+        // Weather effects quality spinner (index 0 = Auto adaptive)
         val qualityOptions = listOf(
+            getString(R.string.settings_weather_effects_auto),
             getString(R.string.settings_weather_effects_off),
             getString(R.string.settings_weather_effects_low),
             getString(R.string.settings_weather_effects_medium),
             getString(R.string.settings_weather_effects_high)
+        )
+        val qualityValues = intArrayOf(
+            WeatherService.EFFECT_QUALITY_AUTO,
+            WeatherService.EFFECT_QUALITY_OFF,
+            WeatherService.EFFECT_QUALITY_LOW,
+            WeatherService.EFFECT_QUALITY_MEDIUM,
+            WeatherService.EFFECT_QUALITY_HIGH
         )
         val qualityAdapter = ArrayAdapter(
             this,
@@ -843,14 +866,7 @@ class SettingsActivity : BaseTvActivity() {
         )
         qualityAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_premium)
         binding.spinnerWeatherEffectsQuality.adapter = qualityAdapter
-        binding.spinnerWeatherEffectsQuality.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                lifecycleScope.launch {
-                    weatherService.setWeatherEffectsQuality(position)
-                }
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-        }
+        var weatherQualityReady = false
 
         // Load current weather settings
         lifecycleScope.launch {
@@ -858,17 +874,30 @@ class SettingsActivity : BaseTvActivity() {
             binding.switchWeatherEnabled.isChecked = enabled
 
             val quality = weatherService.weatherEffectsQuality.first()
-            binding.spinnerWeatherEffectsQuality.setSelection(quality.coerceIn(0, 3))
+            val selectedIndex = qualityValues.indexOf(quality).let { if (it >= 0) it else 0 }
+            binding.spinnerWeatherEffectsQuality.setSelection(selectedIndex, false)
+            binding.spinnerWeatherEffectsQuality.post { weatherQualityReady = true }
 
             val reduceMotion = weatherService.weatherReduceMotion.first()
             binding.switchWeatherReduceMotion.isChecked = reduceMotion
 
             val disableLightning = weatherService.weatherDisableLightning.first()
             binding.switchWeatherDisableLightning.isChecked = disableLightning
-            
+
             updateDetectedLocation()
         }
-        
+
+        binding.spinnerWeatherEffectsQuality.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!weatherQualityReady) return
+                val mappedQuality = qualityValues.getOrElse(position) { WeatherService.EFFECT_QUALITY_AUTO }
+                lifecycleScope.launch {
+                    weatherService.setWeatherEffectsQuality(mappedQuality)
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+
         // Weather enable/disable switch
         binding.switchWeatherEnabled.setOnCheckedChangeListener { _, isChecked ->
             lifecycleScope.launch {
@@ -914,9 +943,22 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.optionDetectedLocation.setOnClickListener {
-            refreshWeatherAndLocation()
+            com.mo.moplayer.ui.weather.CitySearchDialogHelper.show(
+                context = this,
+                scope = lifecycleScope,
+                locationService = locationService,
+                weatherService = weatherService,
+                backgroundManager = backgroundManager
+            ) { updatedLocation ->
+                renderLocationLabel(updatedLocation)
+                if (updatedLocation != null) {
+                    binding.tvWeatherStatus.visibility = View.VISIBLE
+                    binding.tvWeatherStatus.text = getString(R.string.settings_weather_status_success)
+                    binding.tvWeatherStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.htc_accent_green))
+                }
+            }
         }
-        
+
         // Refresh location button
         binding.btnRefreshWeatherLocation.setOnClickListener {
             refreshWeatherAndLocation()
@@ -1148,18 +1190,31 @@ class SettingsActivity : BaseTvActivity() {
         }
     }
     
+    private fun renderLocationLabel(location: com.mo.moplayer.data.location.IpLocationService.LocationData?) {
+        if (location == null) {
+            binding.tvDetectedLocation.text = getString(R.string.settings_location_unavailable)
+            return
+        }
+        val displayName = location.getDisplayName()
+        binding.tvDetectedLocation.text = if (location.isManual) {
+            getString(R.string.settings_weather_location_mode_manual, displayName)
+        } else {
+            getString(R.string.settings_weather_location_mode_auto, displayName)
+        }
+    }
+
     private fun updateDetectedLocation() {
         lifecycleScope.launch {
             try {
                 val location = locationService.getCachedLocation()
                 if (location != null) {
-                    binding.tvDetectedLocation.text = location.getDisplayName()
+                    renderLocationLabel(location)
                 } else {
                     binding.tvDetectedLocation.text = getString(R.string.settings_detecting_location)
                     // Try to fetch location
                     val result = locationService.fetchLocation()
                     result.onSuccess { loc ->
-                        binding.tvDetectedLocation.text = loc.getDisplayName()
+                        renderLocationLabel(loc)
                     }.onFailure {
                         binding.tvDetectedLocation.text = getString(R.string.settings_location_unavailable)
                     }
@@ -1170,19 +1225,19 @@ class SettingsActivity : BaseTvActivity() {
             }
         }
     }
-    
+
     private fun refreshWeatherAndLocation() {
         lifecycleScope.launch {
             try {
                 binding.tvWeatherStatus.visibility = View.VISIBLE
                 binding.tvWeatherStatus.text = getString(R.string.settings_weather_status_updating)
                 binding.tvWeatherStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, com.mo.moplayer.R.color.htc_text_tertiary))
-                
+
                 // Force refresh location
                 val locationResult = locationService.fetchLocation(forceRefresh = true)
                 locationResult.onSuccess { location ->
-                    binding.tvDetectedLocation.text = location.getDisplayName()
-                    
+                    renderLocationLabel(location)
+
                     // Force refresh weather
                     val weatherResult = weatherService.fetchWeather(forceRefresh = true)
                     weatherResult.onSuccess {
@@ -1594,6 +1649,7 @@ class SettingsActivity : BaseTvActivity() {
                     renderUpdateInfo(info)
                 }
                 .onFailure { error ->
+                    updateInfo = null
                     renderUpdateError(error.message ?: getString(R.string.error_generic))
                 }
             updateCheckInFlight = false
@@ -2348,6 +2404,38 @@ class SettingsActivity : BaseTvActivity() {
 
         binding.spinnerWeatherEffectsQuality.backgroundTintList = tint
         updateAllAccentChipVisuals(themeManager.currentAccentId.value)
+    }
+
+    private fun clockFormatLabel(format: com.mo.moplayer.util.TvUiPreferences.ClockFormat): String =
+        getString(
+            if (format == com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_12)
+                R.string.settings_clock_format_12
+            else
+                R.string.settings_clock_format_24
+        )
+
+    private fun showClockFormatDialog() {
+        val formats = arrayOf(
+            com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_24,
+            com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_12
+        )
+        val labels = formats.map { clockFormatLabel(it) }.toTypedArray()
+        lifecycleScope.launch {
+            val current = tvUiPreferences.clockFormat.first()
+            val currentIndex = formats.indexOf(current).coerceAtLeast(0)
+            val dialog = AlertDialog.Builder(this@SettingsActivity, R.style.AlertDialogTheme)
+                .setTitle(R.string.settings_ui_clock_format)
+                .setSingleChoiceItems(labels, currentIndex) { d, which ->
+                    lifecycleScope.launch {
+                        tvUiPreferences.setClockFormat(formats[which])
+                    }
+                    d.dismiss()
+                }
+                .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
+                .create()
+            dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
+            dialog.show()
+        }
     }
 
     private fun posterSizeLabel(size: com.mo.moplayer.util.TvUiPreferences.PosterSize): String =

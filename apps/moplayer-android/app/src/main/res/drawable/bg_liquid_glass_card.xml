@@ -1,40 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sense Atmosphere OS: Unified List Row Card (Live TV Groups & Channels) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <corners android:radius="@dimen/liquid_radius_l" />
+            <corners android:radius="14dp" />
             <gradient
-                android:angle="315"
-                android:startColor="#D00A3B4C"
-                android:centerColor="#C80C3047"
-                android:endColor="#C80A1C33" />
+                android:angle="135"
+                android:startColor="#DE113C52"
+                android:centerColor="#DA102F4A"
+                android:endColor="#DE0E203C" />
             <stroke
                 android:width="2dp"
-                android:color="#FF80E4F4" />
+                android:color="#FF8CE9FD" />
         </shape>
     </item>
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <corners android:radius="@dimen/liquid_radius_l" />
+            <corners android:radius="14dp" />
             <gradient
-                android:angle="315"
-                android:startColor="#3022B8D4"
-                android:endColor="#2514475C" />
+                android:angle="135"
+                android:startColor="#481D5278"
+                android:endColor="#38133052" />
             <stroke
-                android:width="2dp"
-                android:color="#8A63D7EA" />
+                android:width="1.5dp"
+                android:color="#807FD8F2" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="@dimen/liquid_radius_l" />
+            <corners android:radius="14dp" />
             <gradient
                 android:angle="315"
-                android:startColor="#DB14283A"
-                android:endColor="#DA0C1828" />
+                android:startColor="#BA101E33"
+                android:endColor="#C8091221" />
             <stroke
                 android:width="1dp"
-                android:color="#518FB6CC" />
+                android:color="#268DB0D4" />
         </shape>
     </item>
 </selector>

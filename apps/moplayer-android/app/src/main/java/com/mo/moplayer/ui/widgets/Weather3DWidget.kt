@@ -210,18 +210,13 @@ class Weather3DWidget @JvmOverloads constructor(
     }
     
     private fun setWeatherData(data: WeatherService.WeatherData) {
-        // Update text
-        val tempText = "${data.temperature}°"
-        tvTemperature.text = tempText
-        tvTemperatureShadow.text = tempText
-        tvCity.text = data.cityName
-        tvCondition.text = data.condition
-        tvUpdated.text = formatRelativeUpdateTime(data.lastUpdatedEpochMs)
-        val normalizedTempText = "${data.temperature}\u00B0"
+        val normalizedTempText = String.format(java.util.Locale.ROOT, "%d\u00B0", data.temperature)
         val city = data.cityName.ifBlank { context.getString(R.string.weather_city_unavailable) }
         tvTemperature.text = normalizedTempText
         tvTemperatureShadow.text = normalizedTempText
         tvCity.text = city
+        tvCondition.text = data.condition
+        tvUpdated.text = formatRelativeUpdateTime(data.lastUpdatedEpochMs)
         tvFeelsLike.text = context.getString(R.string.weather_widget_feels_like_short, data.feelsLike)
         tvHumidity.text = context.getString(R.string.weather_widget_humidity_short, data.humidity)
         tvWind.text = context.getString(R.string.weather_widget_wind_short, data.windSpeed)
@@ -234,30 +229,28 @@ class Weather3DWidget @JvmOverloads constructor(
             data.humidity,
             data.windSpeed
         )
-        
+
         // Update icon
-        val category = weatherService?.getWeatherCategory(data.conditionCode) 
+        val category = weatherService?.getWeatherCategory(data.conditionCode)
             ?: WeatherService.WeatherCategory.CLEAR
-        val iconRes = weatherService?.getWeatherIconResource(data.conditionCode, data.isDay) 
+        val iconRes = weatherService?.getWeatherIconResource(data.conditionCode, data.isDay)
             ?: R.drawable.ic_weather_sunny
-        
+
         ivWeatherIcon.setImageResource(iconRes)
-        
+
         // Update icon glow color based on category
         updateIconGlow(category, data.isDay)
-        
+
         // Try to load Lottie animation if available
         loadLottieAnimation(category, data.isDay)
     }
-    
+
     private fun setPlaceholder() {
-        tvTemperature.text = "--°"
-        tvTemperatureShadow.text = "--°"
+        tvTemperature.text = "--\u00B0"
+        tvTemperatureShadow.text = "--\u00B0"
         tvCity.text = context.getString(R.string.loading)
         tvCondition.text = ""
         tvUpdated.text = ""
-        tvTemperature.text = "--\u00B0"
-        tvTemperatureShadow.text = "--\u00B0"
         tvFeelsLike.text = context.getString(R.string.weather_widget_waiting)
         tvHumidity.text = ""
         tvWind.text = ""

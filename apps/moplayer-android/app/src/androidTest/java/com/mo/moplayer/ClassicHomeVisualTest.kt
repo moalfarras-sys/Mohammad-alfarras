@@ -27,6 +27,11 @@ import java.io.File
 /** Exercises the real imported library, home layout and D-pad. All art/media is a local QA fixture. */
 @RunWith(AndroidJUnit4::class)
 class ClassicHomeVisualTest {
+    private fun visibleCard(rail: RecyclerView): View? {
+        val manager = rail.layoutManager as androidx.recyclerview.widget.LinearLayoutManager
+        return manager.findViewByPosition(manager.findFirstCompletelyVisibleItemPosition())
+    }
+
     @Test fun homeFitsEveryInterfaceSizeAndLanguageAndKeepsRemoteFocus() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -154,8 +159,10 @@ class ClassicHomeVisualTest {
                     scenario.onActivity { activity ->
                         originalViewportHeight = activity.findViewById<View>(R.id.rvContent).height
                         val container = activity.findViewById<View>(R.id.mainContentContainer)
-                        container.setPadding(container.paddingLeft, container.paddingTop, container.paddingRight,
-                            container.paddingBottom + (16 * activity.resources.displayMetrics.density).toInt())
+                        // System bars own the padding and can redispatch on phones during reflow.
+                        val params = container.layoutParams as android.view.ViewGroup.MarginLayoutParams
+                        params.bottomMargin += (16 * activity.resources.displayMetrics.density).toInt()
+                        container.layoutParams = params
                     }
                     var insetFits = false
                     val insetDeadline = SystemClock.elapsedRealtime() + 5_000
@@ -167,7 +174,7 @@ class ClassicHomeVisualTest {
                                 (0 until rows.childCount).all { index ->
                                     val row = rows.getChildAt(index)
                                     val rowFits = row.getGlobalVisibleRect(bounds) && bounds.height() == row.height
-                                    val title = row.findViewById<RecyclerView>(R.id.rvRowItems).getChildAt(0)
+                                    val title = visibleCard(row.findViewById(R.id.rvRowItems))
                                         ?.findViewById<android.widget.TextView>(R.id.tvTitle)
                                     rowFits && title != null && title.getGlobalVisibleRect(bounds) && bounds.height() >= title.height - 1
                                 }
@@ -178,7 +185,7 @@ class ClassicHomeVisualTest {
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                         val sizes = (0 until rows.childCount).map { index ->
                             val row = rows.getChildAt(index)
-                            val title = row.findViewById<RecyclerView>(R.id.rvRowItems).getChildAt(0)
+                            val title = visibleCard(row.findViewById(R.id.rvRowItems))
                                 ?.findViewById<View>(R.id.tvTitle)
                             val bounds = Rect()
                             row.getGlobalVisibleRect(bounds)
@@ -186,13 +193,13 @@ class ClassicHomeVisualTest {
                             title?.getGlobalVisibleRect(bounds)
                             "row=${row.height}/$rowVisible title=${title?.height}/${bounds.height()}"
                         }
-                        org.junit.Assert.fail("Shorter viewport clipped a shelf: $language/$size viewport=${rows.height} $sizes")
+                        org.junit.Assert.fail("Shorter viewport clipped a shelf: $language/$size viewport=$originalViewportHeight->${rows.height} $sizes")
                     }
                     // Real remote browsing must keep the background stable and each rail reachable.
                     scenario.onActivity { activity ->
                         val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
                         val rail = rows.getChildAt(0).findViewById<RecyclerView>(R.id.rvRowItems)
-                        assertTrue("A visible card must receive remote focus", rail.getChildAt(0)?.requestFocus() == true)
+                        assertTrue("A visible card must receive remote focus", visibleCard(rail)?.requestFocus() == true)
                     }
                     val backward = if (language == "ar") KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
                     ClassicRemoteInput.press(backward)

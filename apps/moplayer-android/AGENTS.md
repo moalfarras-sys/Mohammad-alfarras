@@ -124,3 +124,19 @@ OnBackPressedDispatcher. Overlays close before controls/navigation/exit. Do not
 reintroduce raw KEYCODE_BACK Activity handlers or suppress GestureBackNavigation.
 Keep actual row heights adaptive to measured Home viewport and localized titles;
 late Settings content must keep the focused action inside its scroll viewport.
+
+## Living home presentation
+
+The home clock, weather renderer and clock horizon share the top of
+`activity_home.xml`. Keep content navigation independent of weather data
+availability. Measure rails against the RecyclerView viewport after system
+insets and locale scaling. When a short library leaves room, display portrait
+art and a caption. Retain the compact presentation for dense shelves. The
+focused poster must stay reachable after resizing, including in RTL.
+
+Run `ClassicHomeVisualTest` on a landscape phone and TV for changes to layout
+or focus. Its optional `recordRain=true` instrumentation argument displays a
+repeatable ten-second rain scene on the real home view using test-only weather
+input. Use real device weather separately to verify the service. When checking
+a signed installation, confirm the resumed package and inspect the captured
+video stream before treating a successful launch or screenrecord exit as proof.

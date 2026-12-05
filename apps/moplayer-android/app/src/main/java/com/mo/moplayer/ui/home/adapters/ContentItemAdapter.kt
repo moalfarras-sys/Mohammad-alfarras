@@ -2,6 +2,8 @@ package com.mo.moplayer.ui.home.adapters
 
 import android.content.res.ColorStateList
 import android.util.TypedValue
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -93,7 +95,7 @@ class ContentItemAdapter(
                 boundPoster = item.posterUrl
                 if (GlideHelper.isValidContextForGlide(binding.ivPoster.context)) {
                     Glide.with(binding.ivPoster).clear(binding.ivPoster)
-                    val width = (48 * density).roundToInt().coerceIn(72, 192)
+                    val width = (112 * density).roundToInt().coerceIn(112, 320)
                     Glide.with(binding.ivPoster).load(item.posterUrl)
                         .override(width, width * 3 / 2).centerCrop().dontAnimate()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
@@ -131,13 +133,29 @@ class ContentItemAdapter(
                 TvUiPreferences.PosterSize.MEDIUM -> 192
                 TvUiPreferences.PosterSize.LARGE -> 208
             }
-            val widthPx = (width * density).roundToInt()
-            if (binding.root.layoutParams.width != widthPx) binding.root.layoutParams = binding.root.layoutParams.apply { this.width = widthPx }
             val heightPx = cardHeightPx.takeIf { it > 0 } ?: (72 * density).roundToInt()
-            if (binding.root.layoutParams.height != heightPx) binding.root.layoutParams = binding.root.layoutParams.apply { height = heightPx }
+            val posterLayout = heightPx >= 96 * density
+            val widthPx = if (posterLayout) (heightPx * width / 240f).roundToInt() else (width * density).roundToInt()
+            val cardParams = binding.root.layoutParams
+            if (cardParams.width != widthPx || cardParams.height != heightPx) {
+                cardParams.width = widthPx
+                cardParams.height = heightPx
+                binding.root.layoutParams = cardParams
+            }
             binding.tvTitle.maxLines = if (heightPx < binding.tvTitle.lineHeight * 2 + (12 * density).roundToInt()) 1 else 2
-            val thumbnailWidth = (heightPx * 2f / 3f).roundToInt()
-            if (binding.ivPoster.layoutParams.width != thumbnailWidth) binding.ivPoster.layoutParams = binding.ivPoster.layoutParams.apply { this.width = thumbnailWidth }
+            val imageWidth = if (posterLayout) ViewGroup.LayoutParams.MATCH_PARENT else (heightPx * 2f / 3f).roundToInt()
+            if (binding.ivPoster.layoutParams.width != imageWidth) {
+                binding.ivPoster.layoutParams = binding.ivPoster.layoutParams.apply { this.width = imageWidth }
+            }
+            val titleParams = binding.tvTitle.layoutParams as FrameLayout.LayoutParams
+            val start = if (posterLayout) 0 else imageWidth
+            val gravity = if (posterLayout) Gravity.BOTTOM else Gravity.CENTER_VERTICAL
+            if (titleParams.marginStart != start || titleParams.gravity != gravity) {
+                titleParams.marginStart = start
+                titleParams.gravity = gravity
+                binding.tvTitle.layoutParams = titleParams
+                binding.tvTitle.setBackgroundResource(if (posterLayout) R.drawable.living_caption else 0)
+            }
             val verticalPad = if (heightPx < (56 * density).roundToInt()) (3 * density).roundToInt() else (6 * density).roundToInt()
             val horizontalPad = (10 * density).roundToInt()
             binding.tvTitle.setPadding(horizontalPad, verticalPad, horizontalPad, verticalPad)

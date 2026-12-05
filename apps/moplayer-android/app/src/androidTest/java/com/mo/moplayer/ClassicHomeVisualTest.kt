@@ -15,6 +15,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.mo.moplayer.data.weather.WeatherService
+import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 import com.mo.moplayer.ui.home.HomeActivity
 import com.mo.moplayer.util.DisplayScale
 import kotlinx.coroutines.runBlocking
@@ -240,6 +242,19 @@ class ClassicHomeVisualTest {
                         scenario.onActivity { assertNotNull("Lost remote focus $language/$size", it.currentFocus) }
                     }
                     scenario.onActivity { assertEquals("Settings unreachable from dock $language/$size", R.id.dockSettings, it.currentFocus?.id) }
+                    if (args.getString("recordRain") == "true" && language == "ar" &&
+                        size == DisplayScale.InterfaceSize.STANDARD) {
+                        scenario.onActivity { activity ->
+                            val sky = activity.findViewById<FullScreenWeatherOverlay>(R.id.weatherOverlay)
+                            sky.visibility = View.VISIBLE
+                            sky.setEffectSettings(WeatherService.EFFECT_QUALITY_HIGH, false, true)
+                            sky.setWeatherData(WeatherService.WeatherCategory.RAINY, true,
+                                FullScreenWeatherOverlay.WeatherFxParams(windSpeedKph = 18.0, precipMm = 4.0, cloud = 85))
+                            sky.triggerWiperSweep()
+                            android.util.Log.i("ClassicWeatherQA", "Rain scene ready")
+                        }
+                        SystemClock.sleep(10_000)
+                    }
                     if (args.getString("screenshots") == "true") {
                         SystemClock.sleep(800)
                         val shot = instrumentation.uiAutomation.takeScreenshot()

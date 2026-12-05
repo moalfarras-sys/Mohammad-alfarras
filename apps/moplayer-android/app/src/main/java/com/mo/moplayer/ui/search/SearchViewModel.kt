@@ -128,6 +128,9 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    /** Most recent first, as stored by [SearchHistoryManager]; shown while the query is empty. */
+    fun recentSearches(limit: Int = 8): List<String> = searchHistoryManager.getHistory().take(limit)
+
     fun setFilter(filter: SearchFilter) {
         _selectedFilter.value = filter
         // Re-run search with new filter

@@ -414,6 +414,8 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             when (child.tag) {
                 "living_control" -> {
                     child.background = FocusStyleHelper.createLivingControl(child.context, color, appearance)
+                    // MaterialButton otherwise paints the theme tint over the Living surface.
+                    child.backgroundTintList = null
                     child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
                 }
                 "appearance_panel" -> {

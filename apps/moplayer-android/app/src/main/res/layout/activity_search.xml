@@ -116,6 +116,7 @@
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
                 android:paddingVertical="6dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
@@ -135,6 +136,7 @@
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
                 android:paddingVertical="6dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
@@ -155,6 +157,7 @@
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
                 android:paddingVertical="6dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
@@ -174,6 +177,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
                 android:paddingVertical="6dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
@@ -248,6 +252,36 @@
                 android:text="@string/search_empty_subtitle"
                 android:textColor="@color/htc_text_tertiary"
                 android:textSize="14sp" />
+
+            <!-- Recent searches: remote-friendly chips that re-run a past query. -->
+            <TextView
+                android:id="@+id/tvRecentTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_recent_title"
+                android:textColor="@color/htc_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/recentSearchesScroll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:clipToPadding="false"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="6dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/recentSearchesContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
         </LinearLayout>
 

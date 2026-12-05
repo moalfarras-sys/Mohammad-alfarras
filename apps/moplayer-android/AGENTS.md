@@ -203,6 +203,16 @@ are never clipped; chevrons auto-mirror in RTL.
 and captures movie, audio sheet, live and error states.
 `ClassicLoginVisualTest` captures the entry screen in English and Arabic.
 
+## Buttons and the theme tint
+
+The app theme is MaterialComponents, so every XML `<Button>` becomes a
+MaterialButton that paints `backgroundTint` (#0087A8) over its background.
+Any Button with a custom `android:background` must also declare
+`app:backgroundTint="@null"`. Tag it `living_control` (secondary) or
+`accent_button` (primary) so `BaseThemedActivity` repaints it from the saved
+accent and appearance, unless Kotlin styles that view itself. Filter chips
+stay pills through `FocusStyleHelper.createChipBackground`.
+
 ## Compose migration
 
 Compose screens use `ui/living/LivingDesign.kt` (`LivingTheme`, `LivingPanel`,

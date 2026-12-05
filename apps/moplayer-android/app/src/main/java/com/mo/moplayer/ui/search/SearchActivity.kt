@@ -75,6 +75,7 @@ class SearchActivity : BaseTvActivity() {
         setupFilters()
         setupResultsGrid()
         observeViewModel()
+        if (binding.etSearch.text.isNullOrBlank()) showIdleState()
 
         binding.animatedBackground.pauseAnimation()
         binding.root.postDelayed({ binding.animatedBackground.resumeAnimation() }, 220L)
@@ -307,6 +308,49 @@ class SearchActivity : BaseTvActivity() {
         }
     }
 
+    /** The screen before typing: a clear prompt plus the last searches as remote-friendly chips. */
+    private fun showIdleState() {
+        binding.rvSearchResults.isVisible = false
+        binding.emptyState.isVisible = true
+        binding.tvEmptyTitle.text = getString(R.string.search_empty_title)
+        binding.tvEmptySubtitle.text = getString(R.string.search_empty_subtitle)
+        bindRecentSearches(viewModel.recentSearches())
+    }
+
+    private fun bindRecentSearches(queries: List<String>) {
+        val container = binding.recentSearchesContainer
+        container.removeAllViews()
+        val visible = queries.isNotEmpty()
+        binding.tvRecentTitle.isVisible = visible
+        binding.recentSearchesScroll.isVisible = visible
+        if (!visible) return
+        val dp = resources.displayMetrics.density
+        val accent = getAccentColor().takeIf { it != 0 } ?: themeManager.currentAccentColor.value
+        val appearance = themeManager.appearance.value
+        queries.forEachIndexed { index, query ->
+            container.addView(android.widget.TextView(this).apply {
+                text = query
+                isFocusable = true
+                isClickable = true
+                textSize = 14f
+                maxLines = 1
+                setTextColor(getColor(R.color.htc_text_primary))
+                background = com.mo.moplayer.util.FocusStyleHelper.createChipBackground(this@SearchActivity, accent, appearance)
+                setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                ).also { if (index > 0) it.marginStart = (8 * dp).toInt() }
+                setOnClickListener {
+                    binding.etSearch.setText(query)
+                    binding.etSearch.setSelection(query.length)
+                    viewModel.search(query)
+                    viewModel.commitSearch(query)
+                }
+            })
+        }
+    }
+
     private fun observeViewModel() {
         viewModel.searchResults.observe(this) { results ->
             searchAdapter.submitList(results)
@@ -321,9 +365,9 @@ class SearchActivity : BaseTvActivity() {
             if (isEmpty && hasQuery) {
                 binding.tvEmptyTitle.text = getString(R.string.search_no_results_title)
                 binding.tvEmptySubtitle.text = getString(R.string.search_no_results_subtitle)
+                bindRecentSearches(emptyList())
             } else if (isEmpty) {
-                binding.tvEmptyTitle.text = getString(R.string.search_empty_title)
-                binding.tvEmptySubtitle.text = getString(R.string.search_empty_subtitle)
+                showIdleState()
             }
         }
 

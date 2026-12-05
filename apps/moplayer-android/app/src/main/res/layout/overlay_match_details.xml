@@ -204,6 +204,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/selector_glass_button"
+            app:backgroundTint="@null"
             android:focusable="true"
             android:tag="dynamic_button"
             android:text="@string/match_details_close"

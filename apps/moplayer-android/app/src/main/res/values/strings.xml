@@ -1018,7 +1018,7 @@
 
     <!-- MoPlayer Classic 3.0 Living setup -->
     <string name="living_setup_edition">Classic 3.0 · Living</string>
-    <string name="living_setup_entry">Personalize MoPlayer (guided setup)</string>
+    <string name="living_setup_entry">Run the guided setup again</string>
     <string name="living_setup_back">Back</string>
     <string name="living_setup_next">Next</string>
     <string name="living_setup_skip">Skip</string>
@@ -1115,4 +1115,5 @@
     <string name="pack_arctic">Arctic glass</string>
     <string name="pack_iris">Royal iris</string>
     <string name="pack_mono">Mono</string>
+    <string name="search_recent_title">Recent searches</string>
 </resources>

@@ -992,7 +992,7 @@
 
     <!-- MoPlayer Classic 3.0 Living setup -->
     <string name="living_setup_edition">الإصدار 3.0 · Living</string>
-    <string name="living_setup_entry">خصّص MoPlayer (إعداد موجّه)</string>
+    <string name="living_setup_entry">أعد الإعداد الموجّه</string>
     <string name="living_setup_back">رجوع</string>
     <string name="living_setup_next">التالي</string>
     <string name="living_setup_skip">تخطٍّ</string>
@@ -1089,4 +1089,5 @@
     <string name="pack_arctic">زجاج قطبي</string>
     <string name="pack_iris">سوسن ملكي</string>
     <string name="pack_mono">أحادي</string>
+    <string name="search_recent_title">عمليات البحث الأخيرة</string>
 </resources>

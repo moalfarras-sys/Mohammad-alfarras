@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
     <View
@@ -246,6 +247,7 @@
                 android:layout_height="42dp"
                 android:layout_weight="1"
                 android:background="@drawable/selector_glass_button"
+                app:backgroundTint="@null"
                 android:focusable="true"
                 android:nextFocusRight="@id/btnWeatherDetailsRefresh"
                 android:tag="secondary_button"
@@ -262,6 +264,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="0.9"
                 android:background="@drawable/selector_glass_button"
+                app:backgroundTint="@null"
                 android:focusable="true"
                 android:nextFocusLeft="@id/btnWeatherDetailsChangeCity"
                 android:nextFocusRight="@id/btnWeatherDetailsClose"
@@ -279,6 +282,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="0.85"
                 android:background="@drawable/bg_button_primary"
+                app:backgroundTint="@null"
                 android:focusable="true"
                 android:nextFocusLeft="@id/btnWeatherDetailsRefresh"
                 android:tag="dynamic_button"

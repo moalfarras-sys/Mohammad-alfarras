@@ -215,12 +215,13 @@ class MovieDetailActivity : BaseTvActivity() {
             }
         }
 
-        // Load poster
-        if (!movie.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {
+        // Load poster; without artwork Glide shows the branded cover (a null model uses error()).
+        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {
+            val cover = PosterPlaceholderDrawable(movie.name)
             Glide.with(this)
-                .load(movie.streamIcon)
-                .placeholder(R.drawable.ic_content_placeholder)
-                .error(R.drawable.ic_content_placeholder)
+                .load(movie.streamIcon?.takeIf { it.isNotEmpty() })
+                .placeholder(cover)
+                .error(cover)
                 .into(binding.ivPoster)
         }
 

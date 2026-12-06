@@ -916,6 +916,7 @@ class SettingsActivity : BaseTvActivity() {
         binding.btnUseCityWallpaper.setOnClickListener(useCityWallpaperClick)
 
         binding.switchAutoCityWallpaper.setOnCheckedChangeListener { _, isChecked ->
+            if (syncingCityWallpaperSwitch) return@setOnCheckedChangeListener
             lifecycleScope.launch {
                 backgroundManager.setAutoCityWallpaperEnabled(isChecked)
                 if (isChecked) {

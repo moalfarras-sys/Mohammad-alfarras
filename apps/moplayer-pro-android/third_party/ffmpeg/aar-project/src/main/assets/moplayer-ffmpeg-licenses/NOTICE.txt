@@ -1,0 +1,14 @@
+AndroidX Media3 FFmpeg audio decoder wrapper 1.11.1
+Copyright The Android Open Source Project. Apache License 2.0.
+https://github.com/androidx/media/tree/1.11.1/libraries/decoder_ffmpeg
+
+FFmpeg 6.1.6 (exact source commit f1e3a2bf7a2f2cde936d1ed97f09a26853d20125)
+This library uses FFmpeg code under the GNU Lesser General Public License,
+version 2.1 or later. FFmpeg copyright belongs to its contributors; see source.
+https://ffmpeg.org
+
+Only native audio decoding and required resampling/utilities are built.
+GPL, nonfree and version3 components are explicitly disabled at configuration.
+The prepared corresponding-source and relinking bundle must accompany distribution.
+This notice does not replace the distributor's obligation to provide the actual
+corresponding source, build/relink inputs, licence text and applicable app notices.

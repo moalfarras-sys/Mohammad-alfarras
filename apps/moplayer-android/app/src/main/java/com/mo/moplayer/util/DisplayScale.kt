@@ -64,6 +64,14 @@ object DisplayScale {
         prefs(context).edit().putString(KEY_LANGUAGE, language).apply()
     }
 
+    /**
+     * The app's locale for [language]. Arabic keeps Arabic text, plurals and RTL but uses Latin
+     * digits, so counts, dates and channel numbers match the clock and times everywhere instead
+     * of mixing Arabic-Indic and Latin numerals on one screen.
+     */
+    internal fun appLocale(language: String): Locale =
+        if (language == LANGUAGE_ARABIC) Locale.forLanguageTag("ar-u-nu-latn") else Locale.forLanguageTag(language)
+
     /** Returns [base] with the unified grid, clamped font scale and chosen language applied. */
     fun wrap(base: Context): Context {
         val app = base.applicationContext ?: base
@@ -93,7 +101,7 @@ object DisplayScale {
 
         val language = runCatching { language(app) }.getOrDefault(LANGUAGE_SYSTEM)
         if (language == LANGUAGE_ENGLISH || language == LANGUAGE_ARABIC) {
-            val locale = Locale.forLanguageTag(language)
+            val locale = appLocale(language)
             Locale.setDefault(locale)
             config.setLocale(locale)
             config.setLayoutDirection(locale)
@@ -111,7 +119,7 @@ object DisplayScale {
         val app = context.applicationContext ?: context
         val language = runCatching { language(app) }.getOrDefault(LANGUAGE_SYSTEM)
         if (language != LANGUAGE_ENGLISH && language != LANGUAGE_ARABIC) return context
-        val locale = Locale.forLanguageTag(language)
+        val locale = appLocale(language)
         val current = context.resources.configuration
         if (current.locales.size() > 0 && current.locales[0].language == locale.language) return context
         val config = Configuration(current)

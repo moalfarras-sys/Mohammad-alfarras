@@ -20,12 +20,13 @@ import com.mo.moplayer.databinding.ActivitySearchBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.ContentMenuDetails
 import com.mo.moplayer.ui.common.ContentMenuHelper
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.ui.livetv.LiveTvActivity
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.search.adapters.SearchResultAdapter
 import com.mo.moplayer.ui.series.SeriesDetailActivity
-import com.mo.moplayer.util.LayoutHelper
+import com.mo.moplayer.util.FocusStyleHelper
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -74,6 +75,7 @@ class SearchActivity : BaseTvActivity() {
         setupFilters()
         setupResultsGrid()
         observeViewModel()
+        if (binding.etSearch.text.isNullOrBlank()) showIdleState()
 
         binding.animatedBackground.pauseAnimation()
         binding.root.postDelayed({ binding.animatedBackground.resumeAnimation() }, 220L)
@@ -113,17 +115,33 @@ class SearchActivity : BaseTvActivity() {
             } else false
         }
 
-        // Initial focus on search input
+        // Initial focus on search input. On TV the keyboard waits for OK so it never covers the
+        // filters and recent searches; phones and tablets open it straight away.
         binding.etSearch.requestFocus()
+        val tv = (getSystemService(UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+        if (!tv) {
+            binding.etSearch.post {
+                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showSoftInput(binding.etSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
     }
 
     private fun setupSearchInput() {
+        binding.btnClearSearch.setOnClickListener {
+            binding.etSearch.setText("")
+            binding.etSearch.requestFocus()
+        }
+
         // Text watcher for real-time search
         binding.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                viewModel.search(s?.toString() ?: "")
+                val query = s?.toString() ?: ""
+                binding.btnClearSearch.isVisible = query.isNotBlank()
+                viewModel.search(query)
             }
         })
 
@@ -162,7 +180,7 @@ class SearchActivity : BaseTvActivity() {
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, resources.configuration.locales[0].toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_voice_prompt))
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
@@ -207,13 +225,40 @@ class SearchActivity : BaseTvActivity() {
         binding.chipMovies.isSelected = filter == SearchViewModel.SearchFilter.MOVIES
         binding.chipSeries.isSelected = filter == SearchViewModel.SearchFilter.SERIES
 
-        // Update text colors
+        updateChipStyles(getAccentColor(), themeManager.appearance.value)
+    }
+
+    private fun updateChipStyles(color: Int, appearance: ClassicAppearance) {
+        if (!::binding.isInitialized) return
         listOf(binding.chipAll, binding.chipChannels, binding.chipMovies, binding.chipSeries).forEach { chip ->
-            chip.setTextColor(
-                if (chip.isSelected) ContextCompat.getColor(this, R.color.htc_pure_black)
-                else ContextCompat.getColor(this, R.color.htc_text_primary)
-            )
+            if (color != 0) {
+                val padL = chip.paddingLeft
+                val padT = chip.paddingTop
+                val padR = chip.paddingRight
+                val padB = chip.paddingBottom
+                chip.background = FocusStyleHelper.createChipBackground(this, color, appearance)
+                chip.setPadding(padL, padT, padR, padB)
+                chip.setTextColor(
+                    if (chip.isSelected) FocusStyleHelper.readableForegroundColor(color)
+                    else ContextCompat.getColor(this, R.color.htc_text_primary)
+                )
+            } else {
+                chip.setTextColor(
+                    if (chip.isSelected) ContextCompat.getColor(this, R.color.htc_pure_black)
+                    else ContextCompat.getColor(this, R.color.htc_text_primary)
+                )
+            }
         }
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        updateChipStyles(color, themeManager.appearance.value)
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        updateChipStyles(getAccentColor(), appearance)
     }
 
     private fun setupResultsGrid() {
@@ -272,6 +317,49 @@ class SearchActivity : BaseTvActivity() {
         }
     }
 
+    /** The screen before typing: a clear prompt plus the last searches as remote-friendly chips. */
+    private fun showIdleState() {
+        binding.rvSearchResults.isVisible = false
+        binding.emptyState.isVisible = true
+        binding.tvEmptyTitle.text = getString(R.string.search_empty_title)
+        binding.tvEmptySubtitle.text = getString(R.string.search_empty_subtitle)
+        bindRecentSearches(viewModel.recentSearches())
+    }
+
+    private fun bindRecentSearches(queries: List<String>) {
+        val container = binding.recentSearchesContainer
+        container.removeAllViews()
+        val visible = queries.isNotEmpty()
+        binding.tvRecentTitle.isVisible = visible
+        binding.recentSearchesScroll.isVisible = visible
+        if (!visible) return
+        val dp = resources.displayMetrics.density
+        val accent = getAccentColor().takeIf { it != 0 } ?: themeManager.currentAccentColor.value
+        val appearance = themeManager.appearance.value
+        queries.forEachIndexed { index, query ->
+            container.addView(android.widget.TextView(this).apply {
+                text = query
+                isFocusable = true
+                isClickable = true
+                textSize = 14f
+                maxLines = 1
+                setTextColor(getColor(R.color.htc_text_primary))
+                background = com.mo.moplayer.util.FocusStyleHelper.createChipBackground(this@SearchActivity, accent, appearance)
+                setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                ).also { if (index > 0) it.marginStart = (8 * dp).toInt() }
+                setOnClickListener {
+                    binding.etSearch.setText(query)
+                    binding.etSearch.setSelection(query.length)
+                    viewModel.search(query)
+                    viewModel.commitSearch(query)
+                }
+            })
+        }
+    }
+
     private fun observeViewModel() {
         viewModel.searchResults.observe(this) { results ->
             searchAdapter.submitList(results)
@@ -286,9 +374,9 @@ class SearchActivity : BaseTvActivity() {
             if (isEmpty && hasQuery) {
                 binding.tvEmptyTitle.text = getString(R.string.search_no_results_title)
                 binding.tvEmptySubtitle.text = getString(R.string.search_no_results_subtitle)
+                bindRecentSearches(emptyList())
             } else if (isEmpty) {
-                binding.tvEmptyTitle.text = getString(R.string.search_empty_title)
-                binding.tvEmptySubtitle.text = getString(R.string.search_empty_subtitle)
+                showIdleState()
             }
         }
 
@@ -316,6 +404,7 @@ class SearchActivity : BaseTvActivity() {
                     putExtra(PlayerActivity.EXTRA_TITLE, result.movie.name)
                     putExtra(PlayerActivity.EXTRA_TYPE, "MOVIE")
                     putExtra(PlayerActivity.EXTRA_CONTENT_ID, result.movie.movieId)
+                    putExtra(PlayerActivity.EXTRA_POSTER_URL, result.movie.streamIcon)
                 }
                 startActivity(intent)
             }
@@ -351,9 +440,7 @@ class SearchActivity : BaseTvActivity() {
                                 )
                             }
                         },
-                        onInfo = {
-                            // Show channel info
-                        }
+                        onInfo = null
                     )
                 }
                 is SearchViewModel.SearchResult.Movie -> {
@@ -382,7 +469,17 @@ class SearchActivity : BaseTvActivity() {
                             }
                         },
                         onInfo = {
-                            // Show movie info
+                            startActivity(
+                                Intent(
+                                    this@SearchActivity,
+                                    com.mo.moplayer.ui.movies.MovieDetailActivity::class.java
+                                ).apply {
+                                    putExtra(
+                                        com.mo.moplayer.ui.movies.MovieDetailActivity.EXTRA_MOVIE_ID,
+                                        result.movie.movieId
+                                    )
+                                }
+                            )
                         }
                     )
                 }
@@ -434,11 +531,6 @@ class SearchActivity : BaseTvActivity() {
         when (keyCode) {
             KeyEvent.KEYCODE_MENU -> {
                 startActivity(Intent(this, com.mo.moplayer.ui.settings.SettingsActivity::class.java))
-                return true
-            }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
                 return true
             }
         }

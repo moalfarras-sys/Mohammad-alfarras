@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="@dimen/living_control_radius" />
+    <solid android:color="@color/living_focus_surface" />
+    <stroke android:width="2dp" android:color="@color/living_focus" />
+</shape>

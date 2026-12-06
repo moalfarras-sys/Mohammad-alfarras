@@ -19,6 +19,7 @@ import androidx.room.PrimaryKey
         Index("serverId"), 
         Index("categoryId"), 
         Index("addedTimestamp"),
+        Index("serverOrder"),
         Index(value = ["serverId", "categoryId", "name"]),
         Index(value = ["serverId", "name"])
     ]
@@ -49,5 +50,6 @@ data class MovieEntity(
     val addedTimestamp: Long = 0, // For sorting by recently added
     val isAdult: Boolean = false,
     val lastWatchedPosition: Long = 0,
-    val lastWatchedAt: Long? = null
+    val lastWatchedAt: Long? = null,
+    val serverOrder: Int = 0
 )

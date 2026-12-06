@@ -7,7 +7,7 @@
     android:layout_marginHorizontal="8dp"
     android:clickable="true"
     android:focusable="true"
-    android:background="@drawable/selector_cinematic_card">
+    android:background="@drawable/living_list_surface">
 
     <androidx.cardview.widget.CardView
         android:id="@+id/seasonCard"

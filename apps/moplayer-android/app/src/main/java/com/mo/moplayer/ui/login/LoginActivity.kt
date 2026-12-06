@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
@@ -28,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -42,13 +46,15 @@ import com.mo.moplayer.databinding.ActivityLoginBinding
 import com.mo.moplayer.ui.activation.DeviceActivationActivity
 import com.mo.moplayer.ui.common.background.BackgroundVisualMode
 import com.mo.moplayer.ui.common.background.CinematicBackgroundController
-import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.home.HomeActivity
 import com.mo.moplayer.ui.common.ExitHelper
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
 import com.mo.moplayer.util.BackgroundManager
+import com.mo.moplayer.util.ButtonStyleHelper
 import com.mo.moplayer.util.CrashGuard
 import com.mo.moplayer.util.DevicePerformance
+import com.mo.moplayer.util.FocusStyleHelper
 import com.mo.moplayer.util.ThemeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +96,9 @@ class LoginActivity : AppCompatActivity() {
 
     @Inject
     lateinit var themeManager: ThemeManager
+
+    @Inject
+    lateinit var buttonStyleHelper: ButtonStyleHelper
 
     @Inject
     lateinit var weatherService: com.mo.moplayer.data.weather.WeatherService
@@ -143,6 +152,10 @@ class LoginActivity : AppCompatActivity() {
     // auto-bounce back to Home just because a (now-expired) session still exists.
     private var stayForSetup = false
     private var remoteWeatherEnabled = true
+    private var remoteSetupEnabled = true
+    private var lastWeatherEnabled = false
+    private var lastWeatherQuality = WeatherService.EFFECT_QUALITY_OFF
+    private var lastProcessedClipboardText: String? = null
     private val websiteSourceHandler = Handler(Looper.getMainLooper())
     private var websiteSourcePollAttempts = 0
     private var pendingWebsiteSourceId: String? = null
@@ -178,7 +191,6 @@ class LoginActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
         lifecycleScope.launch {
             val (safeMode, hasSavedSession) = withContext(Dispatchers.IO) {
@@ -198,6 +210,7 @@ class LoginActivity : AppCompatActivity() {
 
             binding = ActivityLoginBinding.inflate(layoutInflater)
             setContentView(binding.root)
+            window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
             setupHtcBackground()
             setupUI()
@@ -247,15 +260,8 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun applyRemoteConfigState(config: AppRemoteConfig) {
-        remoteWeatherEnabled = config.weatherEnabled && !shouldUseReducedLoginVisuals()
+        remoteWeatherEnabled = config.weatherEnabled
         binding.weatherWidget.visibility = if (remoteWeatherEnabled) View.VISIBLE else View.GONE
-        parseRemoteAccentColor(config.accentColor)?.let { accentColor ->
-            binding.htcAnimatedBackground.setParticleColor(accentColor)
-            lifecycleScope.launch {
-                themeManager.overrideRuntimeAccentColor(accentColor)
-            }
-        }
-
         val blockedMessage = when {
             !config.enabled -> config.message.ifBlank { getString(R.string.remote_config_unavailable_retry_later) }
             config.maintenanceMode -> config.message.ifBlank { getString(R.string.remote_config_maintenance_check_back) }
@@ -265,9 +271,11 @@ class LoginActivity : AppCompatActivity() {
         }
 
         val setupEnabled = blockedMessage == null
-        binding.btnConnectClean.isEnabled = setupEnabled
-        binding.btnImportM3uClean.isEnabled = setupEnabled
-        binding.btnImportM3uLocalClean.isEnabled = setupEnabled
+        remoteSetupEnabled = setupEnabled
+        val loading = viewModel.isLoading.value == true
+        binding.btnConnectClean.isEnabled = setupEnabled && !loading
+        binding.btnImportM3uClean.isEnabled = setupEnabled && !loading
+        binding.btnImportM3uLocalClean.isEnabled = setupEnabled && !loading
         binding.btnOpenActivationClean.isEnabled = setupEnabled
         binding.activationEntryCard.isEnabled = setupEnabled
 
@@ -281,21 +289,25 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun parseRemoteAccentColor(value: String): Int? {
-        return runCatching {
-            val trimmed = value.trim()
-            if (trimmed.matches(Regex("^#[0-9A-Fa-f]{6}$"))) Color.parseColor(trimmed) else null
-        }.getOrNull()
-    }
-
     private fun setupHtcBackground() {
         val reducedVisuals = shouldUseReducedLoginVisuals()
-        // Set default particle color for animated background (will be overridden by persisted theme if set)
-        binding.htcAnimatedBackground.setParticleColor(Color.WHITE)
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
+                applyLoginTheme(color, appearance)
+                CinematicBackgroundController.bindWeatherOverlay(
+                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
+                    weatherOverlay = binding.weatherOverlay,
+                    accentColor = color
+                )
+            }
+        }
         binding.htcAnimatedBackground.setTvOptimizationMode(isTvDevice())
         binding.htcAnimatedBackground.setCinematicMode(!reducedVisuals)
         binding.htcAnimatedBackground.setAnimationEnabled(!reducedVisuals)
-        binding.weatherOverlay.visibility = if (reducedVisuals) View.GONE else View.VISIBLE
+        binding.weatherOverlay.visibility = View.GONE
+        binding.loginSky.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            (v as com.mo.moplayer.ui.living.sky.LivingSkyView).setHorizon(v.height * 0.62f)
+        }
         CinematicBackgroundController.applyBackgroundProfile(
             mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
             background = binding.htcAnimatedBackground,
@@ -304,73 +316,59 @@ class LoginActivity : AppCompatActivity() {
             wallpaperScrim = binding.viewLoginWallpaperScrim
         )
 
-        // Respect persisted background settings (theme, custom image, and animation on/off)
-        binding.htcAnimatedBackground.post {
-            lifecycleScope.launch {
-                val currentTheme = backgroundManager.currentTheme.first()
-                val particleColor = backgroundManager.particleColor.first()
-                val animationEnabled = true
-                val (customImagePath, cityImagePath) = withContext(Dispatchers.IO) {
-                    val custom = backgroundManager.getCustomImageFile().takeIf { it.exists() }?.absolutePath
-                    val city = backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
-                    custom to city
+        lifecycleScope.launch {
+            backgroundManager.wallpaperSelection.collect { selection ->
+                val custom = withContext(Dispatchers.IO) {
+                    backgroundManager.getCustomImageFile().takeIf {
+                        selection.theme == BackgroundManager.THEME_CUSTOM_IMAGE && it.isFile
+                    }?.absolutePath
                 }
-
                 binding.htcAnimatedBackground.initializeFromSettings(
-                    customImagePath = customImagePath,
-                    cityImagePath = cityImagePath,
-                    currentTheme = currentTheme,
-                    particleColor = particleColor
+                    customImagePath = custom,
+                    currentTheme = selection.theme,
+                    particleColor = themeManager.currentAccentColor.value
                 )
-                binding.htcAnimatedBackground.setAnimationEnabled(!reducedVisuals)
-                CinematicBackgroundController.bindWeatherOverlay(
-                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
-                    weatherOverlay = binding.weatherOverlay,
-                    accentColor = particleColor
-                )
-                observeLoginWallpaper()
             }
         }
-        
-        
-        // Initialize Weather Widget only on capable devices; the old TV emulator shows
-        // continuous render jank when this compact widget keeps repainting.
-        if (reducedVisuals) {
-            binding.weatherWidget.visibility = View.GONE
-        } else {
-            binding.weatherWidget.initialize(weatherService)
-            binding.weatherWidget.isFocusable = false
-            binding.weatherWidget.isFocusableInTouchMode = false
-            binding.weatherWidget.isClickable = false
-        }
-        
-        // Setup Full Screen Weather Effects
+        observeLoginWallpaper()
+
+        binding.weatherWidget.initialize(weatherService)
+        binding.weatherWidget.setLowPowerMode(reducedVisuals)
+        binding.weatherWidget.isFocusable = false
+        binding.weatherWidget.isFocusableInTouchMode = false
+        binding.weatherWidget.isClickable = false
+        binding.weatherWidget.visibility = if (remoteWeatherEnabled) View.VISIBLE else View.GONE
+
         setupWeatherOverlay()
     }
 
     private fun observeLoginWallpaper() {
         lifecycleScope.launch {
-            backgroundManager.cityWallpaperState.collect { state ->
+            kotlinx.coroutines.flow.combine(backgroundManager.currentTheme, backgroundManager.cityWallpaperState) { theme, state ->
+                state.takeIf { theme == BackgroundManager.THEME_CITY_WALLPAPER }
+            }.collect { state ->
                 val imagePath = state?.imagePath
                 val shouldShowWallpaper = withContext(Dispatchers.IO) {
-                    !imagePath.isNullOrBlank() &&
-                        java.io.File(imagePath).exists() &&
-                        backgroundManager.autoCityWallpaperEnabled.first()
+                    !imagePath.isNullOrBlank() && java.io.File(imagePath).isFile
                 }
 
                 val usableImagePath = imagePath?.takeIf { shouldShowWallpaper }
                 if (usableImagePath != null) {
                     binding.ivLoginCityWallpaper.visibility = View.VISIBLE
+                    binding.ivLoginCityWallpaper.alpha = 1f
                     binding.viewLoginWallpaperScrim.visibility = View.VISIBLE
-                    if (binding.ivLoginCityWallpaper.tag != usableImagePath) {
-                        binding.ivLoginCityWallpaper.tag = usableImagePath
+                    binding.viewLoginWallpaperScrim.alpha = 0.36f
+                    val revision = usableImagePath to state?.lastUpdatedEpochMs
+                    if (binding.ivLoginCityWallpaper.tag != revision) {
+                        binding.ivLoginCityWallpaper.tag = revision
                         Glide.with(this@LoginActivity)
                             .load(java.io.File(usableImagePath))
+                            .signature(com.bumptech.glide.signature.ObjectKey(revision))
                             .centerCrop()
                             .into(binding.ivLoginCityWallpaper)
                     }
                 } else {
-                    binding.ivLoginCityWallpaper.setImageDrawable(null)
+                    Glide.with(this@LoginActivity).clear(binding.ivLoginCityWallpaper)
                     binding.ivLoginCityWallpaper.tag = null
                     binding.ivLoginCityWallpaper.visibility = View.GONE
                     binding.viewLoginWallpaperScrim.visibility = View.GONE
@@ -379,7 +377,9 @@ class LoginActivity : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
-            backgroundManager.refreshCityWallpaper(force = false)
+            if (backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER) {
+                backgroundManager.refreshCityWallpaper(force = false)
+            }
         }
     }
     
@@ -390,38 +390,75 @@ class LoginActivity : AppCompatActivity() {
                 weatherService.weatherEffectsQuality,
                 weatherService.weatherReduceMotion,
                 weatherService.weatherDisableLightning,
-                weatherService.cachedWeather
-            ) { enabled, quality, reduceMotion, disableLightning, weatherData ->
-                WeatherOverlayState(enabled, quality, reduceMotion, disableLightning, weatherData)
-            }.collect { (enabled, quality, reduceMotion, disableLightning, weatherData) ->
-                val reducedVisuals = shouldUseReducedLoginVisuals()
-                val weatherVisible = enabled && remoteWeatherEnabled && !reducedVisuals
-                binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
-                binding.weatherOverlay.visibility = when {
-                    reducedVisuals -> android.view.View.GONE
-                    !weatherVisible -> android.view.View.GONE
-                    quality == WeatherService.EFFECT_QUALITY_OFF -> android.view.View.GONE
-                    else -> android.view.View.VISIBLE
-                }
-                (binding.weatherOverlay as FullScreenWeatherOverlay).setEffectSettings(
-                    quality = if (reducedVisuals) WeatherService.EFFECT_QUALITY_OFF else quality,
-                    reduceMotion = reducedVisuals || reduceMotion,
-                    disableLightning = disableLightning
+                weatherService.cachedWeather,
+                themeManager.appearance,
+                backgroundManager.wallpaperSelection
+            ) { values ->
+                WeatherOverlayState(
+                    enabled = values[0] as Boolean,
+                    quality = values[1] as Int,
+                    reduceMotion = values[2] as Boolean,
+                    disableLightning = values[3] as Boolean,
+                    weatherData = values[4] as WeatherService.WeatherData?,
+                    appearance = values[5] as ClassicAppearance,
+                    wallpaperTheme = (values[6] as BackgroundManager.WallpaperSelection).theme
                 )
-                weatherData?.let { data: WeatherService.WeatherData ->
-                    val category = weatherService.getWeatherCategory(data.conditionCode)
-                    (binding.weatherOverlay as FullScreenWeatherOverlay).setWeatherData(
-                        category = category,
-                        isDay = data.isDay,
-                        params = FullScreenWeatherOverlay.WeatherFxParams(
-                            windSpeedKph = data.windSpeed,
-                            windDegree = data.windDegree,
-                            humidity = data.humidity,
-                            precipMm = data.precipMm,
-                            cloud = data.cloud
-                        )
-                    )
+            }.collect { (enabled, quality, reduceMotion, disableLightning, weatherData, appearance, wallpaperTheme) ->
+                val reducedVisuals = shouldUseReducedLoginVisuals()
+                lastWeatherEnabled = enabled
+                lastWeatherQuality = quality
+                val weatherVisible = enabled && remoteWeatherEnabled
+                binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
+                val effective = weatherService.resolveEffectiveQuality(quality)
+                val showSky = !crashSafeMode &&
+                    appearance != ClassicAppearance.PURE &&
+                    weatherVisible &&
+                    effective != WeatherService.EFFECT_QUALITY_OFF
+                binding.weatherOverlay.visibility = android.view.View.GONE
+                binding.loginSky.visibility = if (showSky) android.view.View.VISIBLE else android.view.View.GONE
+                val photo = when (wallpaperTheme) {
+                    BackgroundManager.THEME_CITY_WALLPAPER -> backgroundManager.hasCityWallpaper()
+                    BackgroundManager.THEME_CUSTOM_IMAGE -> backgroundManager.hasCustomImage()
+                    else -> false
                 }
+                val layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL
+                val animated = !reducedVisuals && !reduceMotion &&
+                    (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS)
+                binding.loginSky.setRendering(
+                    layer = layer,
+                    quality = when {
+                        !animated -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
+                        effective == WeatherService.EFFECT_QUALITY_HIGH -> com.mo.moplayer.ui.living.sky.SkyQuality.HIGH
+                        effective == WeatherService.EFFECT_QUALITY_LOW -> com.mo.moplayer.ui.living.sky.SkyQuality.LOW
+                        else -> com.mo.moplayer.ui.living.sky.SkyQuality.MEDIUM
+                    },
+                    lightning = !disableLightning
+                )
+                binding.loginSky.setBaseColor(appearance.background)
+                binding.loginSky.setHostRunning(showSky && animated)
+                binding.htcAnimatedBackground.visibility = if (showSky && layer == com.mo.moplayer.ui.living.sky.SkyLayer.FULL) {
+                    View.INVISIBLE
+                } else {
+                    View.VISIBLE
+                }
+                binding.loginSky.setConditions(
+                    weatherData?.let { data ->
+                        com.mo.moplayer.ui.living.sky.SkyConditions(
+                            category = weatherService.getWeatherCategory(data.conditionCode),
+                            isDay = data.isDay,
+                            sunriseMs = data.sunriseEpochMs,
+                            sunsetMs = data.sunsetEpochMs,
+                            timeZoneId = data.timezone.ifBlank { null },
+                            windKph = data.windSpeed,
+                            windDegree = data.windDegree,
+                            precipMm = data.precipMm,
+                            cloud = data.cloud,
+                            humidity = data.humidity
+                        )
+                    } ?: com.mo.moplayer.ui.living.sky.SkyConditions(
+                        isDay = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 7..18
+                    )
+                )
             }
         }
     }
@@ -431,7 +468,9 @@ class LoginActivity : AppCompatActivity() {
         val quality: Int,
         val reduceMotion: Boolean,
         val disableLightning: Boolean,
-        val weatherData: WeatherService.WeatherData?
+        val weatherData: WeatherService.WeatherData?,
+        val appearance: ClassicAppearance,
+        val wallpaperTheme: Int
     )
 
     private fun setupUI() {
@@ -507,7 +546,7 @@ class LoginActivity : AppCompatActivity() {
                     binding.etPasswordClean.requestFocus()
                     true
                 }
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     animateButtonPress(v)
                     attemptXtreamConnect()
                     true
@@ -517,11 +556,22 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnImportM3uClean.setOnKeyListener { v, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
-                animateButtonPress(v)
-                attemptM3uImport()
-                true
-            } else false
+            when {
+                keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN -> {
+                    binding.btnImportM3uLocalClean.requestFocus()
+                    true
+                }
+                keyCode == KeyEvent.KEYCODE_DPAD_UP && event.action == KeyEvent.ACTION_DOWN -> {
+                    binding.etM3uUrlClean.requestFocus()
+                    true
+                }
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
+                    animateButtonPress(v)
+                    attemptM3uImport()
+                    true
+                }
+                else -> false
+            }
         }
         
         binding.btnImportM3uLocalClean.setOnKeyListener { v, keyCode, event ->
@@ -534,7 +584,7 @@ class LoginActivity : AppCompatActivity() {
                     binding.btnImportM3uClean.requestFocus()
                     true
                 }
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     animateButtonPress(v)
                     openM3uFilePicker()
                     true
@@ -547,7 +597,7 @@ class LoginActivity : AppCompatActivity() {
         }
         binding.activationEntryCard.setOnKeyListener { _, keyCode, event ->
             when {
-                keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP -> {
+                (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP -> {
                     binding.btnOpenActivationClean.requestFocus()
                     true
                 }
@@ -612,27 +662,19 @@ class LoginActivity : AppCompatActivity() {
         }
         setupDpadFocusOverrides()
 
-        applyPremiumFocus(
-            target = binding.btnChooseActivation,
-            icon = binding.ivActivationIcon,
-            focusedScale = 1.08f,
-            unfocusedAlpha = 0.82f,
-            focusedAlpha = 1f
-        )
-        applyPremiumFocus(
-            target = binding.btnChooseXtream,
-            icon = binding.ivXtreamIcon,
-            focusedScale = 1.07f,
-            unfocusedAlpha = 0.78f,
-            focusedAlpha = 0.98f
-        )
-        applyPremiumFocus(
-            target = binding.btnChooseM3u,
-            icon = binding.ivM3uIcon,
-            focusedScale = 1.07f,
-            unfocusedAlpha = 0.78f,
-            focusedAlpha = 0.98f
-        )
+        listOf(
+            binding.btnChooseActivation to binding.ivActivationIcon,
+            binding.btnChooseXtream to binding.ivXtreamIcon,
+            binding.btnChooseM3u to binding.ivM3uIcon
+        ).forEach { (action, icon) ->
+            applyPremiumFocus(
+                target = action,
+                icon = icon,
+                focusedScale = 1.025f,
+                unfocusedAlpha = 1f,
+                focusedAlpha = 1f
+            )
+        }
 
         listOf(
             binding.btnTabXtreamClean,
@@ -690,7 +732,12 @@ class LoginActivity : AppCompatActivity() {
                 if (binding.setupChoicePanel.isVisible) {
                     binding.btnChooseActivation.requestFocus()
                 } else {
-                    binding.btnTabXtreamClean.requestFocus()
+                    val target = if (binding.viewFlipperLoginClean.displayedChild == 0) {
+                        binding.etServerUrlClean
+                    } else {
+                        binding.etM3uUrlClean
+                    }
+                    target.requestFocus()
                 }
             }
         }
@@ -945,30 +992,38 @@ class LoginActivity : AppCompatActivity() {
 
     private fun readWebsiteApiResponse(connection: HttpURLConnection): String {
         return try {
-            val stream = if (connection.responseCode < 400) {
+            val code = connection.responseCode
+            val stream = if (code < 400) {
                 connection.inputStream
             } else {
                 connection.errorStream ?: connection.inputStream
             }
-            stream.bufferedReader().use { it.readText() }
+            val body = stream.bufferedReader().use { it.readText() }
+            if (code >= 500 || (code == 404 && !body.trimStart().startsWith("{"))) {
+                throw java.io.IOException("HTTP $code")
+            }
+            body
         } finally {
             connection.disconnect()
         }
     }
 
     private fun setupDpadFocusOverrides() {
+        fun requestDpadFocusTarget(target: View?): Boolean {
+            if (target == null || !target.isShown || !target.isFocusable) return false
+            return if (target.isInTouchMode) {
+                target.requestFocusFromTouch() || target.requestFocus()
+            } else {
+                target.requestFocus()
+            }
+        }
+
         fun moveOnDpad(view: View, up: View?, down: View?) {
             view.setOnKeyListener { _, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                 when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_UP -> {
-                        up?.requestFocus()
-                        up != null
-                    }
-                    KeyEvent.KEYCODE_DPAD_DOWN -> {
-                        down?.requestFocus()
-                        down != null
-                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> requestDpadFocusTarget(up)
+                    KeyEvent.KEYCODE_DPAD_DOWN -> requestDpadFocusTarget(down)
                     else -> false
                 }
             }
@@ -1140,14 +1195,14 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnTabXtreamClean.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 selectTab(LoginViewModel.LoginTab.XTREAM)
                 true
             } else false
         }
 
         binding.btnTabM3uClean.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 selectTab(LoginViewModel.LoginTab.M3U)
                 true
             } else false
@@ -1200,8 +1255,9 @@ class LoginActivity : AppCompatActivity() {
 
             binding.btnTabXtreamClean.isEnabled = !isLoading
             binding.btnTabM3uClean.isEnabled = !isLoading
-            binding.btnConnectClean.isEnabled = !isLoading
-            binding.btnImportM3uClean.isEnabled = !isLoading
+            binding.btnConnectClean.isEnabled = remoteSetupEnabled && !isLoading
+            binding.btnImportM3uClean.isEnabled = remoteSetupEnabled && !isLoading
+            binding.btnImportM3uLocalClean.isEnabled = remoteSetupEnabled && !isLoading
         }
 
         viewModel.loginState.observe(this) { state ->
@@ -1456,7 +1512,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun navigateToHome() {
-        val intent = Intent(this, HomeActivity::class.java)
+        if (isFinishing || isDestroyed) return
+        val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
+            com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = true)
+        } else {
+            Intent(this, HomeActivity::class.java)
+        }
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         @Suppress("DEPRECATION")
@@ -1535,12 +1596,19 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setCinematicMode(false)
             binding.weatherOverlay.visibility = View.GONE
             binding.weatherOverlay.pauseAnimation()
+            binding.loginSky.setHostRunning(false)
         } else {
             binding.htcAnimatedBackground.setCinematicMode(true)
             binding.htcAnimatedBackground.setAnimationEnabled(true)
             binding.htcAnimatedBackground.resumeAnimation()
-            binding.weatherOverlay.visibility = View.VISIBLE
-            binding.weatherOverlay.startAnimation()
+            val appearance = themeManager.appearance.value
+            val animatedSky = (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS) &&
+                lastWeatherEnabled &&
+                remoteWeatherEnabled &&
+                lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF
+            binding.weatherOverlay.visibility = View.GONE
+            binding.weatherOverlay.pauseAnimation()
+            binding.loginSky.setHostRunning(animatedSky && binding.loginSky.visibility == View.VISIBLE)
         }
         
         // Check clipboard for auto-login credentials
@@ -1553,9 +1621,16 @@ class LoginActivity : AppCompatActivity() {
             if (clipboard.hasPrimaryClip()) {
                 val clipData = clipboard.primaryClip
                 if (clipData != null && clipData.itemCount > 0) {
-                    val text = clipData.getItemAt(0).text?.toString()
-                    if (!text.isNullOrBlank()) {
-                        viewModel.detectLoginType(text)
+                    val text = clipData.getItemAt(0).text?.toString()?.trim()
+                    if (!text.isNullOrBlank() && text != lastProcessedClipboardText) {
+                        lastProcessedClipboardText = text
+                        val currentFieldsBlank = binding.etServerUrlClean.text.isNullOrBlank() &&
+                            binding.etUsernameClean.text.isNullOrBlank() &&
+                            binding.etPasswordClean.text.isNullOrBlank() &&
+                            binding.etM3uUrlClean.text.isNullOrBlank()
+                        if (currentFieldsBlank) {
+                            viewModel.detectLoginType(text)
+                        }
                     }
                 }
             }
@@ -1569,6 +1644,7 @@ class LoginActivity : AppCompatActivity() {
         if (!::binding.isInitialized) return
         binding.htcAnimatedBackground.pauseAnimation()
         binding.weatherOverlay.pauseAnimation()
+        binding.loginSky.setHostRunning(false)
     }
 
     override fun onDestroy() {
@@ -1672,19 +1748,118 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (::binding.isInitialized && !binding.setupChoicePanel.isVisible) {
-                showInitialSetupChoices()
-                return true
-            }
-            if (isTaskRoot) {
-                // Double-back within 2s => show confirmation dialog
-                return exitHelper.onBackPressed()
-            }
-            finish()
-            return true
+    private fun applyLoginTheme(color: Int, appearance: ClassicAppearance) {
+        val density = resources.displayMetrics.density
+        binding.htcAnimatedBackground.setAppearance(appearance)
+        binding.htcAnimatedBackground.setParticleColor(color)
+        binding.htcAnimatedBackground.photoDim = appearance.photoShade
+
+        // Hero brand light: a soft radial accent aura behind the unboxed mark.
+        val auraRadius = (resources.getDimension(R.dimen.login_brand_mark_width) * 0.5f).coerceAtLeast(48f * density)
+        val haloAura = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = auraRadius
+            colors = intArrayOf(
+                ColorUtils.setAlphaComponent(color, 76),
+                ColorUtils.setAlphaComponent(color, 26),
+                Color.TRANSPARENT
+            )
+            setGradientCenter(0.5f, 0.5f)
         }
-        return super.onKeyDown(keyCode, event)
+        // The brand lockup is unboxed: only a soft accent light behind the large mark, and a
+        // plain white wordmark. A glass tile and pill made the logo look small and boxed in.
+        haloAura.gradientRadius = auraRadius * 1.6f
+        binding.logoHaloContainer.background = haloAura
+        binding.tvLoginBrandBadge.background = null
+        binding.tvLoginBrandBadge.setTextColor(Color.WHITE)
+
+        // Main right-side panel surface & method cards
+        setBackgroundPreservingPadding(
+            binding.loginCardClean,
+            FocusStyleHelper.createPanelSurface(this, color, appearance, cornerRadiusDp = 20f)
+        )
+        listOf(binding.btnChooseActivation, binding.btnChooseXtream, binding.btnChooseM3u).forEach { row ->
+            setBackgroundPreservingPadding(row, FocusStyleHelper.createLivingControl(this, color, appearance))
+        }
+        listOf(binding.badgeActivationIcon, binding.badgeXtreamIcon, binding.badgeM3uIcon).forEach { badge ->
+            badge.background = FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 50,
+                strokeAlpha = 120,
+                cornerRadiusDp = 12f,
+                density = density
+            )
+        }
+        setBackgroundPreservingPadding(
+            binding.tvQrBadge,
+            FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 58,
+                strokeAlpha = 165,
+                cornerRadiusDp = 999f,
+                density = density
+            )
+        )
+
+        // Primary & secondary CTA buttons synchronized with ThemeManager + ButtonStyleHelper
+        val primaryForeground = buttonStyleHelper.createThemedButtonTextColors()
+        listOf(binding.btnConnectClean, binding.btnImportM3uClean).forEach { cta ->
+            cta.backgroundTintList = null
+            setBackgroundPreservingPadding(cta, buttonStyleHelper.createThemedButtonBackground(this))
+            cta.setTextColor(primaryForeground)
+        }
+        listOf(binding.btnImportM3uLocalClean, binding.btnBackToMethodsClean, binding.btnOpenActivationClean).forEach { secondary ->
+            secondary.backgroundTintList = null
+            setBackgroundPreservingPadding(secondary, buttonStyleHelper.createSecondaryButtonBackground(this))
+            secondary.setTextColor(ContextCompat.getColor(this, R.color.login_white))
+        }
+
+        // Input fields & activation fallback card
+        listOf(
+            binding.etServerUrlClean,
+            binding.etUsernameClean,
+            binding.etPasswordClean,
+            binding.etM3uUrlClean
+        ).forEach { field ->
+            setBackgroundPreservingPadding(field, createLoginInputBackground(color, appearance, density))
+        }
+        setBackgroundPreservingPadding(
+            binding.activationEntryCard,
+            FocusStyleHelper.createCardSurface(this, color, appearance, cornerRadiusDp = 14f)
+        )
     }
+
+    private fun createLoginInputBackground(
+        accentColor: Int,
+        appearance: ClassicAppearance,
+        density: Float
+    ): StateListDrawable {
+        val corner = 12f * density
+        val baseFill = ColorUtils.setAlphaComponent(appearance.background, 168)
+        val focusedFill = ColorUtils.blendARGB(baseFill, accentColor, 0.16f)
+        val focusedStroke = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.25f)
+        val normalStroke = ColorUtils.setAlphaComponent(Color.WHITE, 54)
+
+        fun box(fill: Int, strokeColor: Int, strokeDp: Float) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = corner
+            setColor(fill)
+            setStroke((strokeDp * density).toInt().coerceAtLeast(1), strokeColor)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), box(focusedFill, focusedStroke, 2f))
+            addState(intArrayOf(), box(baseFill, normalStroke, 1f))
+        }
+    }
+
+    private fun setBackgroundPreservingPadding(view: View, drawable: android.graphics.drawable.Drawable) {
+        val left = view.paddingLeft
+        val top = view.paddingTop
+        val right = view.paddingRight
+        val bottom = view.paddingBottom
+        view.background = drawable
+        view.setPadding(left, top, right, bottom)
+    }
+
 }

@@ -109,6 +109,30 @@ class WatchHistoryRepositoryTest {
         coVerify { watchHistoryDao.clearAllHistory() }
     }
 
+    @Test
+    fun `getSeriesEpisodeProgress maps completed and partial episodes`() = runTest {
+        coEvery { watchHistoryDao.getHistoryForSeries("series_1") } returns listOf(
+            createWatchHistoryEntity(contentId = "ep_1", id = "ep_1_SERIES").copy(
+                type = "SERIES",
+                seriesId = "series_1",
+                positionMs = 30_000L,
+                durationMs = 120_000L,
+                completed = false
+            ),
+            createWatchHistoryEntity(contentId = "ep_2", id = "ep_2_SERIES").copy(
+                type = "SERIES",
+                seriesId = "series_1",
+                positionMs = 120_000L,
+                durationMs = 120_000L,
+                completed = true
+            )
+        )
+
+        val result = repository.getSeriesEpisodeProgress("series_1")
+
+        assertEquals(mapOf("ep_1" to 25, "ep_2" to 100), result)
+    }
+
     private fun createWatchHistoryEntity(
         contentId: String = "movie_123",
         id: String = "movie_123_movie"

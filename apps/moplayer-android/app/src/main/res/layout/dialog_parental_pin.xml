@@ -137,6 +137,8 @@
             android:text="@string/cancel"
             android:textColor="@color/htc_text_secondary"
             android:background="@drawable/bg_button_secondary"
+            app:backgroundTint="@null"
+            android:tag="living_control"
             android:padding="@dimen/spacing_medium"
             android:focusable="true" />
 
@@ -150,6 +152,8 @@
             android:text="@string/verify"
             android:textColor="@color/htc_pure_black"
             android:background="@drawable/bg_button_gold"
+            app:backgroundTint="@null"
+            android:tag="living_control"
             android:padding="@dimen/spacing_medium"
             android:focusable="true" />
 

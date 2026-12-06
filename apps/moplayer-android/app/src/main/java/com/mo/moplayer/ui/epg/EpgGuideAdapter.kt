@@ -6,6 +6,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.mo.moplayer.R
 import com.mo.moplayer.databinding.ItemEpgGuideRowBinding
+import com.mo.moplayer.ui.common.design.ClassicAppearance
+import com.mo.moplayer.util.FocusStyleHelper
 
 /**
  * Channel rows for the program guide. Each row is a fixed channel cell (number, logo,
@@ -24,11 +26,44 @@ class EpgGuideAdapter(
     private var focusedChannelIndex = 0
     private var focusedProgramStartMs = Long.MIN_VALUE
     private var recyclerView: RecyclerView? = null
+    private var themeColor: Int = 0
+    private var appearance: ClassicAppearance = ClassicAppearance.LIVING
 
     override fun onAttachedToRecyclerView(rv: RecyclerView) { recyclerView = rv }
     override fun onDetachedFromRecyclerView(rv: RecyclerView) { recyclerView = null }
 
     fun rowAt(index: Int): EpgGuideRow? = rows.getOrNull(index)
+
+    fun updateThemeColor(color: Int, appearance: ClassicAppearance = this.appearance) {
+        if (themeColor == color && this.appearance == appearance) return
+        themeColor = color
+        this.appearance = appearance
+        val rv = recyclerView ?: return
+        for (i in 0 until rv.childCount) {
+            val holder = rv.getChildViewHolder(rv.getChildAt(i)) as? VH ?: continue
+            applyRowTheme(holder)
+        }
+    }
+
+    private fun applyRowTheme(holder: VH) {
+        val color = themeColor
+        if (color == 0) return
+        holder.binding.programStrip.setAccentColor(color)
+        holder.binding.tvChannelNumber.setTextColor(color)
+        val density = holder.itemView.resources.displayMetrics.density
+        val padL = holder.binding.tvChannelNumber.paddingLeft
+        val padT = holder.binding.tvChannelNumber.paddingTop
+        val padR = holder.binding.tvChannelNumber.paddingRight
+        val padB = holder.binding.tvChannelNumber.paddingBottom
+        holder.binding.tvChannelNumber.background = FocusStyleHelper.createBadgePill(
+            accentColor = color,
+            fillAlpha = 32,
+            strokeAlpha = 96,
+            cornerRadiusDp = 6f,
+            density = density
+        )
+        holder.binding.tvChannelNumber.setPadding(padL, padT, padR, padB)
+    }
 
     /** Replace data. If the channel set is unchanged (EPG just filled in) only the
      *  Canvas strips refresh, so logos don't reload and focus is preserved. */
@@ -101,6 +136,7 @@ class EpgGuideAdapter(
                 row, it, position == focusedChannelIndex, focusedProgramStartMs
             )
         }
+        applyRowTheme(holder)
         holder.binding.epgRowRoot.isSelected = position == focusedChannelIndex
     }
 

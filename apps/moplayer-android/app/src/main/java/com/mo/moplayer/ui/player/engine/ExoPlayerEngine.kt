@@ -81,9 +81,17 @@ class ExoPlayerEngine(
     private val callbacks = mutableListOf<PlayerEngine.Callback>()
 
     private var attachedView: View? = null
+    private var released = false
+    private var behindLiveWindowRetries = 0
+
+    private companion object {
+        const val MAX_BEHIND_LIVE_WINDOW_RETRIES = 2
+    }
 
     override val playbackState: Int
         get() = exoPlayer.playbackState
+
+    override val playWhenReady: Boolean get() = exoPlayer.playWhenReady
 
     override val isPlaying: Boolean
         get() = exoPlayer.isPlaying
@@ -99,7 +107,7 @@ class ExoPlayerEngine(
         return lower.startsWith("http://") ||
             lower.startsWith("https://") ||
             lower.startsWith("rtsp://") ||
-            lower.startsWith("file://")
+            lower.startsWith("file:")
     }
 
     override fun attachView(view: View) {
@@ -118,6 +126,7 @@ class ExoPlayerEngine(
     }
 
     override fun play(url: String, title: String, startPositionMs: Long) {
+        behindLiveWindowRetries = 0
         val lower = url.lowercase()
         val builder = MediaItem.Builder().setUri(url)
         when {
@@ -172,8 +181,11 @@ class ExoPlayerEngine(
     }
 
     override fun release() {
+        if (released) return
+        released = true
         scope.cancel()
         callbacks.clear()
+        detachView()
         exoPlayer.release()
     }
 
@@ -182,37 +194,25 @@ class ExoPlayerEngine(
     }
 
     override fun setAudioTrack(index: Int) {
-        val groups = exoPlayer.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        val target = groups.getOrNull(index) ?: return
-        val trackGroup = target.mediaTrackGroup
+        val override = trackOverrideAt(exoPlayer.currentTracks, C.TRACK_TYPE_AUDIO, index) ?: return
         trackSelector.setParameters(
             trackSelector.buildUponParameters()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                .addOverride(
-                    androidx.media3.common.TrackSelectionOverride(trackGroup, listOf(0))
-                )
+                .addOverride(override)
         )
     }
 
     override fun setSubtitleTrack(index: Int) {
+        val parameters = trackSelector.buildUponParameters()
         if (index < 0) {
-            trackSelector.setParameters(
-                trackSelector.buildUponParameters()
-                    .setIgnoredTextSelectionFlags(C.SELECTION_FLAG_FORCED)
-            )
+            trackSelector.setParameters(parameters.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
             return
         }
-        val groups = exoPlayer.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
-        val target = groups.getOrNull(index) ?: return
-        val trackGroup = target.mediaTrackGroup
-        trackSelector.setParameters(
-            trackSelector.buildUponParameters()
-                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setIgnoredTextSelectionFlags(0)
-                .addOverride(
-                    androidx.media3.common.TrackSelectionOverride(trackGroup, listOf(0))
-                )
-        )
+        val override = trackOverrideAt(exoPlayer.currentTracks, C.TRACK_TYPE_TEXT, index) ?: return
+        trackSelector.setParameters(parameters.clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).addOverride(override))
     }
 
     override fun setScaleMode(mode: PlayerEngine.ScaleMode) {
@@ -220,6 +220,7 @@ class ExoPlayerEngine(
             PlayerEngine.ScaleMode.FIT -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
             PlayerEngine.ScaleMode.FILL -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
             PlayerEngine.ScaleMode.CENTER_CROP -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            PlayerEngine.ScaleMode.RATIO_4_3 -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
             PlayerEngine.ScaleMode.ORIGINAL -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
         (attachedView as? PlayerView)?.resizeMode = resizeMode
@@ -231,6 +232,20 @@ class ExoPlayerEngine(
     override val subtitleTracks: List<PlayerEngine.TrackInfo>
         get() = extractTracks(C.TRACK_TYPE_TEXT)
 
+    /** "English · 5.1" instead of raw codes such as "und" or "eng". */
+    private fun trackLabel(format: androidx.media3.common.Format, trackType: Int, number: Int): String {
+        val localized = DisplayScale.localized(appContext)
+        val code = format.language?.takeIf { it.isNotBlank() && it != "und" && it != "zxx" && it != "mul" }
+        val locale = localized.resources.configuration.locales[0]
+        val language = code?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(locale).takeIf { name -> name.isNotBlank() && name != it } ?: it }
+        val name = format.label?.takeIf { it.isNotBlank() && it != format.language } ?: language
+            ?: localized.getString(if (trackType == C.TRACK_TYPE_TEXT) R.string.player_subtitle_number else R.string.player_track_number, number)
+        val channels = if (trackType != C.TRACK_TYPE_AUDIO) null else when (format.channelCount) {
+            1 -> "1.0"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; else -> null
+        }
+        return listOfNotNull(name, channels).joinToString(" · ")
+    }
+
     private fun extractTracks(trackType: Int): List<PlayerEngine.TrackInfo> {
         val list = mutableListOf<PlayerEngine.TrackInfo>()
         val tracks = exoPlayer.currentTracks
@@ -239,9 +254,8 @@ class ExoPlayerEngine(
             if (group.type == trackType) {
                 for (i in 0 until group.length) {
                     val format = group.getTrackFormat(i)
-                    val label = format.label ?: format.language
-                        ?: DisplayScale.localized(appContext).getString(R.string.player_track_number, i + 1)
-                    list.add(PlayerEngine.TrackInfo(index++, label, format.language))
+                    list.add(PlayerEngine.TrackInfo(index, trackLabel(format, trackType, index + 1), format.language))
+                    index++
                 }
             }
         }
@@ -294,16 +308,28 @@ class ExoPlayerEngine(
 
     private inner class PlayerListener : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
-            callbacks.forEach { it.onPlaybackStateChanged(state) }
+            if (state == Player.STATE_READY) {
+                behindLiveWindowRetries = 0
+            }
+            callbacks.toList().forEach { it.onPlaybackStateChanged(state) }
             // STATE_BUFFERING is the canonical stall signal — far less noisy than isLoading.
-            callbacks.forEach { it.onBuffering(state == Player.STATE_BUFFERING) }
+            callbacks.toList().forEach { it.onBuffering(state == Player.STATE_BUFFERING) }
         }
 
         override fun onIsPlayingChanged(playing: Boolean) {
-            callbacks.forEach { it.onIsPlayingChanged(playing) }
+            callbacks.toList().forEach { it.onIsPlayingChanged(playing) }
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (isLive &&
+                error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW &&
+                behindLiveWindowRetries < MAX_BEHIND_LIVE_WINDOW_RETRIES
+            ) {
+                behindLiveWindowRetries++
+                exoPlayer.seekToDefaultPosition()
+                exoPlayer.prepare()
+                return
+            }
             val engineError = when (error.errorCode) {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
@@ -316,7 +342,7 @@ class ExoPlayerEngine(
 
                 else -> PlayerEngine.PlaybackError.Generic(error)
             }
-            callbacks.forEach { it.onPlaybackError(engineError) }
+            callbacks.toList().forEach { it.onPlaybackError(engineError) }
         }
 
         override fun onPositionDiscontinuity(
@@ -324,19 +350,19 @@ class ExoPlayerEngine(
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            callbacks.forEach {
+            callbacks.toList().forEach {
                 it.onPositionChanged(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(0))
             }
         }
 
         override fun onTracksChanged(tracks: Tracks) {
-            callbacks.forEach {
+            callbacks.toList().forEach {
                 it.onTracksChanged(audioTracks, subtitleTracks)
             }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
-            callbacks.forEach {
+            callbacks.toList().forEach {
                 it.onVideoSizeChanged(videoSize.width, videoSize.height)
             }
         }

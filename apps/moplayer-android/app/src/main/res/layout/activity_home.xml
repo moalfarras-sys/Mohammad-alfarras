@@ -24,15 +24,24 @@
 
     <View
         android:id="@+id/homeWallpaperScrim"
+        android:forceHasOverlappingRendering="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0.55"
-        android:background="@drawable/bg_login_wallpaper_scrim"
+        android:background="@drawable/living_wallpaper_shade"
         android:visibility="gone" />
 
-    <!-- Poster preview ambience appears above the base wallpaper only while browsing content. -->
+    <!-- Living Sky: real sun/moon position, weather, glass drops and wipers behind all content. -->
+    <com.mo.moplayer.ui.living.sky.LivingSkyView
+        android:id="@+id/livingSky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- Retained binding for saved preferences; compact Home keeps the background stable. -->
     <FrameLayout
         android:id="@+id/previewContainer"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -53,16 +62,20 @@
 
     </FrameLayout>
 
-    <!-- Full-Screen Weather Overlay (particles and effects) -->
-    <com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
-        android:id="@+id/weatherOverlay"
+    <!-- Artwork-reactive ambient stage glow (stays behind weather & rows) -->
+    <View
+        android:id="@+id/ambientStageGlow"
+        android:forceHasOverlappingRendering="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:alpha="0.44"
+        android:background="@drawable/bg_ambient_stage_glow"
         android:clickable="false"
         android:focusable="false" />
 
     <LinearLayout
         android:id="@+id/mainContentContainer"
+        android:paddingTop="20dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
@@ -70,21 +83,57 @@
         <!-- ═══════════════════════════════════════════
              TOP SIGNALS — weather, match, subscription, clock
              ═══════════════════════════════════════════ -->
+        <FrameLayout
+            android:id="@+id/homeHorizonBand"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/living_sky_height"
+            android:background="@drawable/living_horizon">
+            <com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
+        android:id="@+id/weatherOverlay"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false" />
         <LinearLayout
             android:id="@+id/topSignalBar"
+            android:background="@android:color/transparent"
+            android:visibility="gone"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/home_top_signal_height"
+            android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="@dimen/screen_margin_horizontal"
-            android:paddingTop="@dimen/spacing_4"
+            android:paddingVertical="2dp"
             android:clipChildren="false"
             android:clipToPadding="false">
+
+            <FrameLayout
+                android:id="@+id/flipClockContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/home_clock_widget_height"
+                android:layout_marginStart="@dimen/home_widget_gap"
+                android:background="@drawable/selector_home_signal_text"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:nextFocusLeft="@id/serverExpiryWidget"
+                android:nextFocusRight="@id/flipClockContainer"
+                android:nextFocusDown="@id/btnSurprise"
+                android:foregroundGravity="center">
+
+                <include
+                    android:id="@+id/flipClock"
+                    layout="@layout/widget_flip_clock"
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_gravity="center" />
+            </FrameLayout>
 
             <com.mo.moplayer.ui.widgets.Weather3DWidget
                 android:id="@+id/weatherWidget"
                 android:layout_width="@dimen/home_weather_widget_width"
-                android:layout_height="@dimen/home_widget_height"
+                android:layout_height="match_parent"
                 android:clickable="true"
                 android:focusable="true"
                 android:nextFocusLeft="@id/weatherWidget"
@@ -112,7 +161,7 @@
                 android:clickable="true"
                 android:ellipsize="end"
                 android:focusable="true"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:gravity="center"
                 android:maxLines="2"
                 android:nextFocusLeft="@id/footballWidget"
@@ -123,28 +172,10 @@
                 android:textStyle="bold"
                 tools:text="Expires\n2026-06-01" />
 
-            <FrameLayout
-                android:id="@+id/flipClockContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/home_clock_widget_height"
-                android:layout_marginStart="@dimen/home_widget_gap"
-                android:background="@drawable/selector_home_signal_text"
-                android:clickable="true"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:nextFocusLeft="@id/serverExpiryWidget"
-                android:nextFocusRight="@id/flipClockContainer"
-                android:nextFocusDown="@id/btnSurprise"
-                android:foregroundGravity="center">
 
-                <include
-                    android:id="@+id/flipClock"
-                    layout="@layout/widget_flip_clock"
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:layout_gravity="center" />
-            </FrameLayout>
         </LinearLayout>
+
+        </FrameLayout>
 
         <!-- Brand + remote-friendly actions -->
         <LinearLayout
@@ -178,22 +209,97 @@
                     android:fontFamily="@font/outfit_bold"
                     android:letterSpacing="0" />
 
-                <TextView
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:id="@+id/topLensScroll"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:focusable="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/topLensContainer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:alpha="0.55"
-                    android:text="@string/home_brand_tagline"
-                    android:textColor="@color/moplayer_orange_light"
-                    android:textSize="@dimen/home_brand_tagline_size"
-                    android:fontFamily="@font/dmsans_medium"
-                    android:letterSpacing="0" />
-            </LinearLayout>
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="2dp">
+
+                    <TextView
+                        android:id="@+id/btnLensOverview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:background="@drawable/selector_sense_lens_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/ui_body_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:nextFocusDown="@id/newContentBadge"
+                        android:nextFocusUp="@id/weatherWidget"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/home_lens_overview"
+                        android:textColor="@color/cinematic_text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnLensForYou"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/selector_sense_lens_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/ui_body_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:nextFocusDown="@id/newContentBadge"
+                        android:nextFocusUp="@id/weatherWidget"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/home_lens_for_you"
+                        android:textColor="@color/cinematic_text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnLensLiveSaved"
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/selector_sense_lens_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/ui_body_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:nextFocusDown="@id/newContentBadge"
+                        android:nextFocusUp="@id/footballWidget"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/home_lens_live_saved"
+                        android:textColor="@color/cinematic_text_secondary"
+                        android:textSize="12sp" />
+
+
+
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <ImageButton
                 android:id="@+id/btnSearch"
                 android:layout_width="@dimen/home_top_action_size"
                 android:layout_height="@dimen/home_top_action_size"
-                android:layout_marginStart="18dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/selector_tv_button"
                 android:contentDescription="@string/search"
                 android:focusable="true"
@@ -206,9 +312,10 @@
 
             <ImageButton
                 android:id="@+id/btnSurprise"
+                android:visibility="gone"
                 android:layout_width="@dimen/home_top_action_size"
                 android:layout_height="@dimen/home_top_action_size"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/selector_tv_button"
                 android:contentDescription="@string/surprise_me"
                 android:focusable="true"
@@ -220,11 +327,29 @@
                 android:nextFocusDown="@id/newContentBadge"
                 app:tint="@color/moplayer_orange" />
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/tvHomeTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/jetbrainsmono_medium"
+                android:textDirection="ltr"
+                android:textColor="@color/cinematic_text_secondary"
+                android:textSize="16sp"
+                android:includeFontPadding="false" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvHomeNotice"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:layout_marginHorizontal="@dimen/screen_margin_horizontal"
+            android:gravity="center_vertical"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/cinematic_text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <!-- Notifications under brand/actions. -->
         <TextView
@@ -236,12 +361,12 @@
             android:background="@android:color/transparent"
             android:drawablePadding="@dimen/spacing_4"
             android:gravity="center_vertical"
-            android:paddingHorizontal="0dp"
+            android:paddingHorizontal="6dp"
             android:paddingVertical="0dp"
             android:textColor="@color/moplayer_orange_light"
             android:textSize="11sp"
             android:textStyle="bold"
-            android:fontFamily="@font/dmsans_medium"
+            android:fontFamily="@font/ui_body_medium"
             android:visibility="gone"
             android:focusable="true"
             android:nextFocusUp="@id/btnSearch"
@@ -271,15 +396,16 @@
 
             <TextView
                 android:id="@+id/tvPreviewTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:gravity="end"
+                android:gravity="start"
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0"
                 android:lineSpacingMultiplier="1.05"
                 android:shadowColor="#CC000000"
@@ -319,7 +445,7 @@
                         android:textColor="@color/cinematic_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        android:fontFamily="@font/dmsans_medium"
+                        android:fontFamily="@font/ui_body_medium"
                         tools:text="8.5" />
 
                     <View
@@ -338,7 +464,7 @@
                     android:textColor="@color/moplayer_orange"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/dmsans_medium"
+                    android:fontFamily="@font/ui_body_medium"
                     android:visibility="gone"
                     tools:text="2008" />
 
@@ -349,18 +475,19 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_12"
                     android:background="@android:color/transparent"
-                    android:paddingHorizontal="0dp"
+                    android:paddingHorizontal="6dp"
                     android:paddingVertical="0dp"
                     android:textColor="@color/moplayer_orange"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    android:fontFamily="@font/dmsans_medium"
+                    android:fontFamily="@font/ui_body_medium"
                     tools:text="MOVIE" />
 
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvPreviewDescription"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_8"
@@ -383,14 +510,14 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginStart="@dimen/screen_margin_horizontal"
-            android:layout_marginTop="52dp"
+            android:layout_marginTop="16dp"
             android:layout_marginEnd="@dimen/screen_margin_horizontal"
             android:layout_marginBottom="28dp"
             android:background="@drawable/bg_premium_clean_panel"
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="36dp"
-            android:paddingVertical="26dp"
+            android:paddingVertical="16dp"
             android:visibility="gone"
             tools:visibility="visible">
 
@@ -398,7 +525,7 @@
                 android:id="@+id/tvHomeEmptyEyebrow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0"
                 android:text="@string/home_empty_eyebrow"
                 android:textColor="@color/moplayer_orange"
@@ -410,12 +537,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:text="@string/home_empty_title"
                 android:textColor="@color/cinematic_text_primary"
-                android:textSize="30sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -431,22 +558,227 @@
 
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvContent"
+        <LinearLayout
+            android:id="@+id/homeShowcaseSplit"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginBottom="@dimen/home_content_bottom_padding"
-            android:clipToPadding="false"
+            android:layout_marginBottom="4dp"
+            android:baselineAligned="false"
             android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/btnSpotlightPill"
+                android:layout_width="0dp"
+                android:layout_weight="0.34"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/screen_margin_horizontal"
+                android:layout_marginVertical="4dp"
+                android:background="@drawable/bg_spotlight_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/spotlightArtBack"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+                <ImageView
+                    android:id="@+id/spotlightArt"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+                <View
+                    android:id="@+id/spotlightScrim"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_spotlight_scrim" />
+                <View
+                    android:id="@+id/spotlightFocusRing"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/spotlight_focus" />
+                <!-- Top status chips -->
+                <LinearLayout
+                    android:id="@+id/spotlightTopBadges"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="12dp">
+                    <TextView
+                        android:id="@+id/spotlightTypeBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_spotlight_badge"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="4dp"
+                        android:textColor="@color/moplayer_orange_light"
+                        android:textSize="11sp"
+                        tools:text="MOVIE" />
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+                    <LinearLayout
+                        android:id="@+id/spotlightRatingBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_spotlight_badge"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+                        <ImageView
+                            android:layout_width="11dp"
+                            android:layout_height="11dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_star"
+                            app:tint="@color/accent_gold" />
+                        <TextView
+                            android:id="@+id/spotlightRatingText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:fontFamily="@font/ui_body_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="11sp"
+                            tools:text="8.5" />
+                    </LinearLayout>
+                </LinearLayout>
+                <!-- Bottom cinematic metadata & action -->
+                <LinearLayout
+                    android:id="@+id/spotlightMetaContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="12dp">
+                    <TextView
+                        android:id="@+id/spotlightEyebrow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.06"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="@string/spotlight_eyebrow_featured"
+                        android:textColor="@color/moplayer_orange_light"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/spotlightTitle"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_bold"
+                        android:lineSpacingMultiplier="1.06"
+                        android:maxLines="2"
+                        android:shadowColor="#E0000000"
+                        android:shadowDx="0"
+                        android:shadowDy="2"
+                        android:shadowRadius="6"
+                        android:textColor="@color/cinematic_text_primary"
+                        android:textSize="17sp"
+                        tools:text="The Dark Knight" />
+                    <TextView
+                        android:id="@+id/spotlightMetaLine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_medium"
+                        android:maxLines="1"
+                        android:textColor="@color/cinematic_text_secondary"
+                        android:textSize="11.5sp"
+                        android:visibility="gone"
+                        tools:text="2024 • Action, Drama"
+                        tools:visibility="visible" />
+                    <TextView
+                        android:id="@+id/spotlightPlot"
+                        android:textAlignment="viewStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/ui_body_regular"
+                        android:lineSpacingMultiplier="1.15"
+                        android:maxLines="2"
+                        android:textColor="#B8D0E4"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                    <ProgressBar
+                        android:id="@+id/spotlightProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:layout_marginTop="7dp"
+                        android:max="100"
+                        android:progressTint="@color/moplayer_orange"
+                        android:visibility="gone" />
+                    <LinearLayout
+                        android:id="@+id/spotlightActionPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_spotlight_cta_pill"
+                        android:duplicateParentState="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp">
+                        <ImageView
+                            android:layout_width="11dp"
+                            android:layout_height="11dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_play"
+                            app:tint="@color/cinematic_text_primary" />
+                        <TextView
+                            android:id="@+id/spotlightActionLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:fontFamily="@font/ui_body_bold"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:text="@string/spotlight_cta_watch"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvContent"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:clipChildren="true"
             android:paddingTop="4dp"
-            android:paddingBottom="@dimen/spacing_16"
+            android:paddingBottom="@dimen/spacing_4"
             android:nextFocusUp="@id/btnSearch"
             android:nextFocusDown="@id/dockHome"
             android:descendantFocusability="afterDescendants"
             tools:listitem="@layout/item_content_row" />
+        </LinearLayout>
 
-    </LinearLayout>
 
     <!-- ═══════════════════════════════════════════
          BOTTOM DOCK — Premium Floating Glass Navigation
@@ -457,12 +789,12 @@
         android:layout_height="@dimen/dock_height"
         android:layout_gravity="bottom"
         android:layout_marginHorizontal="@dimen/dock_horizontal_margin"
-        android:layout_marginBottom="@dimen/dock_bottom_margin"
-        android:background="@android:color/transparent"
-        android:elevation="0dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_cinematic_dock"
+        android:elevation="2dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="0dp"
+        android:paddingHorizontal="6dp"
         android:clipChildren="false"
         android:clipToPadding="false">
 
@@ -486,7 +818,7 @@
                 android:id="@+id/iconHome"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_home"
+                android:src="@drawable/living_home"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -497,7 +829,7 @@
                 android:text="@string/nav_home"
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -521,7 +853,7 @@
                 android:id="@+id/iconLive"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_live_tv"
+                android:src="@drawable/living_live_tv"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -532,7 +864,7 @@
                 android:text="@string/nav_live"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -556,7 +888,7 @@
                 android:id="@+id/iconMovies"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_movie"
+                android:src="@drawable/living_movie"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -567,7 +899,7 @@
                 android:text="@string/nav_movies"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -591,7 +923,7 @@
                 android:id="@+id/iconSeries"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_series"
+                android:src="@drawable/living_series"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -602,7 +934,7 @@
                 android:text="@string/nav_series"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -626,7 +958,7 @@
                 android:id="@+id/iconFavorites"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_favorite"
+                android:src="@drawable/living_favorite"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -637,7 +969,7 @@
                 android:text="@string/nav_favorites"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -661,7 +993,7 @@
                 android:id="@+id/iconDockSearch"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_search"
+                android:src="@drawable/living_search"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -672,7 +1004,7 @@
                 android:text="@string/nav_search"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
 
@@ -696,7 +1028,7 @@
                 android:id="@+id/iconSettings"
                 android:layout_width="@dimen/dock_icon_size"
                 android:layout_height="@dimen/dock_icon_size"
-                android:src="@drawable/ic_settings"
+                android:src="@drawable/living_settings"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -707,9 +1039,11 @@
                 android:text="@string/nav_settings"
                 android:textColor="@color/cinematic_text_secondary"
                 android:textSize="@dimen/dock_label_size"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:letterSpacing="0" />
         </LinearLayout>
+
+    </LinearLayout>
 
     </LinearLayout>
 
@@ -729,15 +1063,17 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_glass_panel_premium"
+            android:tag="appearance_panel"
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/spacing_32"
             android:paddingVertical="32dp">
 
             <ImageView
-                android:layout_width="120dp"
-                android:layout_height="60dp"
-                android:src="@drawable/logo"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/moplayer_brand_logo_new"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -748,7 +1084,7 @@
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="22sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/dmsans_medium" />
+                android:fontFamily="@font/ui_body_medium" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -771,6 +1107,8 @@
                     android:layout_height="52dp"
                     android:layout_weight="1"
                     android:background="@drawable/selector_glass_button"
+                    app:backgroundTint="@null"
+                    android:tag="living_control"
                     android:focusable="true"
                     android:nextFocusRight="@id/btnExitConfirm"
                     android:text="@string/exit_cancel"
@@ -786,6 +1124,8 @@
                     android:layout_marginStart="@dimen/spacing_12"
                     android:layout_weight="1"
                     android:background="@drawable/bg_button_danger"
+                    app:backgroundTint="@null"
+                    android:tag="living_control"
                     android:focusable="true"
                     android:text="@string/exit_confirm"
                     android:textAllCaps="false"

@@ -1,0 +1,12 @@
+{
+  "applicationId": "com.mo.moplayer",
+  "category": "VIDEO_PLAYERS",
+  "website": "https://moalfarras.de/en/apps/moplayer/classic",
+  "supportEmail": "mohammad.alfarras@gmail.com",
+  "privacyPolicy": "https://moalfarras.de/en/privacy",
+  "submissionStatus": "not-submitted",
+  "locales": [
+    "en-US",
+    "ar"
+  ]
+}

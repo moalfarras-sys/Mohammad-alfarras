@@ -90,6 +90,8 @@ private fun fakeRepo(
     freeWeatherService = freeWeatherService,
     sportsDbService = sportsDbService,
     webFootballService = webFootballService,
+    // Exercise the unchanged sideload provider/fallback behavior in both test variants.
+    networkServicesEnabled = true,
 )
 
 private class FakeFreeWeatherService(private val geocodeResults: Boolean = true) : FreeWeatherService {

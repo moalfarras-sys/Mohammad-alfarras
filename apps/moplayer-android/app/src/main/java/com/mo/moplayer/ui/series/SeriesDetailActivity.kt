@@ -22,6 +22,7 @@ import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.adapters.EpisodeAdapter
 import com.mo.moplayer.ui.series.adapters.SeasonAdapter
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -46,6 +47,7 @@ class SeriesDetailActivity : BaseTvActivity() {
     private var isTvMode = false
     private val videoPreviewEnabled: Boolean
         get() = isTvMode && Build.VERSION.SDK_INT > Build.VERSION_CODES.N
+    private var refreshProgressOnResume = false
 
     private var longPressDetectorPlay: com.mo.moplayer.ui.common.LongPressDetector? = null
     private var longPressDetectorPreview: com.mo.moplayer.ui.common.LongPressDetector? = null
@@ -108,14 +110,7 @@ class SeriesDetailActivity : BaseTvActivity() {
         seasonAdapter =
                 SeasonAdapter(
                         onSeasonClick = { seasonNum -> viewModel.selectSeason(seasonNum) },
-                        getEpisodeCount = { seasonNum ->
-                            // Return episode count for the season
-                            if (viewModel.currentSeason.value == seasonNum) {
-                                viewModel.episodes.value?.size ?: 0
-                            } else {
-                                10 // Mock count for other seasons
-                            }
-                        }
+                        getEpisodeCount = viewModel::episodeCountForSeason
                 )
 
         if (isTvMode) {
@@ -183,7 +178,7 @@ class SeriesDetailActivity : BaseTvActivity() {
             viewModel.series.value?.let { series ->
                 tvSeriesTitle.text = series.name
                 tvYear.text = series.releaseDate ?: ""
-                tvRating.text = String.format("%.1f", series.rating ?: 0.0)
+                tvRating.text = String.format(Locale.ROOT, "%.1f", series.rating ?: 0.0)
 
                 // Load series poster
                 if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
@@ -245,6 +240,7 @@ class SeriesDetailActivity : BaseTvActivity() {
             }
         } else {
             normalBinding?.apply {
+                btnBack.setOnClickListener { finish() }
                 // Setup long press detector for Play button
                 longPressDetectorPlay =
                         com.mo.moplayer.ui.common.LongPressDetector(
@@ -365,7 +361,7 @@ class SeriesDetailActivity : BaseTvActivity() {
                 } else {
                     normalBinding?.apply {
                         tvSeriesTitle.text = it.name
-                        tvRating.text = String.format("%.1f", it.rating ?: 0.0)
+                        tvRating.text = String.format(Locale.ROOT, "%.1f", it.rating ?: 0.0)
                         tvYear.text = it.releaseDate ?: ""
                         tvGenre.text = it.genre ?: ""
                         tvPlot.text = it.plot ?: ""
@@ -478,6 +474,12 @@ class SeriesDetailActivity : BaseTvActivity() {
                 }
             }
         }
+
+        viewModel.episodeProgress.observe(this) {
+            if (episodeAdapter.itemCount > 0) {
+                episodeAdapter.notifyItemRangeChanged(0, episodeAdapter.itemCount)
+            }
+        }
     }
 
     private fun playEpisode(episode: SeriesDetailViewModel.Episode) {
@@ -489,12 +491,14 @@ class SeriesDetailActivity : BaseTvActivity() {
         // Close the focus preview first: one-connection accounts would refuse the episode while
         // the preview stream is still open.
         videoPreviewManager?.stopPreview()
+        refreshProgressOnResume = true
 
         lifecycleScope.launch {
             val extraData =
                     Bundle().apply {
                         putString(PlayerActivity.EXTRA_TYPE, "SERIES")
                         putString(PlayerActivity.EXTRA_CONTENT_ID, episode.id)
+                        putString(PlayerActivity.EXTRA_POSTER_URL, episode.thumbnail ?: viewModel.series.value?.cover)
                         putString(PlayerActivity.EXTRA_SERIES_ID, viewModel.series.value?.seriesId)
                         putString(PlayerActivity.EXTRA_SERIES_NAME, viewModel.series.value?.name)
                         putInt(
@@ -533,20 +537,22 @@ class SeriesDetailActivity : BaseTvActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_MENU -> {
-                // Show options menu on TV
                 if (isTvMode) {
-                    // Could show additional options
+                    showContextMenu()
                     return true
                 }
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshProgressOnResume) {
+            refreshProgressOnResume = false
+            viewModel.refreshEpisodeProgress()
+        }
     }
 
     override fun onPause() {
@@ -557,6 +563,24 @@ class SeriesDetailActivity : BaseTvActivity() {
     override fun onStop() {
         super.onStop()
         videoPreviewManager?.cancelScheduledPreview()
+    }
+
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        if (::seasonAdapter.isInitialized) {
+            seasonAdapter.updateThemeColor(color)
+        }
+        tvBinding?.previewPanel?.tvEpisodeNumber?.apply {
+            val l = paddingLeft
+            val t = paddingTop
+            val r = paddingRight
+            val b = paddingBottom
+            background = com.mo.moplayer.util.FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                density = resources.displayMetrics.density
+            )
+            setPadding(l, t, r, b)
+        }
     }
 
     override fun onDestroy() {

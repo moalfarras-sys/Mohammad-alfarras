@@ -40,6 +40,7 @@
         android:layout_marginEnd="@dimen/activation_shell_margin_horizontal"
         android:layout_marginBottom="@dimen/activation_shell_margin_vertical"
         android:background="@drawable/bg_activation_card"
+        android:tag="appearance_panel"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="@dimen/activation_shell_padding"
@@ -59,7 +60,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/activation_badge_height"
-                android:background="@drawable/bg_badge_premium"
+                android:background="@drawable/bg_activation_code"
                 android:gravity="center"
                 android:includeFontPadding="true"
                 android:minWidth="@dimen/activation_badge_min_width"
@@ -72,6 +73,7 @@
 
             <TextView
                 android:id="@+id/tvActivationTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activation_title_margin_top"
@@ -107,6 +109,7 @@
                 android:layout_marginTop="@dimen/activation_code_margin_top"
                 android:background="@drawable/bg_activation_code"
                 android:fontFamily="monospace"
+                android:textDirection="ltr"
                 android:letterSpacing="0.08"
                 android:paddingStart="@dimen/activation_code_padding_horizontal"
                 android:paddingTop="@dimen/activation_code_padding_vertical"
@@ -122,8 +125,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activation_status_margin_top"
+                android:tag="accent_text"
                 android:text="@string/activation_waiting"
-                android:textColor="@color/moplayer_orange_light"
+                android:textColor="#8DEAFF"
+                android:accessibilityLiveRegion="polite"
                 android:textSize="@dimen/activation_status_text_size"
                 android:textStyle="bold" />
 
@@ -146,24 +151,40 @@
 
                 <Button
                     android:id="@+id/btnCheckStatus"
-                    android:layout_width="@dimen/activation_button_width"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="@dimen/activation_button_height"
                     android:background="@drawable/bg_login_button_primary_hero"
+                    app:backgroundTint="@null"
                     android:focusable="true"
                     android:stateListAnimator="@null"
+                    android:tag="dynamic_button"
+                    android:drawableStart="@drawable/ic_refresh"
+                    android:drawableTint="#091D31"
+                    android:drawablePadding="6dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/activation_refresh"
                     android:textAllCaps="false"
-                    android:textColor="@color/login_white"
+                    android:textColor="#091D31"
                     android:textStyle="bold" />
 
                 <Button
                     android:id="@+id/btnAddSource"
-                    android:layout_width="@dimen/activation_button_width"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="@dimen/activation_button_height"
                     android:layout_marginStart="@dimen/activation_button_gap"
                     android:background="@drawable/bg_login_button_secondary_hero"
+                    app:backgroundTint="@null"
                     android:focusable="true"
                     android:stateListAnimator="@null"
+                    android:tag="secondary_button"
+                    android:drawableStart="@drawable/ic_add"
+                    android:drawableTint="@color/login_white"
+                    android:drawablePadding="6dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:text="@string/activation_add_source"
                     android:textAllCaps="false"
                     android:textColor="@color/login_white" />
@@ -189,6 +210,13 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/activation_url"
                     android:scaleType="fitCenter" />
+                <ProgressBar
+                    android:id="@+id/qrLoading"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#125494"
+                    android:importantForAccessibility="no" />
             </FrameLayout>
 
             <TextView

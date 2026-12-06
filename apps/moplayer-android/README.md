@@ -7,6 +7,17 @@ Production **Android / Android TV** client shipped as `com.mo.moplayer`. Gradle 
 - Releases: see repo [README.md](../../README.md) (`npm run release:moplayer`, `scripts/publish-android-release.mjs`).
 - Build outputs go to `build-output/` (see `app/build.gradle.kts`).
 
+## 2.5.3 / code 28 candidate
+
+Compact Home, premium cards/Rows, Arabic/native font loading, pinned detail actions,
+MediaSession ownership and Android16 Back navigation are qualified on owned phone/
+TV emulators. VLC 3.6.5 supplies aligned 16KB native libraries without changing
+Room schema/Kotlin generation. Cover HTTPS now uses proper certificate and hostname
+validation. `play` uses Google Play updates; `sideload` keeps the verified APK
+installer. See [current audit](../../docs/_audit/CLASSIC_PLAYER_AUDIT_2026-11-07.md)
+and [Google Play preparation](../../docs/google-play-readiness.md) for exact results
+and unresolved physical-TV/Console gates; public Classic remains 2.5.1.
+
 ## 2.5.1 fixes (2026-10-04)
 
 Version `2.5.1` / code `26`, GitHub Release `moplayer-android-2.5.1`, universal APK 53,237,761 bytes, SHA-256 `210aba34...f3ea1c`, same certificate. Parental "Lock adult content" now hides adult groups (`ParentalLockManager.filterAdultCategories`) in Live/Movies/Series; Live TV header shows the category total; the guide card hides without guide data; the preview channel number matches by id; offline weather no longer invents values; the duplicate `player_settings` DataStore in `SettingsViewModel` is gone. Verified with an in-place signed upgrade 2.5.0 -> 2.5.1 on the Android TV emulator.

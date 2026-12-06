@@ -2,10 +2,14 @@ package com.mo.moplayer.data.parser
 
 import com.mo.moplayer.data.local.entity.CategoryEntity
 import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.data.local.entity.EpisodeEntity
 import com.mo.moplayer.data.local.entity.MovieEntity
+import com.mo.moplayer.data.local.entity.SeriesEntity
+import com.mo.moplayer.data.util.ImageUrlNormalizer
 import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.util.Locale
 
 /**
  * M3U/M3U8 Playlist Parser
@@ -27,7 +31,15 @@ class M3uParser {
         val tvgName: String? = null,
         val duration: Int = -1,
         val isLive: Boolean = true,
-        val extras: Map<String, String> = emptyMap()
+        val extras: Map<String, String> = emptyMap(),
+        val isSeries: Boolean = false
+    )
+
+    data class ParsedEpisodeInfo(
+        val seriesName: String,
+        val seasonNumber: Int,
+        val episodeNumber: Int,
+        val episodeTitle: String
     )
     
     data class ParseResult(
@@ -56,6 +68,12 @@ class M3uParser {
         private val TVG_ID_PATTERN = Regex("tvg-id=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
         private val TVG_NAME_PATTERN = Regex("tvg-name=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
         private val HEADER_EPG_PATTERN = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]+)\"", RegexOption.IGNORE_CASE)
+
+        private val SERIES_SXEX_PATTERN = Regex("""(?i)(?:^|[\s.\-_|/(\[])S(\d{1,3})\s*[.\-_xX]?\s*E(\d{1,4})(?:\b|(?=[\s.\-_)\]:]))""")
+        private val SERIES_LONG_PATTERN = Regex("""(?i)\bSeason\s*(\d{1,3})\s*[-:|]?\s*Episode\s*(\d{1,4})\b""")
+        private val SERIES_X_PATTERN = Regex("""(?i)(?:^|[\s.\-_])(\d{1,2})x(\d{1,4})(?:\b|(?=[\s.\-_]))""")
+        private val SERIES_ARABIC_FULL_PATTERN = Regex("""(?:الموسم|ج)\s*(\d{1,3})\s*[-:|]?\s*(?:الحلقة|ح)\s*(\d{1,4})""")
+        private val SERIES_ARABIC_EP_PATTERN = Regex("""(?:الحلقة|حلقة|ح)\s*(\d{1,4})""")
 
         /** First guide URL of an `#EXTM3U url-tvg="a.xml,b.xml"` header line. */
         fun headerEpgUrl(headerLine: String): String? =
@@ -134,11 +152,14 @@ class M3uParser {
                         duplicateEntries += 1
                         continue
                     }
+                    val isSeries = inferIsSeries(normalizedUrl)
+                    val isLive = !isSeries && inferIsLive(normalizedUrl, -1)
                     val item = M3uItem(
                         name = extractFallbackName(normalizedUrl),
                         url = normalizedUrl,
                         group = "Uncategorized",
-                        isLive = true
+                        isLive = isLive,
+                        isSeries = isSeries
                     )
                     items.add(item)
                     categories.add("Uncategorized")
@@ -209,11 +230,14 @@ class M3uParser {
                         duplicateEntries += 1
                         continue
                     }
+                    val isSeries = inferIsSeries(normalizedUrl)
+                    val isLive = !isSeries && inferIsLive(normalizedUrl, -1)
                     val item = M3uItem(
                         name = extractFallbackName(normalizedUrl),
                         url = normalizedUrl,
                         group = "Uncategorized",
-                        isLive = true
+                        isLive = isLive,
+                        isSeries = isSeries
                     )
                     onItem(item)
                     categories.add("Uncategorized")
@@ -258,7 +282,8 @@ class M3uParser {
         // Extract name (last part after comma, or after all attributes)
         val name = extractName(restOfLine)
         
-        val isLive = inferIsLive(url, duration)
+        val isSeries = inferIsSeries(url)
+        val isLive = if (isSeries) false else inferIsLive(url, duration)
         
         return M3uItem(
             name = name,
@@ -269,7 +294,8 @@ class M3uParser {
             tvgName = tvgName?.takeIf { it.isNotEmpty() },
             duration = duration,
             isLive = isLive,
-            extras = attributes
+            extras = attributes,
+            isSeries = isSeries
         )
     }
     
@@ -304,6 +330,11 @@ class M3uParser {
             lower.startsWith("rtp://") ||
             lower.startsWith("file://") ||
             lower.startsWith("/")
+    }
+
+    private fun inferIsSeries(url: String): Boolean {
+        val lower = url.substringBefore('?').lowercase()
+        return lower.contains("/series/")
     }
 
     private fun inferIsLive(url: String, duration: Int): Boolean {
@@ -357,6 +388,65 @@ class M3uParser {
             .trim()
         return candidate.ifBlank { "Untitled stream" }
     }
+
+    fun parseSeriesEpisodeInfo(rawName: String): ParsedEpisodeInfo {
+        val trimmed = rawName.trim().ifBlank { "Series" }
+        val twoPartPatterns = listOf(
+            SERIES_SXEX_PATTERN,
+            SERIES_LONG_PATTERN,
+            SERIES_X_PATTERN,
+            SERIES_ARABIC_FULL_PATTERN
+        )
+        for (pattern in twoPartPatterns) {
+            val match = pattern.find(trimmed) ?: continue
+            val season = match.groupValues.getOrNull(1)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+            val episode = match.groupValues.getOrNull(2)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+            val before = trimmed.substring(0, match.range.first)
+                .trim()
+                .trimEnd('-', ':', '|', '•', '.', '_', ' ')
+                .trim()
+            val after = trimmed.substring((match.range.last + 1).coerceAtMost(trimmed.length))
+                .trim()
+                .trimStart('-', ':', '|', '•', '.', '_', ' ')
+                .trim()
+            val seriesName = before.ifBlank { trimmed }
+            val episodeTitle = after.ifBlank { "Episode $episode" }
+            return ParsedEpisodeInfo(
+                seriesName = seriesName,
+                seasonNumber = season,
+                episodeNumber = episode,
+                episodeTitle = episodeTitle
+            )
+        }
+
+        val arabicEp = SERIES_ARABIC_EP_PATTERN.find(trimmed)
+        if (arabicEp != null) {
+            val episode = arabicEp.groupValues.getOrNull(1)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+            val before = trimmed.substring(0, arabicEp.range.first)
+                .trim()
+                .trimEnd('-', ':', '|', '•', '.', '_', ' ')
+                .trim()
+            val after = trimmed.substring((arabicEp.range.last + 1).coerceAtMost(trimmed.length))
+                .trim()
+                .trimStart('-', ':', '|', '•', '.', '_', ' ')
+                .trim()
+            val seriesName = before.ifBlank { trimmed }
+            val episodeTitle = after.ifBlank { "Episode $episode" }
+            return ParsedEpisodeInfo(
+                seriesName = seriesName,
+                seasonNumber = 1,
+                episodeNumber = episode,
+                episodeTitle = episodeTitle
+            )
+        }
+
+        return ParsedEpisodeInfo(
+            seriesName = trimmed,
+            seasonNumber = 1,
+            episodeNumber = 1,
+            episodeTitle = trimmed
+        )
+    }
     
     /**
      * Convert parsed M3U items to database entities
@@ -366,6 +456,7 @@ class M3uParser {
         serverId: Long,
         categoryMap: Map<String, String> = emptyMap() // group name -> categoryId
     ): List<ChannelEntity> {
+        val importTimestamp = System.currentTimeMillis()
         return items.filter { it.isLive }.mapIndexed { index, item ->
             val categoryName = item.group?.takeIf { it.isNotBlank() } ?: "Uncategorized"
             val categoryId = categoryMap[categoryName] ?: "${serverId}_live_${categoryName.hashCode()}"
@@ -376,15 +467,15 @@ class M3uParser {
                 streamId = index,
                 name = item.name,
                 streamUrl = item.url,
-                streamIcon = item.logo,
+                streamIcon = ImageUrlNormalizer.normalize(item.logo),
                 categoryId = categoryId,
                 epgChannelId = item.tvgId,
                 tvArchive = false,
                 tvArchiveDuration = 0,
                 isAdult = item.group?.contains("adult", ignoreCase = true) == true ||
                          item.group?.contains("xxx", ignoreCase = true) == true,
-                addedAt = System.currentTimeMillis(),
-                customOrder = index
+                addedAt = importTimestamp,
+                customOrder = index + 1
             )
         }
     }
@@ -394,10 +485,11 @@ class M3uParser {
         serverId: Long,
         categoryMap: Map<String, String> = emptyMap()
     ): List<MovieEntity> {
-        return items.filter { !it.isLive }.mapIndexed { index, item ->
+        val importTimestamp = System.currentTimeMillis()
+        return items.filter { !it.isLive && !it.isSeries }.mapIndexed { index, item ->
             val categoryName = item.group?.takeIf { it.isNotBlank() } ?: "Uncategorized"
             val categoryId = categoryMap[categoryName] ?: "${serverId}_movie_${categoryName.hashCode()}"
-            val extension = item.url.substringAfterLast('.', "mp4").take(4)
+            val extension = item.url.substringBefore('?').substringAfterLast('.', "mp4").take(4)
             
             MovieEntity(
                 movieId = "${serverId}_${index}_${item.name.hashCode()}",
@@ -406,13 +498,63 @@ class M3uParser {
                 name = item.name,
                 streamUrl = item.url,
                 containerExtension = extension,
-                streamIcon = item.logo,
+                streamIcon = ImageUrlNormalizer.normalize(item.logo),
                 categoryId = categoryId,
-                addedTimestamp = System.currentTimeMillis(),
+                addedTimestamp = importTimestamp,
                 isAdult = item.group?.contains("adult", ignoreCase = true) == true ||
-                         item.group?.contains("xxx", ignoreCase = true) == true
+                         item.group?.contains("xxx", ignoreCase = true) == true,
+                serverOrder = index + 1
             )
         }
+    }
+
+    fun toSeriesAndEpisodes(
+        items: List<M3uItem>,
+        serverId: Long,
+        categoryMap: Map<String, String> = emptyMap()
+    ): Pair<List<SeriesEntity>, List<EpisodeEntity>> {
+        val importTimestamp = System.currentTimeMillis()
+        val seriesByKey = linkedMapOf<String, SeriesEntity>()
+        val episodes = mutableListOf<EpisodeEntity>()
+        var seriesCounter = 0
+
+        items.filter { it.isSeries }.forEachIndexed { index, item ->
+            val categoryName = item.group?.takeIf { it.isNotBlank() } ?: "Uncategorized"
+            val categoryId = categoryMap[categoryName] ?: "${serverId}_series_${categoryName.hashCode()}"
+            val info = parseSeriesEpisodeInfo(item.name)
+            val key = "$categoryId:${info.seriesName.lowercase(Locale.ROOT)}"
+            val normalizedLogo = ImageUrlNormalizer.normalize(item.logo)
+            val series = seriesByKey.getOrPut(key) {
+                seriesCounter += 1
+                SeriesEntity(
+                    seriesId = "${serverId}_m3u_series_$seriesCounter",
+                    serverId = serverId,
+                    originalSeriesId = seriesCounter,
+                    name = info.seriesName,
+                    cover = normalizedLogo,
+                    categoryId = categoryId,
+                    lastModified = importTimestamp,
+                    isAdult = item.group?.contains("adult", ignoreCase = true) == true ||
+                        item.group?.contains("xxx", ignoreCase = true) == true,
+                    serverOrder = seriesCounter
+                )
+            }
+
+            val extension = item.url.substringBefore('?').substringAfterLast('.', "mp4").take(4)
+            episodes += EpisodeEntity(
+                episodeId = "${series.seriesId}_ep_$index",
+                seriesId = series.seriesId,
+                seasonNumber = info.seasonNumber,
+                episodeNumber = info.episodeNumber,
+                title = info.episodeTitle,
+                streamId = index,
+                streamUrl = item.url,
+                containerExtension = extension,
+                cover = normalizedLogo
+            )
+        }
+
+        return seriesByKey.values.toList() to episodes
     }
     
     fun toCategoryEntities(

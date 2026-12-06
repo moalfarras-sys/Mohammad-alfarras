@@ -25,7 +25,7 @@
             android:layout_width="34dp"
             android:layout_height="24dp"
             android:background="@drawable/bg_channel_number_tivi"
-            android:fontFamily="@font/dmsans_medium"
+            android:fontFamily="@font/ui_body_medium"
             android:gravity="center"
             android:textColor="@color/liquid_accent_primary"
             android:textSize="11sp"
@@ -43,12 +43,13 @@
 
         <TextView
             android:id="@+id/tvChannelName"
+            android:textAlignment="viewStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="9dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="@font/dmsans_medium"
+            android:fontFamily="@font/ui_body_medium"
             android:maxLines="2"
             android:textColor="@color/liquid_text_primary"
             android:textSize="13sp"

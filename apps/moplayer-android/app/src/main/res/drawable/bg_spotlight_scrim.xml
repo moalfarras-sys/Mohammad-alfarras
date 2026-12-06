@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top subtle shadow so floating type/rating pills stay legible on bright posters -->
+    <item
+        android:gravity="top|fill_horizontal"
+        android:height="72dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#B0040914"
+                android:endColor="#00040914" />
+        </shape>
+    </item>
+    <!-- Deep cinematic bottom scrim for typography -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#FA040914"
+                android:centerColor="#BA07101F"
+                android:endColor="#0007101F" />
+        </shape>
+    </item>
+</layer-list>

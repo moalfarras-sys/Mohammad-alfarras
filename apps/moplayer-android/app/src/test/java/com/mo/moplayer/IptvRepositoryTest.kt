@@ -22,15 +22,22 @@ import com.mo.moplayer.data.remote.dto.VodInfoResponse
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.util.CredentialManager
 import com.mo.moplayer.util.Resource
+import androidx.room.withTransaction
+import com.mo.moplayer.data.remote.dto.CategoryDto
+import com.mo.moplayer.data.remote.dto.VodStreamDto
 import io.mockk.coVerify
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
@@ -62,6 +69,10 @@ class IptvRepositoryTest {
         database = mockk(relaxed = true)
         m3uParser = mockk(relaxed = true)
         credentialManager = mockk(relaxed = true)
+        mockkStatic("androidx.room.RoomDatabaseKt")
+        coEvery { database.withTransaction<Any?>(any()) } coAnswers {
+            secondArg<suspend () -> Any?>().invoke()
+        }
         // Create repository with all required mocks - use relaxed mocks for unused DAOs
         repository = IptvRepository(
             xtreamApi = xtreamApi,
@@ -79,6 +90,11 @@ class IptvRepositoryTest {
             database = database,
             credentialManager = credentialManager
         )
+    }
+
+    @After
+    fun tearDown() {
+        unmockkStatic("androidx.room.RoomDatabaseKt")
     }
 
     @Test
@@ -277,6 +293,136 @@ class IptvRepositoryTest {
         assertEquals("http://example.com/series/user/pass/9001.mp4", details.episodes.first().streamUrl)
         coVerify { seriesDao.updateSeries(match { it.plot == "Series plot" && it.tmdbId == 456 }) }
         coVerify { seriesDao.insertEpisodes(match { it.size == 1 && it.first().title == "Pilot" }) }
+    }
+
+    @Test
+    fun `cleanProviderText unescapes newlines slashes and repeated quotes`() {
+        assertEquals(
+            "مسلسل \"رؤيا\"\nالسطر الثاني 'تجربة' a/b",
+            repository.cleanProviderText("""مسلسل \\\\\\\"رؤيا\\\\\\\"\\r\\nالسطر الثاني \\'تجربة\\' a\/b""")
+        )
+        assertNull(repository.cleanProviderText("   "))
+    }
+
+    @Test
+    fun `parseTimestamp returns zero for blank or invalid values`() {
+        assertEquals(0L, repository.parseTimestamp(null))
+        assertEquals(0L, repository.parseTimestamp("   "))
+        assertEquals(0L, repository.parseTimestamp("not-a-timestamp"))
+        assertEquals(1_710_000_000_000L, repository.parseTimestamp("1710000000"))
+    }
+
+    @Test
+    fun `fetchAndSaveMovies prefers bulk request and preserves server order`() = runTest {
+        val server = createTestServer(id = 7L)
+        every { credentialManager.getCredentials(7L) } returns ("user" to "pass")
+        coEvery { categoryDao.getCategoriesByTypeOnce(7L, "movie") } returns listOf(
+            createCategoryEntity("7_movie_10", "Action").copy(serverId = 7L, originalId = "10", type = "movie"),
+            createCategoryEntity("7_movie_20", "Drama").copy(serverId = 7L, originalId = "20", type = "movie")
+        )
+        coEvery {
+            xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = null)
+        } returns Response.success(
+            listOf(
+                VodStreamDto(1, "First Movie", "movie", 101, null, "8.0", 4.0, "1700000000", "0", "10", "mp4", null, null),
+                VodStreamDto(2, "Second Movie", "movie", 102, null, "7.0", 3.5, "1700000100", "0", "20", "mkv", null, null)
+            )
+        )
+
+        val result = repository.fetchAndSaveMovies(server)
+
+        assertEquals(2, (result as Resource.Success).data)
+        coVerify(exactly = 1) { xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = null) }
+        coVerify(exactly = 0) { xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = "10") }
+        coVerify {
+            movieDao.insertMovies(
+                match { movies ->
+                    movies.size == 2 && movies[0].serverOrder == 1 && movies[1].serverOrder == 2
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `fetchAndSaveMovies falls back to per-category fetch when bulk lacks category ids`() = runTest {
+        val server = createTestServer(id = 7L)
+        every { credentialManager.getCredentials(7L) } returns ("user" to "pass")
+        coEvery { categoryDao.getCategoriesByTypeOnce(7L, "movie") } returns listOf(
+            createCategoryEntity("7_movie_10", "Action").copy(serverId = 7L, originalId = "10", type = "movie")
+        )
+        coEvery {
+            xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = null)
+        } returns Response.success(
+            listOf(VodStreamDto(1, "No Cat", "movie", 99, null, null, null, null, null, null, "mp4", null, null))
+        )
+        coEvery {
+            xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = "10")
+        } returns Response.success(
+            listOf(VodStreamDto(null, "Action Movie", "movie", 201, null, null, null, null, null, "10", "mp4", null, null))
+        )
+
+        val result = repository.fetchAndSaveMovies(server)
+
+        assertEquals(1, (result as Resource.Success).data)
+        coVerify(exactly = 1) { xtreamApi.getVodStreams(any(), "user", "pass", any(), categoryId = "10") }
+        coVerify { movieDao.insertMovies(match { it.size == 1 && it.first().serverOrder == 1 }) }
+    }
+
+    @Test
+    fun `fetchAndSaveCategories replaces stale categories per type`() = runTest {
+        val server = createTestServer(id = 7L)
+        every { credentialManager.getCredentials(7L) } returns ("user" to "pass")
+        coEvery { xtreamApi.getLiveCategories(any(), "user", "pass", any()) } returns Response.success(
+            listOf(CategoryDto("1", "Sports", 0))
+        )
+        coEvery { xtreamApi.getVodCategories(any(), "user", "pass", any()) } returns Response.success(emptyList())
+        coEvery { xtreamApi.getSeriesCategories(any(), "user", "pass", any()) } returns Response.success(emptyList())
+
+        val result = repository.fetchAndSaveCategories(server)
+
+        assertTrue(result is Resource.Success)
+        coVerify { categoryDao.deleteCategoriesByType(7L, "live") }
+        coVerify { categoryDao.insertCategories(match { it.size == 1 && it.first().name == "Sports" }) }
+        coVerify(exactly = 0) { categoryDao.deleteCategoriesByType(7L, "movie") }
+    }
+
+    @Test
+    fun `importM3uPlaylist string separates live movies and series`() = runTest {
+        val realParserRepo = IptvRepository(
+            xtreamApi = xtreamApi,
+            serverDao = serverDao,
+            categoryDao = categoryDao,
+            channelDao = mockk(relaxed = true),
+            movieDao = movieDao,
+            seriesDao = seriesDao,
+            favoriteDao = mockk(relaxed = true),
+            watchHistoryDao = mockk(relaxed = true),
+            epgDao = mockk(relaxed = true),
+            serverSyncStateDao = mockk(relaxed = true),
+            contentSearchDao = contentSearchDao,
+            m3uParser = M3uParser(),
+            database = database,
+            credentialManager = credentialManager
+        )
+        coEvery { serverDao.insertServer(any()) } returns 9L
+
+        val result = realParserRepo.importM3uPlaylist(
+            """
+            #EXTM3U
+            #EXTINF:-1 group-title="Live",Ch1
+            http://example.com/live/u/p/1.ts
+            #EXTINF:-1 group-title="Movies",Mov1
+            http://example.com/movie/u/p/2.mp4
+            #EXTINF:-1 group-title="Arabic Series",Show S01 E01
+            http://example.com/series/u/p/3.mp4
+            """.trimIndent(),
+            "Mixed M3U"
+        )
+
+        assertEquals(9L, (result as Resource.Success).data)
+        coVerify { movieDao.insertMovies(match { it.size == 1 && it.first().name == "Mov1" }) }
+        coVerify { seriesDao.insertSeries(match { it.size == 1 && it.first().name == "Show" }) }
+        coVerify { seriesDao.insertEpisodes(match { it.size == 1 && it.first().seasonNumber == 1 && it.first().episodeNumber == 1 }) }
     }
 
     private fun createTestServer(id: Long = 1L) = ServerEntity(

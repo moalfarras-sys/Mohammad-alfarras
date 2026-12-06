@@ -67,17 +67,41 @@ class HomeViewModel @Inject constructor(
             runCatching { repository.refreshActiveServerSubscription() }
         }
     }
+    private val _selectedLens = MutableStateFlow(HomeLens.OVERVIEW)
+    val selectedLens: StateFlow<HomeLens> = _selectedLens.asStateFlow()
+
+    private val _featuredSpotlight = MutableStateFlow<ContentItem?>(null)
+    val featuredSpotlight: StateFlow<ContentItem?> = _featuredSpotlight.asStateFlow()
+
     private val rowCache = linkedMapOf<String, ContentRow>()
-    private val rowOrder = listOf(
-        "continue_watching",
-        "recent_movies",
-        "recent_series",
-        "live_channels",
-        "favorites"
-    )
-    
+    private val overviewRowOrder = listOf("recent_movies", "recent_series", "continue_watching")
+    private val forYouRowOrder = listOf("featured_picks", "continue_watching", "next_episodes", "personalized_picks")
+    private val liveAndSavedRowOrder = listOf("recent_channels", "favorites")
+
     init {
         observeContent()
+    }
+
+    fun selectLens(lens: HomeLens) {
+        if (_selectedLens.value == lens) return
+        _selectedLens.value = lens
+        publishRowsForActiveLens()
+    }
+
+    private fun activeRowOrder(): List<String> = when (_selectedLens.value) {
+        HomeLens.OVERVIEW -> overviewRowOrder
+        HomeLens.FOR_YOU -> forYouRowOrder
+        HomeLens.LIVE_AND_SAVED -> liveAndSavedRowOrder
+    }
+
+    private fun publishRowsForActiveLens() {
+        val rows = activeRowOrder().mapNotNull { rowCache[it] }
+        if (rows == _contentRows.value) return
+        _contentRows.value = rows
+        _contentRowsLiveData.value = rows
+        if (rows.isNotEmpty()) {
+            setLoading(false)
+        }
     }
 
     private fun observeContent() {
@@ -91,7 +115,7 @@ class HomeViewModel @Inject constructor(
                 // refreshed; only a different source should rebuild the rows (otherwise Home
                 // flickers empty and loses focus every time the account is re-checked).
                 if (observedOnce && server?.id == observedServerId) {
-                    server?.let { loadDashboardState(it) }
+                    // A sync-status update must not rebuild Home or repeat full catalog counts.
                     return@collectLatest
                 }
                 observedOnce = true
@@ -100,6 +124,7 @@ class HomeViewModel @Inject constructor(
 
                 if (server == null) {
                     rowCache.clear()
+                    _featuredSpotlight.value = null
                     _contentRows.value = emptyList()
                     _contentRowsLiveData.value = emptyList()
                     _dashboardState.value = HomeDashboardState()
@@ -115,24 +140,23 @@ class HomeViewModel @Inject constructor(
                 _isLoadingLiveData.value = true
                 rowCache.clear()
                 contentObserverJob = launch {
+                    val localized = com.mo.moplayer.util.DisplayScale.localized(context)
                     val pendingSections = mutableSetOf(
                         "continue_watching",
-                        "favorites",
                         "recent_movies",
-                        "recent_series",
-                        "live_channels"
+                        "recent_series"
                     )
 
                     launch {
-                        watchHistoryRepository.getContinueWatchingFlow()
-                            .distinctUntilChangedBy { rows -> rows.map { it.id } }
+                        watchHistoryRepository.getHomeContinueWatchingFlow()
+                            .distinctUntilChanged()
                             .collect { continueWatching ->
                                 updateRow(
                                     key = "continue_watching",
                                     row = if (continueWatching.isNotEmpty()) {
                                         ContentRow(
                                             id = "continue_watching",
-                                            title = com.mo.moplayer.util.DisplayScale.localized(context).getString(R.string.section_continue_watching),
+                                            title = localized.getString(R.string.section_continue_watching),
                                             items = continueWatching.map { it.toContentItem() },
                                             type = ContentRowType.CONTINUE_WATCHING
                                         )
@@ -144,27 +168,7 @@ class HomeViewModel @Inject constructor(
                     }
 
                     launch {
-                        repository.getAllFavorites(server.id)
-                            .distinctUntilChangedBy { rows -> rows.map { it.id } }
-                            .collect { favorites ->
-                                updateRow(
-                                    key = "favorites",
-                                    row = if (favorites.isNotEmpty()) {
-                                        ContentRow(
-                                            id = "favorites",
-                                            title = com.mo.moplayer.util.DisplayScale.localized(context).getString(R.string.section_favorites),
-                                            items = favorites.take(20).map { it.toContentItem() },
-                                            type = ContentRowType.FAVORITES
-                                        )
-                                    } else null
-                                )
-                                pendingSections.remove("favorites")
-                                if (pendingSections.isEmpty()) setLoading(false)
-                            }
-                    }
-
-                    launch {
-                        repository.getRecentlyAddedMovies(server.id, 20)
+                        repository.getRecentlyAddedMovies(server.id, 12)
                             .distinctUntilChanged()
                             .collect { recentMovies ->
                                 updateRow(
@@ -172,7 +176,7 @@ class HomeViewModel @Inject constructor(
                                     row = if (recentMovies.isNotEmpty()) {
                                         ContentRow(
                                             id = "recent_movies",
-                                            title = com.mo.moplayer.util.DisplayScale.localized(context).getString(R.string.section_recently_added_movies),
+                                            title = localized.getString(R.string.section_recently_added_movies),
                                             items = recentMovies.map { it.toContentItem() },
                                             type = ContentRowType.MOVIES
                                         )
@@ -183,30 +187,8 @@ class HomeViewModel @Inject constructor(
                             }
                     }
 
-                    // Live channels in playlist order: the only row a live-only M3U source has,
-                    // so Home never sits on a "loading" card for those sources.
                     launch {
-                        repository.getAllChannelsLimited(server.id, 24)
-                            .distinctUntilChangedBy { rows -> rows.map { it.channelId } }
-                            .collect { channels ->
-                                updateRow(
-                                    key = "live_channels",
-                                    row = if (channels.isNotEmpty()) {
-                                        ContentRow(
-                                            id = "live_channels",
-                                            title = com.mo.moplayer.util.DisplayScale.localized(context).getString(R.string.section_live_tv),
-                                            items = channels.map { it.toContentItem() },
-                                            type = ContentRowType.CHANNELS
-                                        )
-                                    } else null
-                                )
-                                pendingSections.remove("live_channels")
-                                if (pendingSections.isEmpty()) setLoading(false)
-                            }
-                    }
-
-                    launch {
-                        repository.getRecentlyAddedSeries(server.id, 20)
+                        repository.getRecentlyAddedSeries(server.id, 12)
                             .distinctUntilChanged()
                             .collect { recentSeries ->
                                 updateRow(
@@ -214,7 +196,7 @@ class HomeViewModel @Inject constructor(
                                     row = if (recentSeries.isNotEmpty()) {
                                         ContentRow(
                                             id = "recent_series",
-                                            title = com.mo.moplayer.util.DisplayScale.localized(context).getString(R.string.section_recently_added_series),
+                                            title = localized.getString(R.string.section_recently_added_series),
                                             items = recentSeries.map { it.toContentItem() },
                                             type = ContentRowType.SERIES
                                         )
@@ -224,9 +206,282 @@ class HomeViewModel @Inject constructor(
                                 if (pendingSections.isEmpty()) setLoading(false)
                             }
                     }
+
+                    launch {
+                        repository.getAllFavorites(server.id)
+                            .distinctUntilChanged()
+                            .collect { favorites ->
+                                updateRow(
+                                    key = "favorites",
+                                    row = if (favorites.isNotEmpty()) {
+                                        ContentRow(
+                                            id = "favorites",
+                                            title = localized.getString(R.string.section_favorites),
+                                            items = favorites.take(16).map { it.toContentItem() },
+                                            type = ContentRowType.FAVORITES
+                                        )
+                                    } else null
+                                )
+                            }
+                    }
+
+                    launch {
+                        combine(
+                            repository.getTopRatedMovies(server.id, 12),
+                            repository.getTopRatedSeries(server.id, 12),
+                            repository.getRecentlyAddedMovies(server.id, 12),
+                            repository.getRecentlyAddedSeries(server.id, 12)
+                        ) { topMovies, topSeries, recentMovies, recentSeries ->
+                            val ratedBlend = interleaveContentItems(
+                                topMovies.map { it.toContentItem() },
+                                topSeries.map { it.toContentItem() }
+                            ).take(12)
+                            val fallbackBlend = interleaveContentItems(
+                                recentMovies.map { it.toContentItem() },
+                                recentSeries.map { it.toContentItem() }
+                            ).take(12)
+                            ratedBlend.ifEmpty { fallbackBlend }
+                        }
+                            .distinctUntilChanged()
+                            .collect { featuredItems ->
+                                _featuredSpotlight.value = featuredItems.firstOrNull { !it.posterUrl.isNullOrBlank() } ?: featuredItems.firstOrNull()
+                                updateRow(
+                                    key = "featured_picks",
+                                    row = if (featuredItems.isNotEmpty()) {
+                                        ContentRow(
+                                            id = "featured_picks",
+                                            title = localized.getString(R.string.section_featured),
+                                            items = featuredItems,
+                                            type = ContentRowType.MIXED
+                                        )
+                                    } else null
+                                )
+                            }
+                    }
+
+                    launch {
+                        combine(
+                            watchHistoryRepository.getRecentHistoryFlow(20),
+                            repository.getAllFavorites(server.id),
+                            repository.getRecentlyAddedChannels(server.id, 12)
+                        ) { history, favorites, recentChannels ->
+                            buildRecentChannelsRowItems(history, favorites, recentChannels)
+                        }
+                            .distinctUntilChanged()
+                            .collect { items ->
+                                updateRow(
+                                    key = "recent_channels",
+                                    row = if (items.isNotEmpty()) {
+                                        ContentRow(
+                                            id = "recent_channels",
+                                            title = localized.getString(R.string.section_recent_channels),
+                                            items = items,
+                                            type = ContentRowType.CHANNELS
+                                        )
+                                    } else null
+                                )
+                            }
+                    }
+
+                    launch {
+                        watchHistoryRepository.getRecentHistoryFlow(20)
+                            .distinctUntilChanged()
+                            .collect { history ->
+                                val nextEpisodes = buildNextEpisodeItems(history)
+                                updateRow(
+                                    key = "next_episodes",
+                                    row = if (nextEpisodes.isNotEmpty()) {
+                                        ContentRow(
+                                            id = "next_episodes",
+                                            title = localized.getString(R.string.section_next_episodes),
+                                            items = nextEpisodes,
+                                            type = ContentRowType.MIXED
+                                        )
+                                    } else null
+                                )
+                            }
+                    }
+
+                    launch {
+                        combine(
+                            watchHistoryRepository.getRecentHistoryFlow(20),
+                            repository.getAllFavorites(server.id),
+                            repository.getTopRatedMovies(server.id, 14),
+                            repository.getTopRatedSeries(server.id, 14)
+                        ) { history, favorites, topMovies, topSeries ->
+                            buildPersonalizedItems(history, favorites, topMovies, topSeries)
+                        }
+                            .distinctUntilChanged()
+                            .collect { picks ->
+                                updateRow(
+                                    key = "personalized_picks",
+                                    row = if (picks.isNotEmpty()) {
+                                        ContentRow(
+                                            id = "personalized_picks",
+                                            title = localized.getString(R.string.section_personalized_picks),
+                                            items = picks,
+                                            type = ContentRowType.MIXED
+                                        )
+                                    } else null
+                                )
+                            }
+                    }
                 }
             }
         }
+    }
+
+    private fun interleaveContentItems(first: List<ContentItem>, second: List<ContentItem>): List<ContentItem> {
+        val out = ArrayList<ContentItem>(first.size + second.size)
+        val maxLen = maxOf(first.size, second.size)
+        for (i in 0 until maxLen) {
+            first.getOrNull(i)?.let { out.add(it) }
+            second.getOrNull(i)?.let { out.add(it) }
+        }
+        return out.distinctBy { "${it.type}_${it.id}" }
+    }
+
+    private suspend fun buildRecentChannelsRowItems(
+        history: List<WatchHistoryEntity>,
+        favorites: List<FavoriteEntity>,
+        recentChannels: List<ChannelEntity>
+    ): List<ContentItem> {
+        val result = mutableListOf<ContentItem>()
+        history.filter { it.type.equals("CHANNEL", true) || it.type.equals("LIVE", true) }
+            .take(8)
+            .forEach { entry ->
+                val entity = repository.getChannelById(entry.contentId)
+                if (entity != null) {
+                    result.add(entity.toContentItem())
+                } else {
+                    result.add(
+                        ContentItem(
+                            id = entry.contentId,
+                            title = entry.name,
+                            posterUrl = entry.posterUrl,
+                            type = ContentType.CHANNEL
+                        )
+                    )
+                }
+            }
+        favorites.filter {
+            it.contentType.equals("channel", true) || it.contentType.equals("live", true)
+        }.take(6).forEach { fav ->
+            result.add(fav.toContentItem())
+        }
+        recentChannels.forEach { channel ->
+            result.add(channel.toContentItem())
+        }
+        return result.distinctBy { it.id }.take(12)
+    }
+
+    private suspend fun buildNextEpisodeItems(history: List<WatchHistoryEntity>): List<ContentItem> {
+        val latestBySeries = history
+            .filter {
+                !it.seriesId.isNullOrBlank() &&
+                    (it.type.equals("EPISODE", true) || it.type.equals("SERIES", true))
+            }
+            .distinctBy { it.seriesId }
+            .take(8)
+
+        val out = mutableListOf<ContentItem>()
+        for (entry in latestBySeries) {
+            val sId = entry.seriesId ?: continue
+            val series = repository.getSeriesById(sId)
+            val episodes = repository.getEpisodes(sId).first()
+            if (episodes.isNotEmpty()) {
+                val watchedIdx = episodes.indexOfFirst { ep ->
+                    ep.episodeId == entry.contentId ||
+                        (entry.seasonNumber != null && entry.episodeNumber != null &&
+                            ep.seasonNumber == entry.seasonNumber && ep.episodeNumber == entry.episodeNumber)
+                }
+                val isFinished = entry.completed ||
+                    (entry.durationMs > 0 && entry.positionMs >= (entry.durationMs * 0.90f))
+                val target = when {
+                    watchedIdx >= 0 && isFinished -> episodes.getOrNull(watchedIdx + 1)
+                    watchedIdx >= 0 -> episodes.getOrNull(watchedIdx)
+                    else -> episodes.firstOrNull()
+                }
+                if (target != null) {
+                    val seriesLabel = series?.name ?: entry.seriesName ?: entry.name
+                    out.add(
+                        ContentItem(
+                            id = target.episodeId,
+                            title = "$seriesLabel • S${target.seasonNumber}E${target.episodeNumber}",
+                            posterUrl = target.cover ?: series?.cover ?: entry.posterUrl,
+                            type = ContentType.EPISODE,
+                            streamUrl = target.streamUrl,
+                            seriesId = target.seriesId,
+                            seasonNumber = target.seasonNumber,
+                            episodeNumber = target.episodeNumber
+                        )
+                    )
+                    continue
+                }
+            }
+            if (series != null) {
+                out.add(series.toContentItem())
+            }
+        }
+        return out
+    }
+
+    private suspend fun buildPersonalizedItems(
+        history: List<WatchHistoryEntity>,
+        favorites: List<FavoriteEntity>,
+        topMovies: List<MovieEntity>,
+        topSeries: List<SeriesEntity>
+    ): List<ContentItem> {
+        val watchedIds = history.map { it.contentId }.toHashSet()
+        val watchedSeriesIds = history.mapNotNull { it.seriesId }.toHashSet()
+        val preferredGenres = mutableSetOf<String>()
+
+        history.take(8).forEach { entry ->
+            if (entry.type.equals("MOVIE", true)) {
+                repository.getMovieById(entry.contentId)?.genre?.split(",", "/", "|")
+                    ?.map { it.trim().lowercase() }
+                    ?.filter { it.isNotBlank() }
+                    ?.let { preferredGenres.addAll(it) }
+            } else if (!entry.seriesId.isNullOrBlank()) {
+                repository.getSeriesById(entry.seriesId)?.genre?.split(",", "/", "|")
+                    ?.map { it.trim().lowercase() }
+                    ?.filter { it.isNotBlank() }
+                    ?.let { preferredGenres.addAll(it) }
+            }
+        }
+        favorites.take(8).forEach { fav ->
+            if (fav.contentType.equals("movie", true)) {
+                repository.getMovieById(fav.contentId)?.genre?.split(",", "/", "|")
+                    ?.map { it.trim().lowercase() }
+                    ?.filter { it.isNotBlank() }
+                    ?.let { preferredGenres.addAll(it) }
+            } else if (fav.contentType.equals("series", true)) {
+                repository.getSeriesById(fav.contentId)?.genre?.split(",", "/", "|")
+                    ?.map { it.trim().lowercase() }
+                    ?.filter { it.isNotBlank() }
+                    ?.let { preferredGenres.addAll(it) }
+            }
+        }
+
+        val scoredMovies = topMovies
+            .filterNot { watchedIds.contains(it.movieId) }
+            .sortedByDescending { movie ->
+                val genreMatch = movie.genre?.split(",", "/", "|")
+                    ?.count { preferredGenres.contains(it.trim().lowercase()) } ?: 0
+                (genreMatch * 5.0) + (movie.rating ?: 0.0)
+            }
+            .map { it.toContentItem() }
+
+        val scoredSeries = topSeries
+            .filterNot { it.seriesId in watchedIds || it.seriesId in watchedSeriesIds }
+            .sortedByDescending { series ->
+                val genreMatch = series.genre?.split(",", "/", "|")
+                    ?.count { preferredGenres.contains(it.trim().lowercase()) } ?: 0
+                (genreMatch * 5.0) + (series.rating ?: 0.0)
+            }
+            .map { it.toContentItem() }
+
+        return interleaveContentItems(scoredMovies, scoredSeries).take(12)
     }
 
     private fun updateRow(key: String, row: ContentRow?) {
@@ -235,11 +490,8 @@ class HomeViewModel @Inject constructor(
         } else {
             rowCache[key] = row
         }
-        val rows = rowOrder.mapNotNull { rowCache[it] }
-        _contentRows.value = rows
-        _contentRowsLiveData.value = rows
-        if (rows.isNotEmpty()) {
-            setLoading(false)
+        if (key in activeRowOrder()) {
+            publishRowsForActiveLens()
         }
     }
 
@@ -252,6 +504,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             val snapshot = repository.getContentSnapshot(server.id)
             val syncState = repository.getServerSyncState(server.id)
+            if (_activeServer.value?.id != server.id) return@launch
             _dashboardState.value = HomeDashboardState(
                 sourceName = com.mo.moplayer.data.util.ProviderSourceUrlParser.displayName(server.name, server.serverUrl),
                 sourceType = server.serverType,
@@ -325,7 +578,12 @@ class HomeViewModel @Inject constructor(
         posterUrl = streamIcon,
         rating = rating,
         type = ContentType.MOVIE,
-        streamUrl = streamUrl
+        streamUrl = streamUrl,
+        year = year?.takeIf { it.isNotBlank() } ?: releaseDate?.take(4)?.takeIf { it.isNotBlank() },
+        genre = genre?.takeIf { it.isNotBlank() },
+        plot = plot?.takeIf { it.isNotBlank() },
+        duration = duration?.takeIf { it.isNotBlank() },
+        backdropUrl = backdrop?.takeIf { it.isNotBlank() }
     )
     
     private fun SeriesEntity.toContentItem() = ContentItem(
@@ -333,7 +591,11 @@ class HomeViewModel @Inject constructor(
         title = name,
         posterUrl = cover,
         rating = rating,
-        type = ContentType.SERIES
+        type = ContentType.SERIES,
+        year = releaseDate?.take(4)?.takeIf { it.isNotBlank() },
+        genre = genre?.takeIf { it.isNotBlank() },
+        plot = plot?.takeIf { it.isNotBlank() },
+        backdropUrl = backdrop?.takeIf { it.isNotBlank() }
     )
 
     private fun ChannelEntity.toContentItem() = ContentItem(
@@ -348,7 +610,7 @@ class HomeViewModel @Inject constructor(
         id = contentId,
         title = name,
         posterUrl = posterUrl,
-        type = if (type == "MOVIE") ContentType.MOVIE else ContentType.EPISODE,
+        type = if (type.equals("MOVIE", ignoreCase = true)) ContentType.MOVIE else ContentType.EPISODE,
         streamUrl = null,
         progress = if (durationMs > 0) ((positionMs * 100) / durationMs).toInt() else 0,
         savedPosition = positionMs,
@@ -394,7 +656,12 @@ data class ContentItem(
     val seriesId: String? = null, // For episodes
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
-    val favoriteId: Long? = null
+    val favoriteId: Long? = null,
+    val year: String? = null,
+    val genre: String? = null,
+    val plot: String? = null,
+    val duration: String? = null,
+    val backdropUrl: String? = null
 )
 
 data class HomeDashboardState(
@@ -408,6 +675,10 @@ data class HomeDashboardState(
     val lastRefreshAt: Long? = null,
     val syncStatus: String = "IDLE"
 )
+
+enum class HomeLens {
+    OVERVIEW, FOR_YOU, LIVE_AND_SAVED
+}
 
 enum class ContentRowType {
     MOVIES, SERIES, CHANNELS, FAVORITES, MIXED, CONTINUE_WATCHING

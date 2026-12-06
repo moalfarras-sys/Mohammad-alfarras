@@ -23,7 +23,6 @@ import com.mo.moplayer.ui.movies.adapters.MovieAdapter
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.widgets.AnimatedBackground
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
-import com.mo.moplayer.util.LayoutHelper
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.LoadState
 import kotlinx.coroutines.Job
@@ -310,6 +309,7 @@ class MoviesActivity : BaseTvActivity() {
     }
 
     private fun setupSearchButton() {
+        binding.btnBack.setOnClickListener { finish() }
         binding.btnSearch.setOnClickListener {
             openSearch()
         }
@@ -381,6 +381,7 @@ class MoviesActivity : BaseTvActivity() {
             kotlinx.coroutines.flow.combine(tvUiPreferences.layoutStyle, tvUiPreferences.posterSize) { layoutStyle, posterSize ->
                 layoutStyle to posterSize
             }.collect { (layoutStyle, posterSize) ->
+                movieAdapter.setLayoutStyle(layoutStyle)
                 val metrics = tvUiPreferences.posterMetrics(posterSize)
                 binding.rvMovies.layoutManager =
                     if (layoutStyle == com.mo.moplayer.util.TvUiPreferences.LayoutStyle.GRID) {
@@ -397,7 +398,9 @@ class MoviesActivity : BaseTvActivity() {
             binding.loadingOverlay.visibility = if (isRefreshing) View.VISIBLE else View.GONE
 
             if (loadState.refresh is LoadState.NotLoading) {
-                if (movieAdapter.itemCount == 0) {
+                val count = movieAdapter.itemCount
+                binding.tvItemCount.text = if (count > 0) getString(R.string.favorites_count_format, count) else ""
+                if (count == 0) {
                     binding.networkErrorView.showEmpty(
                         title = getString(R.string.movies_empty_title),
                         message = getString(R.string.movies_empty_subtitle),
@@ -537,11 +540,6 @@ class MoviesActivity : BaseTvActivity() {
                 startActivity(Intent(this, com.mo.moplayer.ui.settings.SettingsActivity::class.java))
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_SEARCH -> {
                 openSearch()
                 return true
@@ -562,6 +560,9 @@ class MoviesActivity : BaseTvActivity() {
 
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateThemeColor(color)
+        }
         // Update adapter colors for focused items
         if (::movieAdapter.isInitialized) {
             movieAdapter.updateThemeColor(color)

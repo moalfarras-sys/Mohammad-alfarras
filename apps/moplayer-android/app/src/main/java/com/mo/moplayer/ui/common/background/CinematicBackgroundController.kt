@@ -9,6 +9,7 @@ import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 enum class BackgroundVisualMode {
     CINEMATIC_ANIMATED,
     CITY_WALLPAPER_LOGIN,
+    HOME_CITY_WALLPAPER,
     WEATHER_REACTIVE,
     REDUCED_MOTION
 }
@@ -28,8 +29,7 @@ object CinematicBackgroundController {
         if (background == null) return
         background.setTvOptimizationMode(true)
         background.setCinematicMode(true)
-        background.setAnimationEnabled(true)
-        background.resumeAnimation()
+        // Animation permission belongs to the user's setting and device/motion policy.
     }
 
     fun resolveProfile(mode: BackgroundVisualMode): BackgroundProfile {
@@ -38,8 +38,16 @@ object CinematicBackgroundController {
                 mode = mode,
                 showWallpaper = true,
                 wallpaperAlpha = 1f,
-                scrimAlpha = 0.58f,
-                weatherAlpha = 0.34f,
+                scrimAlpha = 0.36f,
+                weatherAlpha = 0.42f,
+                cinematicMode = true
+            )
+            BackgroundVisualMode.HOME_CITY_WALLPAPER -> BackgroundProfile(
+                mode = mode,
+                showWallpaper = true,
+                wallpaperAlpha = 1f,
+                scrimAlpha = 0.55f,
+                weatherAlpha = 1f,
                 cinematicMode = true
             )
             BackgroundVisualMode.WEATHER_REACTIVE -> BackgroundProfile(
@@ -47,7 +55,7 @@ object CinematicBackgroundController {
                 showWallpaper = false,
                 wallpaperAlpha = 0f,
                 scrimAlpha = 0.42f,
-                weatherAlpha = 0.34f,
+                weatherAlpha = 1f,
                 cinematicMode = true
             )
             BackgroundVisualMode.REDUCED_MOTION -> BackgroundProfile(
@@ -55,7 +63,7 @@ object CinematicBackgroundController {
                 showWallpaper = false,
                 wallpaperAlpha = 0f,
                 scrimAlpha = 0.54f,
-                weatherAlpha = 0.18f,
+                weatherAlpha = 0.38f,
                 cinematicMode = false
             )
             BackgroundVisualMode.CINEMATIC_ANIMATED -> BackgroundProfile(
@@ -63,7 +71,7 @@ object CinematicBackgroundController {
                 showWallpaper = false,
                 wallpaperAlpha = 0f,
                 scrimAlpha = 0.44f,
-                weatherAlpha = 0.26f,
+                weatherAlpha = 0.40f,
                 cinematicMode = true
             )
         }
@@ -92,10 +100,11 @@ object CinematicBackgroundController {
         if (weatherOverlay == null) return
         val profile = resolveProfile(mode)
         weatherOverlay.alpha = profile.weatherAlpha
-        val ambientTop = blendColor(Color.parseColor("#152447"), accentColor, 0.14f)
+        val ambientTop = blendColor(Color.parseColor("#112645"), accentColor, 0.18f)
+        val horizonTint = blendColor(Color.parseColor("#47A8D6"), accentColor, 0.25f)
         weatherOverlay.setAccentPalette(
             primaryColor = ambientTop,
-            horizonColor = Color.parseColor("#D9B86A")
+            horizonColor = horizonTint
         )
     }
 

@@ -6,6 +6,7 @@
     android:layout_width="204dp"
     android:layout_height="match_parent"
     android:background="@drawable/bg_cinematic_surface"
+    android:tag="appearance_panel"
     android:visibility="gone"
     tools:visibility="visible">
 
@@ -152,7 +153,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:textColor="@color/htc_accent_green"
+                    android:tag="accent_text"
+                    android:textColor="@color/cinematic_cyan"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:visibility="gone"
@@ -191,6 +193,7 @@
             <!-- Plot/Description -->
             <TextView
                 android:id="@+id/tvPreviewPlot"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -259,10 +262,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="38dp"
                     android:background="@drawable/bg_button_play"
+                    app:backgroundTint="@null"
                     android:drawablePadding="8dp"
                     android:drawableStart="@drawable/ic_play"
                     android:drawableTint="@color/htc_pure_black"
                     android:focusable="true"
+                    android:tag="dynamic_button"
                     android:text="@string/preview_play"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_pure_black"
@@ -276,10 +281,12 @@
                     android:layout_height="36dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_button_secondary"
+                    app:backgroundTint="@null"
                     android:drawablePadding="6dp"
                     android:drawableStart="@drawable/ic_play"
                     android:drawableTint="@color/htc_text_primary"
                     android:focusable="true"
+                    android:tag="secondary_button"
                     android:text="@string/preview_resume"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_text_primary"
@@ -304,6 +311,7 @@
                         android:contentDescription="@string/movie_add_favorite"
                         android:focusable="true"
                         android:src="@drawable/ic_favorite_border"
+                        android:tag="living_control"
                         app:tint="@color/htc_text_primary" />
 
                     <!-- Trailer Button -->
@@ -314,10 +322,12 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_secondary"
+                        app:backgroundTint="@null"
                         android:drawablePadding="5dp"
                         android:drawableStart="@drawable/ic_play"
                         android:drawableTint="@color/htc_text_primary"
                         android:focusable="true"
+                        android:tag="secondary_button"
                         android:text="@string/preview_trailer"
                         android:textAllCaps="false"
                         android:textColor="@color/htc_text_primary"

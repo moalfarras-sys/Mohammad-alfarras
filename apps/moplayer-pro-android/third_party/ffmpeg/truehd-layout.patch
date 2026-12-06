@@ -1,0 +1,47 @@
+diff --git a/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc b/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
+index 4dd42aa..c128f8e 100644
+--- a/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
++++ b/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
+@@ -17,6 +17,8 @@
+ #include <jni.h>
+ #include <stdlib.h>
+ 
++// Modified by MoPlayer Pro on 2026-11-12: initialize TrueHD channel layout
++// from the input format and preserve it across flushes (upstream issue #1843).
+ extern "C" {
+ #ifdef __cplusplus
+ #define __STDC_CONSTANT_MACROS
+@@ -192,23 +194,6 @@ jlong ffmpegReset(JNIEnv* env, jobject thiz, jlong jContext,
+     return 0L;
+   }
+ 
+-  AVCodecID codecId = context->codec_id;
+-  if (codecId == AV_CODEC_ID_TRUEHD) {
+-    jboolean outputFloat =
+-        (jboolean)(context->request_sample_fmt == OUTPUT_FORMAT_PCM_FLOAT);
+-    // Release and recreate the context if the codec is TrueHD.
+-    // TODO: Figure out why flushing doesn't work for this codec.
+-    releaseContext(context);
+-    const AVCodec* codec = avcodec_find_decoder(codecId);
+-    if (!codec) {
+-      LOGE("Unexpected error finding codec %d.", codecId);
+-      return 0L;
+-    }
+-    return (jlong)createContext(env, codec, extraData, outputFloat,
+-                                /* rawSampleRate= */ -1,
+-                                /* rawChannelCount= */ -1);
+-  }
+-
+   avcodec_flush_buffers(context);
+   return (jlong)context;
+ }
+@@ -252,7 +237,8 @@ AVCodecContext* createContext(JNIEnv* env, const AVCodec* codec,
+     env->GetByteArrayRegion(extraData, 0, size, (jbyte*)context->extradata);
+   }
+   if (context->codec_id == AV_CODEC_ID_PCM_MULAW ||
+-      context->codec_id == AV_CODEC_ID_PCM_ALAW) {
++      context->codec_id == AV_CODEC_ID_PCM_ALAW ||
++      context->codec_id == AV_CODEC_ID_TRUEHD) {
+     context->sample_rate = rawSampleRate;
+     av_channel_layout_default(&context->ch_layout, rawChannelCount);
+   }

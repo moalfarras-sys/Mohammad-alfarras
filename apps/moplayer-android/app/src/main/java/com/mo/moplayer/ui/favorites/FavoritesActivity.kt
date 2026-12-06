@@ -6,19 +6,22 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.FavoriteEntity
+import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.databinding.ActivityFavoritesBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.ContentMenuDetails
 import com.mo.moplayer.ui.common.ContentMenuHelper
-import com.mo.moplayer.data.repository.IptvRepository
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.SeriesDetailActivity
-import com.mo.moplayer.util.LayoutHelper
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import com.mo.moplayer.util.FocusStyleHelper
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -36,17 +39,77 @@ class FavoritesActivity : BaseTvActivity() {
     lateinit var recyclerViewOptimizer: com.mo.moplayer.util.RecyclerViewOptimizer
 
     private lateinit var favoritesAdapter: com.mo.moplayer.ui.favorites.adapters.FavoriteAdapter
+    private var allFavorites: List<FavoriteEntity> = emptyList()
+    private var selectedFilter: String? = null
+    private var initialFocusDone = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityFavoritesBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // The list must exist before the default filter is applied, or opening Favorites crashes.
         setupRecyclerView()
+        setupHeaderAndFilters()
         observeViewModel()
 
         binding.animatedBackground.pauseAnimation()
         binding.root.postDelayed({ binding.animatedBackground.resumeAnimation() }, 260L)
+    }
+
+    private fun setupHeaderAndFilters() {
+        binding.btnBack.setOnClickListener { finish() }
+        binding.chipFavAll.setOnClickListener { selectFavoritesFilter(null) }
+        binding.chipFavChannels.setOnClickListener { selectFavoritesFilter("channel") }
+        binding.chipFavMovies.setOnClickListener { selectFavoritesFilter("movie") }
+        binding.chipFavSeries.setOnClickListener { selectFavoritesFilter("series") }
+        selectFavoritesFilter(null)
+    }
+
+    private fun selectFavoritesFilter(filter: String?) {
+        selectedFilter = filter
+        updateFilterChipStyles(getAccentColor(), themeManager.appearance.value)
+        applyFavoritesFilter(shouldAutoFocus = false)
+    }
+
+    private fun updateFilterChipStyles(color: Int, appearance: ClassicAppearance) {
+        if (!::binding.isInitialized) return
+        val chips = listOf(
+            binding.chipFavAll to null,
+            binding.chipFavChannels to "channel",
+            binding.chipFavMovies to "movie",
+            binding.chipFavSeries to "series"
+        )
+        chips.forEach { (chip, tag) ->
+            val selected = selectedFilter == tag
+            chip.isSelected = selected
+            if (color != 0) {
+                val padL = chip.paddingLeft
+                val padT = chip.paddingTop
+                val padR = chip.paddingRight
+                val padB = chip.paddingBottom
+                chip.background = FocusStyleHelper.createChipBackground(this, color, appearance)
+                chip.setPadding(padL, padT, padR, padB)
+                chip.setTextColor(
+                    if (selected) FocusStyleHelper.readableForegroundColor(color)
+                    else ContextCompat.getColor(this, R.color.htc_text_primary)
+                )
+            }
+        }
+        if (color != 0) {
+            val padL = binding.tvFavoritesCount.paddingLeft
+            val padT = binding.tvFavoritesCount.paddingTop
+            val padR = binding.tvFavoritesCount.paddingRight
+            val padB = binding.tvFavoritesCount.paddingBottom
+            binding.tvFavoritesCount.background = FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 32,
+                strokeAlpha = 96,
+                cornerRadiusDp = 999f,
+                density = resources.displayMetrics.density
+            )
+            binding.tvFavoritesCount.setPadding(padL, padT, padR, padB)
+        }
     }
 
     override fun getAnimatedBackground() = binding.animatedBackground
@@ -57,7 +120,7 @@ class FavoritesActivity : BaseTvActivity() {
                 handleFavoriteClick(favorite)
             },
             onItemLongClick = { favorite ->
-                viewModel.removeFavorite(favorite)
+                showFavoriteContextMenu(favorite)
             },
             onItemLongPress = { favorite ->
                 showFavoriteContextMenu(favorite)
@@ -85,20 +148,37 @@ class FavoritesActivity : BaseTvActivity() {
 
     private fun observeViewModel() {
         viewModel.favorites.observe(this) { favorites ->
-            favoritesAdapter.submitList(favorites)
-
-            if (favorites.isEmpty()) {
-                binding.emptyState.visibility = View.VISIBLE
-                binding.rvFavorites.visibility = View.GONE
-            } else {
-                binding.emptyState.visibility = View.GONE
-                binding.rvFavorites.visibility = View.VISIBLE
-                focusFirstFavorite()
-            }
+            allFavorites = favorites
+            applyFavoritesFilter(shouldAutoFocus = !initialFocusDone)
+            initialFocusDone = true
         }
 
         viewModel.isLoading.observe(this) { isLoading ->
             binding.loadingOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun applyFavoritesFilter(shouldAutoFocus: Boolean) {
+        if (!::favoritesAdapter.isInitialized) return
+        val filter = selectedFilter
+        val filtered = if (filter == null) {
+            allFavorites
+        } else {
+            allFavorites.filter { it.contentType.equals(filter, ignoreCase = true) }
+        }
+        favoritesAdapter.submitList(filtered)
+        binding.tvFavoritesCount.isVisible = filtered.isNotEmpty()
+        binding.tvFavoritesCount.text = getString(R.string.favorites_count_format, filtered.size)
+
+        if (filtered.isEmpty()) {
+            binding.emptyState.visibility = View.VISIBLE
+            binding.rvFavorites.visibility = View.GONE
+        } else {
+            binding.emptyState.visibility = View.GONE
+            binding.rvFavorites.visibility = View.VISIBLE
+            if (shouldAutoFocus) {
+                focusFirstFavorite()
+            }
         }
     }
 
@@ -189,11 +269,6 @@ class FavoritesActivity : BaseTvActivity() {
                 startActivity(Intent(this, com.mo.moplayer.ui.search.SearchActivity::class.java))
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
         }
         return super.onKeyDown(keyCode, event)
     }
@@ -214,6 +289,12 @@ class FavoritesActivity : BaseTvActivity() {
         if (::favoritesAdapter.isInitialized) {
             favoritesAdapter.updateThemeColor(color)
         }
+        updateFilterChipStyles(color, themeManager.appearance.value)
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        updateFilterChipStyles(getAccentColor(), appearance)
     }
 
     private companion object {

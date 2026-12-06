@@ -6,9 +6,16 @@
     android:layout_height="match_parent"
     android:background="@color/cinematic_bg_base">
 
+    <!-- Shared backdrop: the user's wallpaper or appearance background, like every library screen. -->
+    <com.mo.moplayer.ui.widgets.AnimatedBackground
+        android:id="@+id/animatedBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:alpha="0.62"
         android:background="@drawable/bg_live_cinematic_base" />
 
     <LinearLayout
@@ -26,6 +33,18 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/selector_tv_button"
+                android:contentDescription="@string/cd_back"
+                android:focusable="true"
+                android:src="@drawable/ic_back"
+                android:tag="living_control"
+                app:tint="@color/liquid_text_primary" />
+
             <ImageView
                 android:layout_width="26dp"
                 android:layout_height="26dp"
@@ -38,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:tag="accent_text"
                 android:text="@string/epg_guide_title"
                 android:textColor="@color/liquid_text_primary"
@@ -68,6 +87,7 @@
                 android:id="@+id/btnPrevDay"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:tag="living_control"
                 android:background="@drawable/selector_tv_button"
                 android:contentDescription="@string/epg_prev_day"
                 android:focusable="true"
@@ -79,7 +99,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="6dp"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:gravity="center"
                 android:minWidth="148dp"
                 android:textColor="@color/liquid_text_primary"
@@ -91,6 +111,7 @@
                 android:id="@+id/btnNextDay"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:tag="living_control"
                 android:background="@drawable/selector_tv_button"
                 android:contentDescription="@string/epg_next_day"
                 android:focusable="true"
@@ -105,7 +126,7 @@
                 android:background="@drawable/bg_epg_chip"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:gravity="center"
                 android:paddingHorizontal="16dp"
                 android:text="@string/epg_jump_now"
@@ -118,7 +139,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:fontFamily="@font/dmsans_regular"
+                android:fontFamily="@font/ui_body_regular"
                 android:tag="accent_text"
                 android:textColor="@color/liquid_accent_primary"
                 android:textSize="26sp"
@@ -220,10 +241,12 @@
 
         <!-- ===== Focused-program details ===== -->
         <LinearLayout
+            android:id="@+id/epgDetailsPanel"
             android:layout_width="match_parent"
             android:layout_height="@dimen/epg_details_height"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_panel_floating_glass"
+            android:tag="appearance_panel"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingVertical="12dp">
@@ -238,7 +261,8 @@
                     android:id="@+id/tvDetailTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/dmsans_medium"
+                    android:fontFamily="@font/ui_body_medium"
+                    android:tag="accent_text"
                     android:textColor="@color/liquid_accent_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -269,11 +293,12 @@
 
             <TextView
                 android:id="@+id/tvDetailTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/dmsans_medium"
+                android:fontFamily="@font/ui_body_medium"
                 android:maxLines="1"
                 android:textColor="@color/liquid_text_primary"
                 android:textSize="17sp"
@@ -282,6 +307,7 @@
 
             <TextView
                 android:id="@+id/tvDetailDescription"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"

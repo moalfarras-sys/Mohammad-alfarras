@@ -2,6 +2,8 @@ package com.mo.moplayer.ui.livetv
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -10,14 +12,20 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -31,7 +39,9 @@ import com.mo.moplayer.databinding.ActivityLiveTvBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.ContentMenuDetails
 import com.mo.moplayer.ui.common.ContentMenuHelper
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.util.DevicePerformance
+import com.mo.moplayer.util.FocusStyleHelper
 import com.mo.moplayer.util.PlayerLauncher
 import com.mo.moplayer.ui.livetv.adapters.ChannelTiviMateAdapter
 import com.mo.moplayer.ui.livetv.adapters.GroupAdapter
@@ -50,6 +60,9 @@ import org.videolan.libvlc.MediaPlayer
 
 @AndroidEntryPoint
 class LiveTvActivity : BaseTvActivity() {
+    override fun getAnimatedBackground(): com.mo.moplayer.ui.widgets.AnimatedBackground? =
+        if (::binding.isInitialized) binding.animatedBackground else null
+
 
     override val screenId: String = "livetv"
 
@@ -159,8 +172,7 @@ class LiveTvActivity : BaseTvActivity() {
         setupGroupList()
         setupChannelList()
         setupTouchSupport()
-        startClockUpdate()
-        binding.btnOpenGuide.setOnClickListener { launchGuide() }
+        setupSearchAndQuickActions()
 
         // Check for direct channel navigation
         intent.getStringExtra(EXTRA_CHANNEL_ID)?.let { channelId ->
@@ -265,6 +277,7 @@ class LiveTvActivity : BaseTvActivity() {
     private val RETRY_BACKOFF_MS = LivePlaybackRetryPolicy.DEFAULT_BASE_DELAY_MS
     private var retryScheduled = false
     private var currentChannel: ChannelEntity? = null
+    private var focusedOrCurrentChannel: ChannelEntity? = null
     private var activePlayRequestToken = 0L
     private var activePlaybackToken = 0L
     private var lastChannelSwitchStartedAtMs = 0L
@@ -276,8 +289,35 @@ class LiveTvActivity : BaseTvActivity() {
     private var previewViewsAttached = false
     private var isDestroying = false
     private var isSurfaceReadyForMain = true
+    private var resumeChannelOnForeground = false
+    private var openTimeoutRunnable: Runnable? = null
 
     private var lastChannelFocusAtMs = 0L
+
+    private fun scheduleLiveOpenTimeout(requestToken: Long) {
+        cancelLiveOpenTimeout()
+        val timeoutMs = if (retryCount == 0) 15_000L else 10_000L
+        openTimeoutRunnable = Runnable {
+            if (
+                requestToken != activePlaybackToken ||
+                hasStartedPlayback ||
+                isDestroying ||
+                isFinishing ||
+                isDestroyed
+            ) {
+                return@Runnable
+            }
+            android.util.Log.w("LiveTvActivity", "Live stream open timed out after ${timeoutMs}ms (retry=$retryCount)")
+            runCatching { mediaPlayer?.stop() }
+            setLoadingOverlayVisible(false)
+            handleStreamError()
+        }.also { handler.postDelayed(it, timeoutMs) }
+    }
+
+    private fun cancelLiveOpenTimeout() {
+        openTimeoutRunnable?.let(handler::removeCallbacks)
+        openTimeoutRunnable = null
+    }
 
     private fun initVLC() {
         try {
@@ -446,6 +486,7 @@ class LiveTvActivity : BaseTvActivity() {
                             when (event.type) {
                                 MediaPlayer.Event.Playing -> {
                                     hasStartedPlayback = true
+                                    cancelLiveOpenTimeout()
                                     if (overlayVisible) resetOverlayTimeout()
                                     handler.removeCallbacks(rebufferShowRunnable)
                                     binding.vlcVideoLayout.visibility = View.VISIBLE
@@ -468,10 +509,12 @@ class LiveTvActivity : BaseTvActivity() {
                                     setLiveRebufferingState(event.buffering < 100f)
                                 }
                                 MediaPlayer.Event.EncounteredError -> {
+                                    cancelLiveOpenTimeout()
                                     setLoadingOverlayVisible(false)
                                     handleStreamError()
                                 }
                                 MediaPlayer.Event.EndReached -> {
+                                    cancelLiveOpenTimeout()
                                     handleStreamError()
                                 }
                                 MediaPlayer.Event.Vout -> {
@@ -545,6 +588,7 @@ class LiveTvActivity : BaseTvActivity() {
             } ?: return@launch
             // Invalidate the pending retry and any late player events for this attempt.
             activePlaybackToken++
+            cancelLiveOpenTimeout()
             retryScheduled = false
             retryCount = 0
             runCatching { mediaPlayer?.stop() }
@@ -879,6 +923,9 @@ class LiveTvActivity : BaseTvActivity() {
                 message = message,
                 showRetry = true
         )
+        binding.networkErrorView.showSecondaryAction(getString(R.string.stream_diagnostics)) {
+            showLiveStreamDiagnostics()
+        }
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
     }
 
@@ -1060,7 +1107,7 @@ class LiveTvActivity : BaseTvActivity() {
                             resetOverlayTimeout()
                         },
                         onFavoriteClick = { channel ->
-                            viewModel.toggleFavorite()
+                            viewModel.toggleFavorite(channel)
                             resetOverlayTimeout()
                         },
                         onChannelLongClick = { channel ->
@@ -1110,6 +1157,8 @@ class LiveTvActivity : BaseTvActivity() {
                 toggleOverlay()
             }
         }
+        binding.vlcVideoLayout.isFocusable = false
+        binding.vlcVideoLayout.isFocusableInTouchMode = false
 
         // Click on dark overlay to hide the menu
         // This provides an intuitive way to dismiss the overlay by tapping outside the panels
@@ -1118,6 +1167,8 @@ class LiveTvActivity : BaseTvActivity() {
                 hideOverlay()
             }
         }
+        binding.darkOverlay.isFocusable = false
+        binding.darkOverlay.isFocusableInTouchMode = false
 
         // Prevent clicks on the overlay panels from closing the overlay
         // This allows interaction with channel and group lists
@@ -1126,6 +1177,8 @@ class LiveTvActivity : BaseTvActivity() {
             // Keep overlay visible when clicking inside the panels
             resetOverlayTimeout()
         }
+        binding.fullScreenOverlay.isFocusable = false
+        binding.fullScreenOverlay.isFocusableInTouchMode = false
     }
 
     private fun updatePreviewPanel(channel: ChannelEntity) {
@@ -1165,6 +1218,8 @@ class LiveTvActivity : BaseTvActivity() {
         binding.tvChannelNumber.visibility = if (channelIndex != null) View.VISIBLE else View.GONE
         binding.tvChannelNumber.text = channelIndex?.toString().orEmpty()
         binding.tvChannelName.text = channel.name
+        focusedOrCurrentChannel = channel
+        updateQuickActionsState(channel)
 
         // Load EPG for focused channel
         viewModel.loadEpgForChannel(channel)
@@ -1217,6 +1272,7 @@ class LiveTvActivity : BaseTvActivity() {
                                     }
                                 }
                         )
+                        errorView.hideSecondaryAction()
                         errorView.showError(
                                 title = getString(R.string.error_connection),
                                 message = networkErrorHandler.getLocalizedErrorMessage(error),
@@ -1227,6 +1283,19 @@ class LiveTvActivity : BaseTvActivity() {
                     }
                 }
             }
+        }
+
+        viewModel.favoriteChannelIds.observe(this) { favoriteIds ->
+            channelAdapter.setFavorites(favoriteIds)
+            updateQuickActionsState(focusedOrCurrentChannel ?: currentChannel)
+        }
+
+        viewModel.channelNowEpg.observe(this) { epgMap ->
+            channelAdapter.setEpgPrograms(epgMap)
+        }
+
+        viewModel.favoritesOnly.observe(this) { enabled ->
+            updateFavoritesFilterUi(enabled == true)
         }
 
         viewModel.categories.observe(this) { categories ->
@@ -1241,7 +1310,9 @@ class LiveTvActivity : BaseTvActivity() {
 
         viewModel.categoryChannelTotal.observe(this) { total ->
             val loaded = viewModel.filteredChannels.value?.size ?: 0
-            binding.tvChannelCount.text = getString(R.string.channel_count_format, maxOf(loaded, total))
+            val isFiltering = viewModel.favoritesOnly.value == true || !viewModel.searchQuery.value.isNullOrBlank()
+            val displayCount = if (isFiltering) loaded else maxOf(loaded, total)
+            binding.tvChannelCount.text = getString(R.string.channel_count_format, displayCount)
         }
 
         viewModel.categoryCounts.observe(this) { counts ->
@@ -1252,13 +1323,15 @@ class LiveTvActivity : BaseTvActivity() {
             // Use safe wrapper to prevent view hierarchy crashes during rapid updates
             safelyUpdateAdapter(channels, viewModel.currentChannel.value?.channelId)
 
-            // Update channel count badge
-            binding.tvChannelCount.text = getString(
-                R.string.channel_count_format,
-                maxOf(channels.size, viewModel.categoryChannelTotal.value ?: 0)
-            )
+            val isFiltering = viewModel.favoritesOnly.value == true || !viewModel.searchQuery.value.isNullOrBlank()
+            val displayCount = if (isFiltering) channels.size else maxOf(channels.size, viewModel.categoryChannelTotal.value ?: 0)
+            binding.tvChannelCount.text = getString(R.string.channel_count_format, displayCount)
 
-            if (viewModel.isLoading.value != true && channels.isEmpty()) {
+            val showInlineFilterEmpty = viewModel.isLoading.value != true && channels.isEmpty() && isFiltering
+            binding.tvChannelsFilterEmpty.visibility = if (showInlineFilterEmpty) View.VISIBLE else View.GONE
+            binding.rvChannels.visibility = if (showInlineFilterEmpty) View.GONE else View.VISIBLE
+
+            if (viewModel.isLoading.value != true && channels.isEmpty() && !isFiltering) {
                 binding.networkErrorView.showEmpty(
                         title = getString(R.string.live_tv_empty_title),
                         message = getString(R.string.live_tv_empty_subtitle),
@@ -1301,7 +1374,7 @@ class LiveTvActivity : BaseTvActivity() {
         }
 
         viewModel.isLoading.observe(this) { isLoading ->
-            binding.loadingOverlay.visibility = if (isLoading) View.VISIBLE else View.GONE
+            setLoadingOverlayVisible(isLoading)
         }
 
         // Observe EPG changes
@@ -1352,7 +1425,7 @@ class LiveTvActivity : BaseTvActivity() {
             channelSwitchCount++
             lastChannelSwitchStartedAtMs = SystemClock.uptimeMillis()
             currentChannel = channel
-            binding.loadingOverlay.visibility = View.VISIBLE
+            setLoadingOverlayVisible(true)
             // The idle card ("Press OK to open the channel browser") is only for an empty screen;
             // while a channel opens the loading spinner is shown instead.
             binding.liveIdleBackdrop.visibility = View.GONE
@@ -1371,7 +1444,7 @@ class LiveTvActivity : BaseTvActivity() {
 
             // Check if LibVLC is still null after init (failed to initialize)
             if (libVLC == null) {
-                binding.loadingOverlay.visibility = View.GONE
+                setLoadingOverlayVisible(false)
                 android.widget.Toast.makeText(
                                 this,
                                 getString(R.string.player_not_available_restart),
@@ -1424,9 +1497,10 @@ class LiveTvActivity : BaseTvActivity() {
             media.release()
             binding.vlcVideoLayout.visibility = View.VISIBLE
             mediaPlayer?.play()
+            scheduleLiveOpenTimeout(requestToken)
         } catch (e: Exception) {
             e.printStackTrace()
-            binding.loadingOverlay.visibility = View.GONE
+            setLoadingOverlayVisible(false)
             showError(getString(R.string.error_stream_failed))
         }
     }
@@ -1457,6 +1531,8 @@ class LiveTvActivity : BaseTvActivity() {
 
     private fun updateChannelInfo(channel: ChannelEntity) {
         val channelIndex = viewModel.currentChannelIndex.value?.plus(1) ?: 1
+        focusedOrCurrentChannel = channel
+        updateQuickActionsState(channel)
 
         // Update overlay panel info
         binding.tvChannelNumber.text = channelIndex.toString()
@@ -1805,13 +1881,18 @@ class LiveTvActivity : BaseTvActivity() {
     private val hideOverlayRunnable = Runnable { hideOverlay() }
 
     private fun startClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
         handler.post(clockRunnable)
+    }
+
+    private fun stopClockUpdate() {
+        handler.removeCallbacks(clockRunnable)
     }
 
     private val clockRunnable =
             object : Runnable {
                 override fun run() {
-                    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                    val time = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date())
                     binding.tvClock.text = time
                     binding.tvInfoBarClock.text = time
                     // No seconds shown; update less frequently to reduce UI churn on TV devices.
@@ -1850,6 +1931,12 @@ class LiveTvActivity : BaseTvActivity() {
                 launchGuide()
                 return true
             }
+            KeyEvent.KEYCODE_SEARCH -> {
+                if (isOverlayInteractive()) {
+                    toggleChannelSearchBar()
+                    return true
+                }
+            }
             KeyEvent.KEYCODE_MENU -> {
                 if (isOverlayInteractive() && currentChannel != null) {
                     currentChannel?.let { channel -> showContextMenu(channel) }
@@ -1872,6 +1959,7 @@ class LiveTvActivity : BaseTvActivity() {
             }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (!isOverlayInteractive()) {
+                    playbackArmed = true
                     viewModel.previousChannel()
                     showChannelInfoBriefly()
                     return true
@@ -1882,6 +1970,7 @@ class LiveTvActivity : BaseTvActivity() {
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (!isOverlayInteractive()) {
+                    playbackArmed = true
                     viewModel.nextChannel()
                     showChannelInfoBriefly()
                     return true
@@ -1890,79 +1979,73 @@ class LiveTvActivity : BaseTvActivity() {
                     // Don't consume - let RecyclerView handle navigation
                 }
             }
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (isOverlayInteractive()) {
                     resetOverlayTimeout()
-                    if (isFocusInside(binding.rvChannels)) {
-                        return focusSelectedGroup()
-                    }
-                    // Don't consume - let focus system handle panel navigation
-                }
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (isOverlayInteractive()) {
-                    resetOverlayTimeout()
-                    if (isFocusInside(binding.rvGroups)) {
-                        return focusChannelAt(0)
+                    val isRtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                    val towardChannels = if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                    val towardGroups = if (isRtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                    when {
+                        keyCode == towardGroups && isFocusInside(binding.rvChannels) -> {
+                            return focusSelectedGroup()
+                        }
+                        keyCode == towardGroups && isFocusInside(binding.channelActionsCard) -> {
+                            val idx = focusedOrCurrentChannel?.let { ch ->
+                                viewModel.filteredChannels.value?.indexOfFirst { it.channelId == ch.channelId }
+                            }?.takeIf { it >= 0 } ?: 0
+                            return focusChannelAt(idx)
+                        }
+                        keyCode == towardChannels && (isFocusInside(binding.rvGroups) || currentFocus?.id == R.id.btnOpenGuide) -> {
+                            return focusChannelAt(0)
+                        }
+                        keyCode == towardChannels && isFocusInside(binding.rvChannels) -> {
+                            return binding.btnQuickFavorite.requestFocus()
+                        }
                     }
                     // Don't consume - let focus system handle panel navigation
                 }
             }
             KeyEvent.KEYCODE_CHANNEL_UP -> {
+                playbackArmed = true
                 viewModel.previousChannel()
                 showChannelInfoBriefly()
                 return true
             }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                playbackArmed = true
                 viewModel.nextChannel()
                 showChannelInfoBriefly()
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (isOverlayInteractive()) {
-                    // Check if focus is on channels list - go back to groups
-                    if (binding.rvChannels.hasFocus()) {
-                        // Move focus to groups - find the selected group
-                        val selectedCategoryId = viewModel.selectedCategory.value
-                        val categoryIndex =
-                                if (selectedCategoryId == null) {
-                                    0
-                                } else {
-                                    viewModel.categories.value
-                                            ?.indexOfFirst { it.categoryId == selectedCategoryId }
-                                            ?.takeIf { it >= 0 }
-                                            ?: 0
-                                }
-                        binding.rvGroups.scrollToPosition(categoryIndex)
-                        binding.rvGroups.postDelayed(
-                                {
-                                    binding.rvGroups
-                                            .findViewHolderForAdapterPosition(categoryIndex)
-                                            ?.itemView
-                                            ?.requestFocus()
-                                },
-                                50
-                        )
-                        return true
-                    } else {
-                        // Focus is on groups or elsewhere - hide overlay
-                        hideOverlay()
-                        return true
-                    }
-                } else {
-                    if (maybeHandleExitOnBack()) return true
-                    finish()
-                    return true
-                }
-            }
             // Number keys for direct channel input
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> {
+                if (binding.etChannelSearch.hasFocus()) {
+                    resetOverlayTimeout()
+                    return super.onKeyDown(keyCode, event)
+                }
                 val digit = keyCode - KeyEvent.KEYCODE_0
                 handleChannelNumberInput(digit)
                 return true
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun handleBackNavigation() {
+        if (isOverlayInteractive()) {
+            if (binding.searchBarContainer.visibility == View.VISIBLE) {
+                clearOrCloseChannelSearch()
+                return
+            }
+            if (binding.rvChannels.hasFocus()) {
+                // Back moves from channels to groups before dismissing the guide.
+                focusSelectedGroup()
+            } else {
+                hideOverlay()
+            }
+            return
+        }
+        super.handleBackNavigation()
     }
 
     private fun showChannelInfoBriefly() {
@@ -1979,17 +2062,31 @@ class LiveTvActivity : BaseTvActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && isOverlayInteractive()) {
+            val isRtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val towardChannels = if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            val towardGroups = if (isRtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
             when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (!isFocusInside(binding.rvChannels)) {
+                towardChannels -> {
+                    if (isFocusInside(binding.rvGroups) || currentFocus?.id == R.id.btnOpenGuide) {
                         resetOverlayTimeout()
                         return focusChannelAt(0)
                     }
+                    if (isFocusInside(binding.rvChannels)) {
+                        resetOverlayTimeout()
+                        return binding.btnQuickFavorite.requestFocus()
+                    }
                 }
-                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                towardGroups -> {
                     if (isFocusInside(binding.rvChannels)) {
                         resetOverlayTimeout()
                         return focusSelectedGroup()
+                    }
+                    if (currentFocus?.id == R.id.btnQuickFavorite) {
+                        resetOverlayTimeout()
+                        val idx = focusedOrCurrentChannel?.let { ch ->
+                            viewModel.filteredChannels.value?.indexOfFirst { it.channelId == ch.channelId }
+                        }?.takeIf { it >= 0 } ?: 0
+                        return focusChannelAt(idx)
                     }
                 }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
@@ -2010,11 +2107,17 @@ class LiveTvActivity : BaseTvActivity() {
         super.onResume()
         isSurfaceReadyForMain = true
         attachMainViewsIfNeeded()
+        startClockUpdate()
+        if (resumeChannelOnForeground) {
+            resumeChannelOnForeground = false
+            currentChannel?.let { playChannel(it) }
+        }
     }
 
     override fun onPause() {
         super.onPause()
         isSurfaceReadyForMain = false
+        stopClockUpdate()
         stopVideoPreview()
         if (isFinishing) {
             mediaPlayer?.pause()
@@ -2024,10 +2127,20 @@ class LiveTvActivity : BaseTvActivity() {
     override fun onStop() {
         super.onStop()
         stopVideoPreview()
+        cancelLiveOpenTimeout()
         if (isFinishing) {
+            resumeChannelOnForeground = false
             activePlaybackToken++
-            mediaPlayer?.stop()
+            runCatching { mediaPlayer?.stop() }
             detachMainViewsIfNeeded()
+        } else {
+            resumeChannelOnForeground = playbackArmed && currentChannel != null
+            if (resumeChannelOnForeground) {
+                activePlaybackToken++
+                hasStartedPlayback = false
+                runCatching { mediaPlayer?.stop() }
+                detachMainViewsIfNeeded()
+            }
         }
     }
 
@@ -2049,6 +2162,7 @@ class LiveTvActivity : BaseTvActivity() {
     override fun onDestroy() {
         super.onDestroy()
         isDestroying = true
+        cancelLiveOpenTimeout()
         handler.removeCallbacksAndMessages(null)
         previewDelayHandler.removeCallbacksAndMessages(null)
         adapterUpdateHandler.removeCallbacksAndMessages(null)
@@ -2087,10 +2201,230 @@ class LiveTvActivity : BaseTvActivity() {
         )
     }
 
+    private fun setupSearchAndQuickActions() {
+        binding.btnOpenGuide.setOnClickListener { launchGuide() }
+        binding.btnFilterFavorites.setOnClickListener {
+            viewModel.toggleFavoritesOnly()
+            resetOverlayTimeout()
+        }
+        binding.btnSearchChannels.setOnClickListener {
+            toggleChannelSearchBar()
+        }
+        binding.btnClearChannelSearch.setOnClickListener {
+            clearOrCloseChannelSearch()
+        }
+        binding.etChannelSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                viewModel.searchChannels(s?.toString().orEmpty())
+                resetOverlayTimeout()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        binding.etChannelSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                hideSoftKeyboard()
+                if (channelAdapter.itemCount > 0) {
+                    focusChannelAt(0)
+                }
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.btnQuickFavorite.setOnClickListener {
+            val target = focusedOrCurrentChannel ?: currentChannel
+            viewModel.toggleFavorite(target)
+            resetOverlayTimeout()
+        }
+        binding.btnQuickCatchup.setOnClickListener {
+            openArchiveForChannel(focusedOrCurrentChannel ?: currentChannel)
+        }
+        binding.btnQuickGuide.setOnClickListener { launchGuide() }
+        binding.btnQuickOptions.setOnClickListener {
+            (focusedOrCurrentChannel ?: currentChannel)?.let(::showContextMenu)
+        }
+        updateQuickActionsFocusIds(catchupVisible = false)
+    }
+
+    private fun toggleChannelSearchBar() {
+        val opening = binding.searchBarContainer.visibility != View.VISIBLE
+        if (opening) {
+            binding.searchBarContainer.visibility = View.VISIBLE
+            binding.etChannelSearch.requestFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(binding.etChannelSearch, InputMethodManager.SHOW_IMPLICIT)
+        } else {
+            clearOrCloseChannelSearch()
+        }
+        resetOverlayTimeout()
+    }
+
+    private fun clearOrCloseChannelSearch() {
+        if (!binding.etChannelSearch.text.isNullOrEmpty()) {
+            binding.etChannelSearch.setText("")
+            viewModel.searchChannels("")
+        } else {
+            binding.searchBarContainer.visibility = View.GONE
+            hideSoftKeyboard()
+            if (channelAdapter.itemCount > 0) {
+                focusChannelAt(0)
+            } else {
+                binding.btnSearchChannels.requestFocus()
+            }
+        }
+        resetOverlayTimeout()
+    }
+
+    private fun hideSoftKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etChannelSearch.windowToken, 0)
+    }
+
+    private fun updateFavoritesFilterUi(favoritesOnly: Boolean) {
+        val accent = themeManager.currentAccentColor.value
+        val appearance = themeManager.appearance.value
+        binding.btnFilterFavorites.setImageResource(
+            if (favoritesOnly) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border
+        )
+        val tintColor = if (favoritesOnly) {
+            accent
+        } else {
+            ContextCompat.getColor(this, R.color.liquid_text_secondary)
+        }
+        ImageViewCompat.setImageTintList(binding.btnFilterFavorites, ColorStateList.valueOf(tintColor))
+        binding.btnFilterFavorites.background = FocusStyleHelper.createLivingControl(this, accent, appearance)
+    }
+
+    private fun updateQuickActionsState(channel: ChannelEntity?) {
+        val accent = themeManager.currentAccentColor.value
+        val isFav = channel != null && viewModel.favoriteChannelIds.value.orEmpty().contains(channel.channelId)
+        binding.ivQuickFavoriteIcon.setImageResource(
+            if (isFav) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border
+        )
+        val favTint = if (isFav) accent else ContextCompat.getColor(this, R.color.liquid_text_primary)
+        ImageViewCompat.setImageTintList(binding.ivQuickFavoriteIcon, ColorStateList.valueOf(favTint))
+        binding.tvQuickFavoriteLabel.setText(
+            if (isFav) R.string.live_tv_action_favorited else R.string.live_tv_action_favorite
+        )
+
+        val archiveDays = channel?.tvArchiveDuration ?: 0
+        val hasArchive = channel?.tvArchive == true && archiveDays > 0
+        binding.btnQuickCatchup.visibility = if (hasArchive) View.VISIBLE else View.GONE
+        binding.tvArchiveBadge.visibility = if (hasArchive) View.VISIBLE else View.GONE
+        if (hasArchive) {
+            binding.tvArchiveBadge.text = getString(R.string.live_tv_catchup_supported, archiveDays)
+            binding.tvArchiveBadge.background = FocusStyleHelper.createBadgePill(
+                accentColor = accent,
+                fillAlpha = 42,
+                strokeAlpha = 140,
+                cornerRadiusDp = 8f,
+                density = resources.displayMetrics.density
+            )
+            binding.tvArchiveBadge.setTextColor(accent)
+        }
+        binding.tvChannelStatusHint.text = if (hasArchive) {
+            getString(R.string.live_tv_catchup_supported, archiveDays)
+        } else {
+            getString(R.string.live_tv_stream_ready)
+        }
+        updateQuickActionsFocusIds(hasArchive)
+    }
+
+    private fun updateQuickActionsFocusIds(catchupVisible: Boolean) {
+        val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        if (rtl) {
+            binding.btnQuickFavorite.nextFocusLeftId = if (catchupVisible) R.id.btnQuickCatchup else R.id.btnQuickGuide
+            binding.btnQuickFavorite.nextFocusRightId = R.id.btnSearchChannels
+            binding.btnQuickGuide.nextFocusRightId = if (catchupVisible) R.id.btnQuickCatchup else R.id.btnQuickFavorite
+            binding.btnQuickGuide.nextFocusLeftId = R.id.btnQuickOptions
+        } else {
+            binding.btnQuickFavorite.nextFocusLeftId = R.id.btnSearchChannels
+            binding.btnQuickFavorite.nextFocusRightId = if (catchupVisible) R.id.btnQuickCatchup else R.id.btnQuickGuide
+            binding.btnQuickGuide.nextFocusLeftId = if (catchupVisible) R.id.btnQuickCatchup else R.id.btnQuickFavorite
+            binding.btnQuickGuide.nextFocusRightId = R.id.btnQuickOptions
+        }
+    }
+
+    private fun openArchiveForChannel(channel: ChannelEntity?) {
+        if (channel == null || !channel.tvArchive || channel.tvArchiveDuration <= 0) {
+            Toast.makeText(this, R.string.live_tv_archive_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(
+            Intent(this, ArchiveActivity::class.java).apply {
+                putExtra(ArchiveActivity.EXTRA_CHANNEL_ID, channel.channelId)
+                putExtra(ArchiveActivity.EXTRA_CHANNEL_NAME, channel.name)
+                putExtra(ArchiveActivity.EXTRA_CHANNEL_LOGO, channel.streamIcon)
+                putExtra(ArchiveActivity.EXTRA_STREAM_ID, channel.streamId)
+                putExtra(ArchiveActivity.EXTRA_ARCHIVE_DURATION, channel.tvArchiveDuration)
+            }
+        )
+    }
+
+    private fun showLiveStreamDiagnostics() {
+        val network = getString(
+            if (isNetworkAvailable()) R.string.stream_network_connected else R.string.stream_network_offline
+        )
+        val engine = if (libVLC != null) "LibVLC" else getString(R.string.stream_engine_not_started)
+        val stream = getString(R.string.stream_kind_live)
+        val message = buildList {
+            add(getString(R.string.stream_diagnostic_network, network))
+            add(getString(R.string.stream_diagnostic_engine, engine))
+            add(getString(R.string.stream_diagnostic_source, stream))
+            add(getString(R.string.stream_diagnostic_retries, retryCount))
+            add(getString(R.string.stream_diagnostic_buffer, vlcBufferMs))
+        }.joinToString("\n")
+        android.app.AlertDialog.Builder(this, R.style.AlertDialogTheme)
+            .setTitle(R.string.stream_diagnostics)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        applyLivePanelsTheme(themeManager.currentAccentColor.value, appearance)
+    }
+
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
-        // Update adapter colors for focused items
+        applyLivePanelsTheme(color, themeManager.appearance.value)
+    }
+
+    private fun applyLivePanelsTheme(color: Int, appearance: ClassicAppearance) {
+        val panelBg = FocusStyleHelper.createPanelSurface(this, color, appearance)
+        binding.leftPanel.background = panelBg
+        binding.centerPanel.background = FocusStyleHelper.createPanelSurface(this, color, appearance)
+        binding.previewPanel.background = FocusStyleHelper.createPanelSurface(this, color, appearance)
+        binding.channelInfoBar.background = FocusStyleHelper.createPanelSurface(this, color, appearance, 14f)
+        binding.searchBarContainer.background = FocusStyleHelper.createCardSurface(this, color, appearance, 10f)
+
+        listOf(binding.channelInfoCard, binding.epgCard, binding.channelActionsCard).forEach { card ->
+            card.setCardBackgroundColor(Color.TRANSPARENT)
+            card.cardElevation = 0f
+            card.getChildAt(0)?.background = FocusStyleHelper.createCardSurface(this, color, appearance, 12f)
+        }
+
+        binding.centerAccentBar.setBackgroundColor(color)
+        binding.tvChannelCount.background = FocusStyleHelper.createBadgePill(
+            accentColor = color,
+            fillAlpha = 38,
+            strokeAlpha = 110,
+            cornerRadiusDp = 8f,
+            density = resources.displayMetrics.density
+        )
+        binding.tvChannelCount.setTextColor(ColorUtils.blendARGB(Color.WHITE, color, 0.35f))
+
+        updateFavoritesFilterUi(viewModel.favoritesOnly.value == true)
+        updateQuickActionsState(focusedOrCurrentChannel ?: currentChannel)
+
+        if (::groupAdapter.isInitialized) {
+            groupAdapter.updateTheme(color, appearance)
+        }
         if (::channelAdapter.isInitialized) {
+            channelAdapter.updateAppearance(appearance)
             channelAdapter.updateThemeColor(color)
         }
     }

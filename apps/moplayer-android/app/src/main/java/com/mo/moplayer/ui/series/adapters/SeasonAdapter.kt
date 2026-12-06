@@ -13,6 +13,7 @@ import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
 import com.mo.moplayer.databinding.ItemSeasonBinding
 import com.mo.moplayer.databinding.ItemSeasonTvBinding
+import com.mo.moplayer.util.FocusStyleHelper
 
 class SeasonAdapter(
     private val onSeasonClick: (Int) -> Unit,
@@ -21,6 +22,13 @@ class SeasonAdapter(
 
     private var selectedSeason: Int = 1
     private var isTvMode = false
+    private var themeColor: Int = 0xFF00E5FF.toInt()
+
+    fun updateThemeColor(color: Int) {
+        if (themeColor == color) return
+        themeColor = color
+        currentList.indexOf(selectedSeason).takeIf { it >= 0 }?.let { notifyItemChanged(it) }
+    }
 
     fun setSelectedSeason(season: Int) {
         val oldSelected = selectedSeason
@@ -104,8 +112,10 @@ class SeasonAdapter(
             }
             
             // Show/hide selection indicator
+            binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(themeColor)
             binding.selectionIndicator.visibility = if (isSelected) View.VISIBLE else View.GONE
             binding.seasonContainer.isSelected = isSelected
+            binding.focusGlow.background = FocusStyleHelper.createFocusGlow(themeColor, binding.root.resources.displayMetrics.density)
 
             binding.root.setOnClickListener {
                 onSeasonClick(seasonNum)
@@ -145,6 +155,7 @@ class SeasonAdapter(
             binding.tvSeasonLabel.text = binding.root.context.getString(R.string.series_season_format, seasonNum)
             
             // Show/hide selection indicator
+            binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(themeColor)
             binding.selectionIndicator.visibility = if (isSelected) View.VISIBLE else View.GONE
             binding.seasonContainer.isSelected = isSelected
 

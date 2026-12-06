@@ -15,6 +15,7 @@ import com.mo.moplayer.data.local.entity.MovieEntity
 import com.mo.moplayer.databinding.ActivityMovieDetailBinding
 import com.mo.moplayer.ui.player.PlayerActivity
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 
 @AndroidEntryPoint
 class MovieDetailActivity : BaseTvActivity() {
@@ -30,6 +31,8 @@ class MovieDetailActivity : BaseTvActivity() {
 
     private var isFavorite = false
     private var watchProgress: Int = 0
+    private var currentMovieId: String? = null
+    private var refreshProgressOnResume = false
     
     private lateinit var longPressDetector: com.mo.moplayer.ui.common.LongPressDetector
 
@@ -43,13 +46,23 @@ class MovieDetailActivity : BaseTvActivity() {
             finish()
             return
         }
+        currentMovieId = movieId
 
         setupClickListeners()
         observeViewModel()
         viewModel.loadMovie(movieId)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (refreshProgressOnResume) {
+            refreshProgressOnResume = false
+            currentMovieId?.let { viewModel.refreshWatchProgress(it) }
+        }
+    }
+
     private fun setupClickListeners() {
+        binding.btnBack.setOnClickListener { finish() }
         binding.btnPlay.setOnClickListener { playMovie() }
         binding.btnResume.setOnClickListener { resumeMovie() }
         binding.btnFavorite.setOnClickListener { toggleFavorite() }
@@ -74,10 +87,6 @@ class MovieDetailActivity : BaseTvActivity() {
                 }
                 KeyEvent.ACTION_UP -> {
                     if (longPressDetector.onKeyUp(keyCode)) {
-                        // Long press handled
-                        true
-                    } else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
-                        // Short press
                         animateButtonPress(v)
                         true
                     } else {
@@ -89,7 +98,7 @@ class MovieDetailActivity : BaseTvActivity() {
         }
 
         binding.btnResume.setOnKeyListener { v, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 animateButtonPress(v)
                 resumeMovie()
                 true
@@ -97,7 +106,7 @@ class MovieDetailActivity : BaseTvActivity() {
         }
 
         binding.btnFavorite.setOnKeyListener { v, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 animateButtonPress(v)
                 toggleFavorite()
                 true
@@ -105,7 +114,7 @@ class MovieDetailActivity : BaseTvActivity() {
         }
         
         binding.btnTrailer.setOnKeyListener { v, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && event.action == KeyEvent.ACTION_UP) {
+            if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && event.action == KeyEvent.ACTION_UP) {
                 animateButtonPress(v)
                 playTrailer()
                 true
@@ -188,7 +197,7 @@ class MovieDetailActivity : BaseTvActivity() {
         // Rating
         movie.rating?.let { rating ->
             if (rating > 0) {
-                binding.tvRating.text = String.format("%.1f", rating)
+                binding.tvRating.text = String.format(Locale.ROOT, "%.1f", rating)
             }
         }
 
@@ -267,14 +276,20 @@ class MovieDetailActivity : BaseTvActivity() {
 
     private fun launchPlayer(movie: MovieEntity, startPosition: Long) {
         val streamUrl = movie.streamUrl
-        if (streamUrl.isNullOrEmpty()) return
+        if (streamUrl.isNullOrEmpty()) {
+            Toast.makeText(this, R.string.error_stream_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
 
+        refreshProgressOnResume = true
         val intent = Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_STREAM_URL, streamUrl)
             putExtra(PlayerActivity.EXTRA_TITLE, movie.name)
             putExtra(PlayerActivity.EXTRA_TYPE, "MOVIE")
             putExtra(PlayerActivity.EXTRA_CONTENT_ID, movie.movieId)
-            putExtra("start_position", startPosition)
+            putExtra(PlayerActivity.EXTRA_POSTER_URL, movie.streamIcon)
+            putExtra(PlayerActivity.EXTRA_RESUME_POSITION, startPosition)
+            putExtra(PlayerActivity.EXTRA_START_FROM_BEGINNING, startPosition == 0L)
         }
         startActivity(intent)
     }
@@ -344,13 +359,8 @@ class MovieDetailActivity : BaseTvActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_BACK -> {
-                if (maybeHandleExitOnBack()) return true
-                finish()
-                return true
-            }
             KeyEvent.KEYCODE_MENU -> {
-                binding.btnPlay.performClick()
+                showContextMenu()
                 return true
             }
         }

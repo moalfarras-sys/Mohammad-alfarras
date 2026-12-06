@@ -1,13 +1,16 @@
 package com.mo.moplayer.ui.livetv.adapters
 
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.Log
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.widget.ImageViewCompat
-import android.content.res.ColorStateList
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -19,8 +22,10 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.databinding.ItemChannelTivimateBinding
 import com.mo.moplayer.ui.common.RemoteShortcutManager
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.common.focus.LiquidFocusDelegate
 import com.mo.moplayer.util.FocusStyleHelper
 
@@ -34,10 +39,8 @@ data class ChannelItem(
 )
 
 /**
- * TiviMate-style adapter for channels with enhanced UI
- * Features: Large logos, EPG info, favorites, quality badges
- * 
- * Uses wrapper items with playing state to avoid RecyclerView crashes during rapid channel switching
+ * TiviMate-style adapter for channels with inline Room EPG, quality badges, favorites,
+ * and unified ClassicAppearance + ThemeManager accent support.
  */
 class ChannelTiviMateAdapter(
     private val onChannelClick: (ChannelEntity) -> Unit,
@@ -52,13 +55,16 @@ class ChannelTiviMateAdapter(
     companion object {
         private const val PAYLOAD_PLAYING_STATE = "playing_state"
         private const val PAYLOAD_FAVORITE_STATE = "favorite_state"
+        private const val PAYLOAD_EPG_STATE = "epg_state"
+        private val QUALITY_REGEX = Regex("\\b(8K|4K|UHD|FHD|1080P|HEVC|H\\.?265|HD|720P)\\b", RegexOption.IGNORE_CASE)
     }
 
     private var favoriteIds: Set<String> = emptySet()
+    private var epgByChannelId: Map<String, EpgEntity> = emptyMap()
+    private var appearance: ClassicAppearance = ClassicAppearance.LIVING
     private var recyclerView: RecyclerView? = null
-    
+
     init {
-        // Enable stable IDs to help RecyclerView track items correctly during updates
         setHasStableIds(true)
     }
 
@@ -72,21 +78,27 @@ class ChannelTiviMateAdapter(
         this.recyclerView = null
     }
 
+    fun updateAppearance(newAppearance: ClassicAppearance) {
+        if (appearance == newAppearance) return
+        appearance = newAppearance
+        updateThemeColor(themeManager.currentAccentColor.value)
+    }
+
     /**
-     * Update theme colors for focused items when theme changes
+     * Update theme colors for all visible items when theme or appearance changes.
      */
     fun updateThemeColor(color: Int) {
         recyclerView?.let { rv ->
             for (i in 0 until rv.childCount) {
                 val child = rv.getChildAt(i)
                 val viewHolder = rv.getChildViewHolder(child)
-                if (viewHolder is ChannelViewHolder && child.hasFocus()) {
+                if (viewHolder is ChannelViewHolder) {
                     viewHolder.updateFocusColors(color)
                 }
             }
         }
     }
-    
+
     override fun getItemId(position: Int): Long {
         return getItem(position).channel.channelId.hashCode().toLong()
     }
@@ -110,14 +122,9 @@ class ChannelTiviMateAdapter(
         holder.recycle()
         super.onViewRecycled(holder)
     }
-    
-    /**
-     * Override to handle payload-based updates for partial view updates
-     * This prevents full rebinds and avoids RecyclerView crash during rapid updates
-     */
+
     override fun onBindViewHolder(holder: ChannelViewHolder, position: Int, payloads: MutableList<Any>) {
         if (payloads.isEmpty()) {
-            // No payload - do full bind
             super.onBindViewHolder(holder, position, payloads)
         } else {
             val item = getItem(position)
@@ -125,17 +132,12 @@ class ChannelTiviMateAdapter(
                 when (payload) {
                     PAYLOAD_PLAYING_STATE -> holder.updatePlayingState(item.isPlaying)
                     PAYLOAD_FAVORITE_STATE -> holder.updateFavoriteState(favoriteIds.contains(item.channel.channelId))
+                    PAYLOAD_EPG_STATE -> holder.updateEpgState(epgByChannelId[item.channel.channelId])
                 }
             }
         }
     }
 
-    /**
-     * Submit a new list with current channel ID.
-     * Creates ChannelItem wrappers with playing state, allowing DiffUtil to detect changes automatically.
-     * This completely eliminates manual notifyItemChanged calls and prevents race conditions.
-     * Includes defensive checks to prevent view hierarchy crashes.
-     */
     fun submitListWithCurrentChannel(list: List<ChannelEntity>?, channelId: String?) {
         try {
             val items = list?.map { channel ->
@@ -144,14 +146,11 @@ class ChannelTiviMateAdapter(
                     isPlaying = channel.channelId == channelId
                 )
             }
-            
-            // Only submit if list is different to avoid unnecessary updates
             if (items != currentList) {
                 submitList(items)
             }
         } catch (e: Exception) {
             Log.e("ChannelAdapter", "Error submitting list", e)
-            // Don't crash - the next update will fix the state
         }
     }
 
@@ -168,41 +167,57 @@ class ChannelTiviMateAdapter(
         }
     }
 
+    fun setEpgPrograms(programs: Map<String, EpgEntity>) {
+        if (epgByChannelId == programs) return
+        val previous = epgByChannelId
+        epgByChannelId = programs
+        currentList.forEachIndexed { index, item ->
+            val channelId = item.channel.channelId
+            if (previous[channelId]?.id != programs[channelId]?.id) {
+                notifyItemChanged(index, PAYLOAD_EPG_STATE)
+            }
+        }
+    }
+
+    private fun parseQualityLabel(name: String): String? {
+        val match = QUALITY_REGEX.find(name)?.value?.uppercase() ?: return null
+        return when (match) {
+            "UHD" -> "4K"
+            "1080P" -> "FHD"
+            "720P" -> "HD"
+            "H265", "H.265" -> "HEVC"
+            else -> match
+        }
+    }
+
     inner class ChannelViewHolder(
         private val binding: ItemChannelTivimateBinding
     ) : RecyclerView.ViewHolder(binding.root) {
         private var remoteShortcutManager: RemoteShortcutManager? = null
         private var lastFocusColor: Int? = null
+        private var isCurrentlyPlaying: Boolean = false
 
-        /**
-         * Update only the playing state without full rebind
-         * Used for payload-based updates to avoid RecyclerView crashes
-         * Uses post() to defer non-critical UI updates for better performance
-         */
         fun updatePlayingState(isPlaying: Boolean) {
-            // Check if view is still attached before updating
             if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
-                return // View is being recycled, skip update
+                return
             }
-            
+            isCurrentlyPlaying = isPlaying
+
             try {
-                // Update critical indicators immediately
+                val accentColor = themeManager.currentAccentColor.value
                 binding.nowPlayingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
                 binding.playingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
+                binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(accentColor)
                 binding.channelContainer.isSelected = isPlaying
-                
-                // Defer non-critical visual updates to avoid blocking during rapid scrolling
+
                 binding.root.post {
                     if (bindingAdapterPosition != RecyclerView.NO_POSITION) {
                         try {
-                            // Update channel number color with dynamic accent
                             val context = binding.root.context
                             binding.tvChannelNumber.setTextColor(
-                                if (isPlaying) themeManager.currentAccentColor.value
+                                if (isPlaying) accentColor
                                 else ContextCompat.getColor(context, R.color.htc_text_secondary)
                             )
-                            
-                            // Update glow if not focused
                             if (!binding.channelContainer.hasFocus()) {
                                 binding.focusGlow.alpha = if (isPlaying) 0.3f else 0f
                             }
@@ -216,28 +231,53 @@ class ChannelTiviMateAdapter(
             }
         }
 
-        fun bind(channel: ChannelEntity, position: Int, isPlaying: Boolean) {
-            // Check if view is still attached before binding
-            if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
-                return // View is being recycled, skip binding
+        fun updateEpgState(epg: EpgEntity?) {
+            val accentColor = themeManager.currentAccentColor.value
+            if (epg != null && epg.title.isNotBlank()) {
+                binding.epgDot.visibility = View.VISIBLE
+                binding.tvEpgTime.visibility = View.VISIBLE
+                binding.tvEpgTitle.visibility = View.VISIBLE
+                binding.epgDot.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(accentColor)
+                }
+                binding.tvEpgTime.setTextColor(accentColor)
+                binding.tvEpgTime.text = epg.getStartTimeFormatted()
+                binding.tvEpgTitle.text = epg.title
+            } else {
+                binding.epgDot.visibility = View.GONE
+                binding.tvEpgTime.visibility = View.GONE
+                binding.tvEpgTitle.visibility = View.GONE
             }
-            
+        }
+
+        fun bind(channel: ChannelEntity, position: Int, isPlaying: Boolean) {
+            if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
+                return
+            }
+            isCurrentlyPlaying = isPlaying
+
             try {
+                val context = binding.root.context
+                val accentColor = themeManager.currentAccentColor.value
                 val isFavorite = favoriteIds.contains(channel.channelId)
 
-                // Channel number
                 binding.tvChannelNumber.text = (position + 1).toString()
-
-                // Channel name
                 binding.tvChannelName.text = channel.name
 
-                // Load channel logo with optimizations for smooth scrolling
-                if (!channel.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(binding.root.context)) {
-                    Glide.with(binding.root.context)
+                binding.channelContainer.background = FocusStyleHelper.createCardSurface(
+                    context = context,
+                    accentColor = accentColor,
+                    appearance = appearance,
+                    cornerRadiusDp = 12f
+                )
+
+                if (!channel.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(context)) {
+                    Glide.with(context)
                         .load(channel.streamIcon)
                         .override(96, 72)
                         .diskCacheStrategy(DiskCacheStrategy.DATA)
-                        .dontAnimate() // Skip crossfade for better performance
+                        .dontAnimate()
                         .dontTransform()
                         .placeholder(R.drawable.ic_placeholder_channel)
                         .error(R.drawable.ic_placeholder_channel)
@@ -266,16 +306,31 @@ class ChannelTiviMateAdapter(
                     binding.ivChannelLogo.setImageResource(R.drawable.ic_placeholder_channel)
                 }
 
-                // EPG Info (placeholder - would be populated from EPG data)
-                // For now, hide EPG elements
-                binding.epgDot.visibility = View.GONE
-                binding.tvEpgTime.visibility = View.GONE
-                binding.tvEpgTitle.visibility = View.GONE
+                // Inline EPG from Room batch lookup
+                updateEpgState(epgByChannelId[channel.channelId])
 
-                // Quality badge (hide by default, would be determined from stream info)
-                binding.tvQuality.visibility = View.GONE
+                // Smart quality badge parsed from channel name
+                val quality = parseQualityLabel(channel.name)
+                if (quality != null) {
+                    binding.tvQuality.visibility = View.VISIBLE
+                    binding.tvQuality.text = quality
+                    val badgeColor = when (quality) {
+                        "8K", "4K" -> ContextCompat.getColor(context, R.color.htc_accent_gold)
+                        "FHD", "HEVC" -> accentColor
+                        else -> ColorUtils.blendARGB(Color.WHITE, accentColor, 0.35f)
+                    }
+                    binding.tvQuality.setTextColor(badgeColor)
+                    binding.tvQuality.background = FocusStyleHelper.createBadgePill(
+                        accentColor = badgeColor,
+                        fillAlpha = 38,
+                        strokeAlpha = 135,
+                        cornerRadiusDp = 6f,
+                        density = context.resources.displayMetrics.density
+                    )
+                } else {
+                    binding.tvQuality.visibility = View.GONE
+                }
 
-                // Favorite button
                 if (onFavoriteClick != null) {
                     binding.ivFavorite.visibility = View.VISIBLE
                     updateFavoriteState(isFavorite)
@@ -286,21 +341,16 @@ class ChannelTiviMateAdapter(
                     binding.ivFavorite.visibility = View.GONE
                 }
 
-                // Now playing indicator
                 binding.nowPlayingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
                 binding.playingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
-
-                // Selection state
+                binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(accentColor)
                 binding.channelContainer.isSelected = isPlaying
 
-                // Update channel number color for playing channel with dynamic accent
-                val context = binding.root.context
                 binding.tvChannelNumber.setTextColor(
-                    if (isPlaying) themeManager.currentAccentColor.value
+                    if (isPlaying) accentColor
                     else ContextCompat.getColor(context, R.color.htc_text_secondary)
                 )
 
-                // Click handler
                 binding.channelContainer.setOnClickListener {
                     onChannelClick(channel)
                 }
@@ -320,12 +370,11 @@ class ChannelTiviMateAdapter(
                     false
                 }
 
-                // Focus handler with animations
                 binding.channelContainer.setOnFocusChangeListener { _, hasFocus ->
                     if (hasFocus) {
                         onChannelFocused(channel)
                     }
-                    animateFocus(hasFocus, isPlaying)
+                    animateFocus(hasFocus, isCurrentlyPlaying)
                 }
             } catch (e: Exception) {
                 Log.e("ChannelViewHolder", "Error binding view at position $position", e)
@@ -336,7 +385,6 @@ class ChannelTiviMateAdapter(
             val glowAlpha = if (hasFocus) 0.7f else if (isPlaying) 0.3f else 0f
             val borderAlpha = if (hasFocus && !isPlaying) 1f else 0f
 
-            // Apply dynamic colors from ThemeManager
             if (hasFocus) {
                 val accentColor = themeManager.currentAccentColor.value
                 if (lastFocusColor != accentColor) {
@@ -357,29 +405,38 @@ class ChannelTiviMateAdapter(
                 focusedScale = com.mo.moplayer.ui.common.design.LiquidGlassTokens.LIST_ROW_FOCUS_SCALE
             )
 
-
-            // Glow animation (no interpolator needed for alpha)
             binding.focusGlow.animate().cancel()
             binding.focusGlow.animate()
                 .alpha(glowAlpha)
                 .setDuration(180)
                 .start()
 
-            // Border animation (no interpolator needed for alpha)
             binding.focusBorder.animate().cancel()
             binding.focusBorder.animate()
                 .alpha(borderAlpha)
                 .setDuration(180)
                 .start()
-
-            // Removed bringToFront() - causes unnecessary redraws and layout passes
         }
 
-        /**
-         * Update focus colors when theme changes
-         */
         fun updateFocusColors(color: Int) {
             lastFocusColor = null
+            binding.channelContainer.background = FocusStyleHelper.createCardSurface(
+                context = binding.root.context,
+                accentColor = color,
+                appearance = appearance,
+                cornerRadiusDp = 12f
+            )
+            binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(color)
+            if (isCurrentlyPlaying) {
+                binding.tvChannelNumber.setTextColor(color)
+            }
+            if (binding.tvEpgTime.visibility == View.VISIBLE) {
+                binding.tvEpgTime.setTextColor(color)
+                binding.epgDot.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                }
+            }
             if (binding.channelContainer.hasFocus()) {
                 binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(color)
                 binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(color)
@@ -425,12 +482,10 @@ class ChannelTiviMateAdapter(
         }
 
         override fun areContentsTheSame(oldItem: ChannelItem, newItem: ChannelItem): Boolean {
-            // Compare both channel data and playing state
             return oldItem.channel == newItem.channel && oldItem.isPlaying == newItem.isPlaying
         }
-        
+
         override fun getChangePayload(oldItem: ChannelItem, newItem: ChannelItem): Any? {
-            // If only playing state changed, return payload for partial update
             if (oldItem.channel == newItem.channel && oldItem.isPlaying != newItem.isPlaying) {
                 return PAYLOAD_PLAYING_STATE
             }

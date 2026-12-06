@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="76dp"
+    android:viewportWidth="960"
+    android:viewportHeight="76">
+    <!-- Deep twilight atmospheric sky base -->
+    <path
+        android:fillColor="#0B1929"
+        android:pathData="M0,0h960v76H0z" />
+    <!-- Subtle horizon haze band -->
+    <path
+        android:fillColor="#122B42"
+        android:pathData="M0,28h960v48H0z" />
+    <!-- Distant alpine ridge -->
+    <path
+        android:fillColor="#1E384F"
+        android:pathData="M0,50 Q68,31 124,42 T248,37 Q304,26 356,41 T482,45 Q576,18 654,36 T796,38 Q882,20 960,34 V76 H0 Z" />
+    <!-- Mid ridge with soft contrast -->
+    <path
+        android:fillColor="#162C40"
+        android:pathData="M0,56 Q96,44 176,54 T348,50 Q432,38 524,52 T726,48 Q816,37 960,53 V76 H0 Z" />
+    <!-- Foreground valley silhouette grounding into Home canvas -->
+    <path
+        android:fillColor="#0C1725"
+        android:pathData="M0,66 Q152,55 308,65 T610,61 Q746,52 960,62 V76 H0 Z" />
+    <!-- Fine luminous horizon rim -->
+    <path
+        android:fillColor="#228CE9FD"
+        android:pathData="M0,74.5h960v1.5H0z" />
+</vector>

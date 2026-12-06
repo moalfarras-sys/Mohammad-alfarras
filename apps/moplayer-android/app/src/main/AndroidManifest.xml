@@ -15,17 +15,11 @@
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
     
-    <!-- Location for weather -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     
-    <!-- Storage for custom backgrounds -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" 
-        android:maxSdkVersion="32" />
+
     
-    <!-- Media permissions for Android 13+ (API 33+) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" 
-        android:minSdkVersion="33" />
+
 
     <!-- Android TV Features -->
     <uses-feature
@@ -53,7 +47,7 @@
     <application
         android:name=".MoPlayerApp"
         android:allowBackup="false"
-        android:banner="@drawable/app_banner"
+        android:banner="@mipmap/classic_tv_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:hardwareAccelerated="true"
@@ -67,6 +61,8 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="31">
 
+        <!-- Keep the tested landscape layouts on large Android 16 screens; revisit at target 37. -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <!-- WorkManager is initialized via MoPlayerApp (Configuration.Provider). -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -78,15 +74,7 @@
         </provider>
 
         <!-- FileProvider for in-app update APK installs -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+
         
         <!-- Google Cast (Chromecast) Options Provider -->
         <meta-data
@@ -200,6 +188,16 @@
 
         <!-- Settings Activity -->
         <activity
+            android:name=".ui.appearance.AppearanceActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".ui.setup.LivingSetupActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:launchMode="singleTop"
@@ -220,7 +218,7 @@
             android:exported="true"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize"
-            android:windowSoftInputMode="stateVisible|adjustResize">
+            android:windowSoftInputMode="stateHidden|adjustResize">
             
             <!-- Voice search support from TV launcher -->
             <intent-filter>

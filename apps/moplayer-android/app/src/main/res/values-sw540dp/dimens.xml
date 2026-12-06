@@ -31,7 +31,7 @@
     <dimen name="spacing_xl">24dp</dimen>
     
     <!-- Screen Margins -->
-    <dimen name="screen_margin_horizontal">24dp</dimen>
+    <dimen name="screen_margin_horizontal">48dp</dimen>
     <dimen name="screen_margin_vertical">16dp</dimen>
     
     <!-- Logo -->
@@ -53,11 +53,11 @@
     <dimen name="flip_clock_text_size">28sp</dimen>
     
     <!-- Dock -->
-    <dimen name="dock_height">52dp</dimen>
-    <dimen name="dock_icon_size">21dp</dimen>
-    <dimen name="dock_label_size">8sp</dimen>
+    <dimen name="dock_height">66dp</dimen>
+    <dimen name="dock_icon_size">24dp</dimen>
+    <dimen name="dock_label_size">11sp</dimen>
     <dimen name="dock_horizontal_margin">100dp</dimen>
-    <dimen name="dock_bottom_margin">8dp</dimen>
+    <dimen name="dock_bottom_margin">24dp</dimen>
     <dimen name="dock_corner_radius">22dp</dimen>
     <dimen name="home_top_action_size">34dp</dimen>
     <dimen name="home_action_rail_height">38dp</dimen>
@@ -74,7 +74,7 @@
     <dimen name="top_bar_height">42dp</dimen>
     <dimen name="home_widget_gap">6dp</dimen>
     <dimen name="home_empty_width">480dp</dimen>
-    <dimen name="home_content_bottom_padding">70dp</dimen>
+    <dimen name="home_content_bottom_padding">112dp</dimen>
 
     <dimen name="settings_rail_width">168dp</dimen>
     <dimen name="settings_shell_margin">6dp</dimen>
@@ -106,33 +106,33 @@
     <dimen name="login_clean_padding_horizontal">14dp</dimen>
     <dimen name="login_clean_padding_top">12dp</dimen>
     <dimen name="login_clean_padding_bottom">12dp</dimen>
-    <dimen name="login_clean_logo_halo_size">52dp</dimen>
-    <dimen name="login_clean_logo_size">36dp</dimen>
-    <dimen name="login_clean_title_margin_top">8dp</dimen>
-    <dimen name="login_clean_title_text_size">15.5sp</dimen>
+    <dimen name="login_clean_logo_halo_size">136dp</dimen>
+    <dimen name="login_clean_logo_size">110dp</dimen>
+    <dimen name="login_clean_title_margin_top">12dp</dimen>
+    <dimen name="login_clean_title_text_size">26sp</dimen>
     <dimen name="login_clean_subtitle_margin_top">8dp</dimen>
-    <dimen name="login_clean_subtitle_text_size">8.5sp</dimen>
-    <dimen name="login_clean_choice_panel_margin_top">10dp</dimen>
-    <dimen name="login_clean_choice_primary_height">46dp</dimen>
-    <dimen name="login_clean_choice_height">44dp</dimen>
-    <dimen name="login_clean_choice_gap">6dp</dimen>
-    <dimen name="login_clean_choice_padding_horizontal">10dp</dimen>
-    <dimen name="login_clean_choice_padding_vertical">6dp</dimen>
-    <dimen name="login_clean_action_icon_badge_size">30dp</dimen>
-    <dimen name="login_clean_action_icon_size">15dp</dimen>
-    <dimen name="login_clean_action_text_margin_start">10dp</dimen>
-    <dimen name="login_clean_action_title_size">12sp</dimen>
-    <dimen name="login_clean_action_title_secondary_size">11.5sp</dimen>
-    <dimen name="login_clean_action_subtitle_size">7.5sp</dimen>
-    <dimen name="login_clean_action_chip_height">20dp</dimen>
+    <dimen name="login_clean_subtitle_text_size">14sp</dimen>
+    <dimen name="login_clean_choice_panel_margin_top">0dp</dimen>
+    <dimen name="login_clean_choice_primary_height">58dp</dimen>
+    <dimen name="login_clean_choice_height">52dp</dimen>
+    <dimen name="login_clean_choice_gap">8dp</dimen>
+    <dimen name="login_clean_choice_padding_horizontal">12dp</dimen>
+    <dimen name="login_clean_choice_padding_vertical">8dp</dimen>
+    <dimen name="login_clean_action_icon_badge_size">34dp</dimen>
+    <dimen name="login_clean_action_icon_size">17dp</dimen>
+    <dimen name="login_clean_action_text_margin_start">12dp</dimen>
+    <dimen name="login_clean_action_title_size">14sp</dimen>
+    <dimen name="login_clean_action_title_secondary_size">13sp</dimen>
+    <dimen name="login_clean_action_subtitle_size">10.5sp</dimen>
+    <dimen name="login_clean_action_chip_height">22dp</dimen>
     <dimen name="login_clean_tabs_height">38dp</dimen>
     <dimen name="login_clean_field_height">42dp</dimen>
-    <dimen name="login_clean_button_height">40dp</dimen>
+    <dimen name="login_clean_button_height">42dp</dimen>
     <dimen name="login_clean_button_back_height">38dp</dimen>
-    <dimen name="login_clean_form_text_size">12sp</dimen>
-    <dimen name="login_clean_button_text_size">11sp</dimen>
-    <dimen name="login_clean_error_text_size">10sp</dimen>
-    <dimen name="login_clean_loading_logo_size">96dp</dimen>
+    <dimen name="login_clean_form_text_size">13sp</dimen>
+    <dimen name="login_clean_button_text_size">12.5sp</dimen>
+    <dimen name="login_clean_error_text_size">11.5sp</dimen>
+    <dimen name="login_clean_loading_logo_size">132dp</dimen>
 
     <dimen name="activation_shell_margin_horizontal">56dp</dimen>
     <dimen name="activation_shell_margin_vertical">40dp</dimen>
@@ -164,4 +164,7 @@
     <dimen name="activation_url_text_size">18sp</dimen>
     <dimen name="activation_privacy_margin_top">10dp</dimen>
     <dimen name="activation_privacy_text_size">11sp</dimen>
+    <dimen name="login_brand_mark_width">260dp</dimen>
+    <dimen name="login_brand_mark_height">122dp</dimen>
+    <dimen name="login_brand_wordmark_size">38sp</dimen>
 </resources>

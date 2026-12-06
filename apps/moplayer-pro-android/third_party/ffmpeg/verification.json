@@ -1,0 +1,227 @@
+{
+  "state": "aar-built-static-verification-pass",
+  "allAbis": [
+    {
+      "abi": "armeabi-v7a",
+      "sizeBytes": 1696540,
+      "sha256": "51e8990aad82d1ba878eae5bea097f0022a66f5895847fdef19e5e23fc7bb940",
+      "elfLoadAlignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "ffmpegLicence": "LGPL version 2.1 or later",
+      "gpl": false,
+      "nonfree": false,
+      "version3": false,
+      "binaryLicenceStringPresent": true,
+      "enabledDecoders": [
+        "AAC",
+        "AC3",
+        "ALAC",
+        "AMRNB",
+        "AMRWB",
+        "DCA",
+        "EAC3",
+        "FLAC",
+        "MLP",
+        "MP1",
+        "MP2",
+        "MP3",
+        "OPUS",
+        "TRUEHD",
+        "VORBIS",
+        "PCM_ALAW",
+        "PCM_MULAW"
+      ],
+      "enabledEncoders": [],
+      "needed": [
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so",
+        "libdl.so",
+        "libc.so"
+      ]
+    },
+    {
+      "abi": "arm64-v8a",
+      "sizeBytes": 1824928,
+      "sha256": "6cfe30b352c1de0468a385ea9e8d77059d27d08784219a145f889af592fa7641",
+      "elfLoadAlignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "ffmpegLicence": "LGPL version 2.1 or later",
+      "gpl": false,
+      "nonfree": false,
+      "version3": false,
+      "binaryLicenceStringPresent": true,
+      "enabledDecoders": [
+        "AAC",
+        "AC3",
+        "ALAC",
+        "AMRNB",
+        "AMRWB",
+        "DCA",
+        "EAC3",
+        "FLAC",
+        "MLP",
+        "MP1",
+        "MP2",
+        "MP3",
+        "OPUS",
+        "TRUEHD",
+        "VORBIS",
+        "PCM_ALAW",
+        "PCM_MULAW"
+      ],
+      "enabledEncoders": [],
+      "needed": [
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so",
+        "libdl.so",
+        "libc.so"
+      ]
+    },
+    {
+      "abi": "x86",
+      "sizeBytes": 1806992,
+      "sha256": "a08b0449878c1c0874181d85b6d96fa25a37ff5f7ff04b83024cf5290cb84414",
+      "elfLoadAlignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "ffmpegLicence": "LGPL version 2.1 or later",
+      "gpl": false,
+      "nonfree": false,
+      "version3": false,
+      "binaryLicenceStringPresent": true,
+      "enabledDecoders": [
+        "AAC",
+        "AC3",
+        "ALAC",
+        "AMRNB",
+        "AMRWB",
+        "DCA",
+        "EAC3",
+        "FLAC",
+        "MLP",
+        "MP1",
+        "MP2",
+        "MP3",
+        "OPUS",
+        "TRUEHD",
+        "VORBIS",
+        "PCM_ALAW",
+        "PCM_MULAW"
+      ],
+      "enabledEncoders": [],
+      "needed": [
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so",
+        "libdl.so",
+        "libc.so"
+      ]
+    },
+    {
+      "abi": "x86_64",
+      "sizeBytes": 1898640,
+      "sha256": "df351e0e45475ae64479134079739353b7c32965d451f8fcf34def4d5dc2599f",
+      "elfLoadAlignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "ffmpegLicence": "LGPL version 2.1 or later",
+      "gpl": false,
+      "nonfree": false,
+      "version3": false,
+      "binaryLicenceStringPresent": true,
+      "enabledDecoders": [
+        "AAC",
+        "AC3",
+        "ALAC",
+        "AMRNB",
+        "AMRWB",
+        "DCA",
+        "EAC3",
+        "FLAC",
+        "MLP",
+        "MP1",
+        "MP2",
+        "MP3",
+        "OPUS",
+        "TRUEHD",
+        "VORBIS",
+        "PCM_ALAW",
+        "PCM_MULAW"
+      ],
+      "enabledEncoders": [],
+      "needed": [
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so",
+        "libdl.so",
+        "libc.so"
+      ]
+    }
+  ],
+  "runtimeDecodeVerified": {
+    "device": "Android TV API36 x86_64",
+    "tests": 10,
+    "status": "passed",
+    "coverage": "8formats + TrueHD stereo/surround/seek; original sine fixtures"
+  },
+  "wholeAppLegalCertification": false,
+  "sources": {
+    "prepared": "2026-11-12",
+    "media3": {
+      "repository": "https://github.com/androidx/media",
+      "tag": "1.11.1",
+      "commit": "8c6678b657ede1e7883fc164ef73ed483c7796c3",
+      "licence": "Apache-2.0"
+    },
+    "ffmpeg": {
+      "repository": "https://github.com/FFmpeg/FFmpeg",
+      "tag": "n6.1.6",
+      "commit": "f1e3a2bf7a2f2cde936d1ed97f09a26853d20125",
+      "note": "6.1 maintained branch, codec API same major as upstream README6.0; exact JNI runtime compatibility must be tested",
+      "requestedLicence": "LGPL-2.1-or-later (configure gates verified at build; no claim before bytes exist)"
+    },
+    "ndk": {
+      "package": "ndk;28.2.13676358",
+      "url": "https://dl.google.com/android/repository/android-ndk-r28c-linux.zip",
+      "size": 722261334,
+      "sha1": "a7b54a5de87fecd125a17d54f73c446199e72a64",
+      "note": "pinned reproducible 16KB-supporting compiler; old release archived by Google, not latest toolchain",
+      "sha256": "dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f",
+      "archiveVerified": true,
+      "installedClangMatchesVerifiedArchive": true,
+      "clangSha256": "6156dd4e5e466333197a00b8d20bca72c292186643b749dcaaa3aa9164afb1de"
+    }
+  },
+  "aar": {
+    "file": "media3-ffmpeg-lgpl-1.11.1-6.1.6.aar",
+    "sizeBytes": 3701424,
+    "sha256": "a5f58292bf2aad62eb73f13cf776bab0ae41f874cd23be28a62bf4d62c4d797a",
+    "nativeEntries": [
+      "jni/arm64-v8a/libffmpegJNI.so",
+      "jni/armeabi-v7a/libffmpegJNI.so",
+      "jni/x86/libffmpegJNI.so",
+      "jni/x86_64/libffmpegJNI.so"
+    ]
+  },
+  "androidxJniPatch": "truehd-layout.patch: initialize TrueHD channel layout and retain it across flush; upstream issue1843."
+}

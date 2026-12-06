@@ -57,6 +57,7 @@ object NetworkModule {
     val okHttp: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(userAgentInterceptor)
+            .addNetworkInterceptor(SourceTransportInterceptor)
             .connectTimeout(12, TimeUnit.SECONDS)
             // readTimeout is the max gap between bytes, not the total transfer time, so a
             // healthy multi-MB Xtream sync or video segment keeps flowing without tripping
@@ -149,7 +150,7 @@ object NetworkModule {
     // The app's own API (QR activation). Verified by the platform store plus the bundled ISRG roots
     // on API < 24, and by Network Security Config (which bundles the same roots) on API 24+.
     val webApiService: SupabaseService by lazy {
-        retrofit(WebApiEndpoint.primaryBaseUrl.ifBlank { "https://moalfarras.space" }).create(SupabaseService::class.java)
+        retrofit(WebApiEndpoint.primaryBaseUrl.ifBlank { "https://moalfarras.de" }).create(SupabaseService::class.java)
     }
 
     val sportsDbService: SportsDbService by lazy {

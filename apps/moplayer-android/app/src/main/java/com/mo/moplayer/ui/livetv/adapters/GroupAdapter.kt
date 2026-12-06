@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -13,7 +14,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.CategoryEntity
 import com.mo.moplayer.databinding.ItemGroupTivimateBinding
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.common.focus.LiquidFocusDelegate
+import com.mo.moplayer.util.FocusStyleHelper
 
 /**
  * Data class for group items, supporting "All" category
@@ -28,7 +31,7 @@ data class GroupItem(
 }
 
 /**
- * TiviMate-style adapter for groups/categories
+ * TiviMate-style adapter for groups/categories with ClassicAppearance + live ThemeManager accent.
  */
 class GroupAdapter(
     private val onGroupClick: (CategoryEntity?) -> Unit,
@@ -38,10 +41,34 @@ class GroupAdapter(
     private var selectedGroupId: String? = null
     private var isUpdating = false
     private var pendingSelectedGroupId: String? = null
+    private var accentColor: Int? = null
+    private var appearance: ClassicAppearance = ClassicAppearance.LIVING
+    private var recyclerView: RecyclerView? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        this.recyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        this.recyclerView = null
+    }
+
+    fun updateTheme(color: Int, newAppearance: ClassicAppearance = appearance) {
+        accentColor = color
+        appearance = newAppearance
+        recyclerView?.let { rv ->
+            for (i in 0 until rv.childCount) {
+                val child = rv.getChildAt(i)
+                val vh = rv.getChildViewHolder(child) as? GroupViewHolder ?: continue
+                vh.applyThemeColors()
+            }
+        }
+    }
 
     fun setSelectedGroupId(categoryId: String?) {
         if (isUpdating) {
-            // Defer the update until submitList completes
             pendingSelectedGroupId = categoryId
             return
         }
@@ -51,10 +78,9 @@ class GroupAdapter(
     private fun updateSelectedGroupInternal(categoryId: String?) {
         val oldId = selectedGroupId
         if (oldId == categoryId) return
-        
+
         selectedGroupId = categoryId
 
-        // Notify changes for old and new selection with bounds checking
         try {
             currentList.forEachIndexed { index, item ->
                 if (index >= itemCount) return@forEachIndexed
@@ -66,8 +92,7 @@ class GroupAdapter(
                 }
             }
         } catch (e: Exception) {
-            // Fallback: if notification fails during rapid updates, ignore
-            e.printStackTrace()
+            Log.w("GroupAdapter", "Error notifying selected group change", e)
         }
     }
 
@@ -79,13 +104,11 @@ class GroupAdapter(
                     channelCount = channelCounts[category?.categoryId] ?: 0
                 )
             }
-            
-            // Only submit if list is different to avoid unnecessary updates
+
             if (items != currentList) {
                 isUpdating = true
                 submitList(items) {
                     isUpdating = false
-                    // Apply pending selection after list is committed
                     pendingSelectedGroupId?.let { id ->
                         updateSelectedGroupInternal(id)
                     }
@@ -94,7 +117,6 @@ class GroupAdapter(
             }
         } catch (e: Exception) {
             Log.e("GroupAdapter", "Error submitting group list", e)
-            // Don't crash - the next update will fix the state
         }
     }
 
@@ -115,26 +137,26 @@ class GroupAdapter(
         private val binding: ItemGroupTivimateBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        private var currentSelected: Boolean = false
+
         fun bind(item: GroupItem) {
-            // Check if view is still attached before binding
             if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
-                return // View is being recycled, skip binding
+                return
             }
-            
+
             try {
                 val category = item.category
                 val isAll = item.isAll
                 val categoryId = category?.categoryId
                 val isSelected = if (isAll) selectedGroupId == null else categoryId == selectedGroupId
+                currentSelected = isSelected
 
-                // Set group name
                 binding.tvGroupName.text = if (isAll) {
                     binding.root.context.getString(R.string.all_categories)
                 } else {
                     category?.name ?: ""
                 }
 
-                // Set channel count
                 if (item.channelCount > 0) {
                     binding.tvChannelCount.visibility = View.VISIBLE
                     binding.tvChannelCount.text = binding.root.context.getString(
@@ -144,56 +166,84 @@ class GroupAdapter(
                     binding.tvChannelCount.visibility = View.GONE
                 }
 
-                // Set icon based on category type
                 val iconRes = getCategoryIcon(category?.name ?: "all")
                 binding.ivGroupIcon.setImageResource(iconRes)
 
-                // Update selection state
                 binding.groupContainer.isSelected = isSelected
                 binding.selectionIndicator.visibility = if (isSelected) View.VISIBLE else View.GONE
 
-                // Update text and icon colors based on selection
-                val context = binding.root.context
-                if (isSelected) {
-                    binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                    binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_secondary))
-                    ImageViewCompat.setImageTintList(
-                        binding.ivGroupIcon, 
-                        ColorStateList.valueOf(ContextCompat.getColor(context, R.color.liquid_accent_primary))
-                    )
-                } else {
-                    binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                    binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_tertiary))
-                    ImageViewCompat.setImageTintList(
-                        binding.ivGroupIcon, 
-                        ColorStateList.valueOf(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                    )
-                }
+                applyThemeColors()
 
-                // Click handler
                 binding.groupContainer.setOnClickListener {
                     onGroupClick(category)
                 }
 
-                // Focus handler with animations
                 binding.groupContainer.setOnFocusChangeListener { _, hasFocus ->
                     if (hasFocus) {
                         onGroupFocused(category)
                     }
-                    animateFocus(hasFocus, isSelected)
+                    animateFocus(hasFocus, currentSelected)
                 }
             } catch (e: Exception) {
                 Log.e("GroupViewHolder", "Error binding group at position $bindingAdapterPosition", e)
             }
         }
 
-        private fun animateFocus(hasFocus: Boolean, isSelected: Boolean) {
-            // Check if view is still attached before animating
-            if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
-                return // View is being recycled, skip animation
+        fun applyThemeColors() {
+            val context = binding.root.context
+            val accent = accentColor ?: ContextCompat.getColor(context, R.color.liquid_accent_primary)
+            val isSelected = currentSelected
+            val hasFocus = binding.groupContainer.hasFocus()
+
+            binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(accent)
+            binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
+            binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+
+            if (isSelected) {
+                binding.groupContainer.background = FocusStyleHelper.createCardSurface(
+                    context = context,
+                    accentColor = ColorUtils.blendARGB(appearance.cardBackground, accent, 0.28f),
+                    appearance = appearance,
+                    cornerRadiusDp = 12f
+                ).apply {
+                    setColor(ColorUtils.blendARGB(appearance.cardBackground, accent, 0.16f))
+                }
+                binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_secondary))
+                ImageViewCompat.setImageTintList(binding.ivGroupIcon, ColorStateList.valueOf(accent))
+            } else {
+                binding.groupContainer.background = FocusStyleHelper.createCardSurface(
+                    context = context,
+                    accentColor = accent,
+                    appearance = appearance,
+                    cornerRadiusDp = 12f
+                )
+                binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_tertiary))
+                ImageViewCompat.setImageTintList(
+                    binding.ivGroupIcon,
+                    ColorStateList.valueOf(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                )
             }
-            
+
+            if (hasFocus) {
+                binding.focusGlow.alpha = 0.8f
+                binding.focusBorder.alpha = if (!isSelected) 1f else 0f
+            }
+        }
+
+        private fun animateFocus(hasFocus: Boolean, isSelected: Boolean) {
+            if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
+                return
+            }
+
             try {
+                if (hasFocus) {
+                    val accent = accentColor ?: ContextCompat.getColor(binding.root.context, R.color.liquid_accent_primary)
+                    binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
+                    binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+                }
+
                 val glowAlpha = if (hasFocus) 0.8f else 0f
                 val borderAlpha = if (hasFocus && !isSelected) 1f else 0f
 
@@ -208,18 +258,15 @@ class GroupAdapter(
                     focusedScale = com.mo.moplayer.ui.common.design.LiquidGlassTokens.LIST_ROW_FOCUS_SCALE
                 )
 
-                // Glow animation
                 binding.focusGlow.animate()
                     .alpha(glowAlpha)
                     .setDuration(180)
                     .start()
 
-                // Border animation (only show when focused but not selected)
                 binding.focusBorder.animate()
                     .alpha(borderAlpha)
                     .setDuration(180)
                     .start()
-
             } catch (e: Exception) {
                 Log.e("GroupViewHolder", "Error animating focus at position $bindingAdapterPosition", e)
             }

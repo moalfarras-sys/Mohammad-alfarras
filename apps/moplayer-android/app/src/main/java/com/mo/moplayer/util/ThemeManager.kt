@@ -2,6 +2,7 @@ package com.mo.moplayer.util
 
 import android.content.Context
 import android.graphics.Color
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -13,9 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,7 +38,11 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         GOLD,
         PINK,
         WHITE,
-        GREEN
+        GREEN,
+        TEAL,
+        AMBER,
+        CRIMSON,
+        INDIGO
     }
 
     data class ThemeColor(val name: String, val color: Int, val accentId: AccentId)
@@ -66,13 +69,19 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
             mapOf(
                 AccentId.BLUE to AccentOption(AccentId.BLUE, "Ink Blue", Color.parseColor("#5B7CFF")),
                 AccentId.CYAN to AccentOption(AccentId.CYAN, "Soft Blue", Color.parseColor("#AFC0FF")),
-                AccentId.PURPLE to AccentOption(AccentId.PURPLE, "Soft Iris", Color.parseColor("#AFC0FF")),
+                AccentId.PURPLE to AccentOption(AccentId.PURPLE, "Soft Iris", Color.parseColor("#BC9DFA")),
                 AccentId.ORANGE to AccentOption(AccentId.ORANGE, "Cinematic Cyan", Color.parseColor("#00E5FF")),
                 AccentId.GOLD to AccentOption(AccentId.GOLD, "Soft Gold", Color.parseColor("#FFD28A")),
                 AccentId.PINK to AccentOption(AccentId.PINK, "Muted Rose", Color.parseColor("#FF7A90")),
                 AccentId.WHITE to AccentOption(AccentId.WHITE, "White", Color.parseColor("#FFFFFF")),
-                AccentId.GREEN to AccentOption(AccentId.GREEN, "Legacy Cyan", Color.parseColor("#00E5FF"))
+                AccentId.GREEN to AccentOption(AccentId.GREEN, "Mint", Color.parseColor("#72DFC0")),
+                AccentId.TEAL to AccentOption(AccentId.TEAL, "Ocean Teal", Color.parseColor("#14B8A6")),
+                AccentId.AMBER to AccentOption(AccentId.AMBER, "Warm Amber", Color.parseColor("#FF8A3D")),
+                AccentId.CRIMSON to AccentOption(AccentId.CRIMSON, "Cinema Crimson", Color.parseColor("#EF4444")),
+                AccentId.INDIGO to AccentOption(AccentId.INDIGO, "Deep Indigo", Color.parseColor("#818CF8"))
             )
+
+        private val ALL_ACCENTS = AccentId.entries.toSet()
 
         private val THEMES =
             mapOf(
@@ -81,23 +90,25 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
                         id = AppThemeId.LIQUID_BLUE,
                         displayName = "Ink Blue",
                         defaultAccent = AccentId.BLUE,
-                        allowedAccents =
-                            setOf(
-                                AccentId.BLUE,
-                                AccentId.CYAN,
-                                AccentId.PURPLE,
-                                AccentId.PINK,
-                                AccentId.WHITE
-                            )
+                        allowedAccents = ALL_ACCENTS
                     ),
                 AppThemeId.HTC_ORANGE to
                     AppTheme(
                         id = AppThemeId.HTC_ORANGE,
                         displayName = "Cinematic Cyan",
                         defaultAccent = AccentId.ORANGE,
-                        allowedAccents = setOf(AccentId.ORANGE, AccentId.GOLD, AccentId.GREEN)
+                        allowedAccents = ALL_ACCENTS
                     )
             )
+    }
+
+    private val appearanceKey = stringPreferencesKey("classic_appearance")
+    private val _appearance = MutableStateFlow(ClassicAppearance.LIVING)
+    val appearance: StateFlow<ClassicAppearance> = _appearance
+
+    suspend fun setAppearance(value: ClassicAppearance) {
+        context.themeDataStore.edit { it[appearanceKey] = value.name }
+        _appearance.value = value
     }
 
     private val _currentAccentColor = MutableStateFlow(DEFAULT_ACCENT_COLOR)
@@ -111,9 +122,6 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
 
     private val _currentAccentId = MutableStateFlow(DEFAULT_ACCENT_ID)
     val currentAccentId: StateFlow<AccentId> = _currentAccentId
-
-    private val _themeUpdateEvent = MutableSharedFlow<Int>(replay = 0)
-    val themeUpdateEvent: SharedFlow<Int> = _themeUpdateEvent
 
     val accentColor: Flow<Int> = currentAccentColor
     val themeName: Flow<String> = currentThemeName
@@ -147,13 +155,8 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         setThemeAndAccent(themeId, accentId)
     }
 
-    suspend fun broadcastThemeChange(color: Int) {
-        _themeUpdateEvent.emit(color)
-    }
-
-    suspend fun overrideRuntimeAccentColor(color: Int) {
-        _currentAccentColor.value = color
-        _themeUpdateEvent.emit(color)
+    suspend fun setAccentPreset(accentId: AccentId) {
+        setThemeAndAccent(themeForAccent(accentId), accentId)
     }
 
     suspend fun setThemeFromPreset(preset: ThemeColor) {
@@ -161,11 +164,16 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
     }
 
     fun getPresetColors(): List<ThemeColor> {
-        val theme = THEMES.getValue(_currentThemeId.value)
-        return theme.allowedAccents.mapNotNull { accentId ->
+        return AccentId.entries.mapNotNull { accentId ->
             ACCENT_OPTIONS[accentId]?.let { ThemeColor(it.displayName, it.color, accentId) }
         }
     }
+
+    fun getAllAccentOptions(): List<AccentOption> =
+        AccentId.entries.mapNotNull { ACCENT_OPTIONS[it] }
+
+    fun getAllAccentColors(): Map<AccentId, Int> =
+        AccentId.entries.associateWith { ACCENT_OPTIONS.getValue(it).color }
 
     fun getAccentOption(accentId: AccentId): AccentOption? = ACCENT_OPTIONS[accentId]
 
@@ -240,11 +248,12 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
 
     private suspend fun loadPersistedTheme() {
         val prefs = context.themeDataStore.data.first()
+        _appearance.value = ClassicAppearance.fromStorage(prefs[appearanceKey])
 
         val persistedThemeId = prefs[ACTIVE_THEME_ID_KEY]?.let { parseThemeId(it) }
         val persistedAccentId = prefs[ACTIVE_ACCENT_ID_KEY]?.let { parseAccentId(it) }
         if (persistedThemeId != null && persistedAccentId != null) {
-            applyThemeSelection(persistedThemeId, persistedAccentId, persist = false, emit = false)
+            applyThemeSelection(persistedThemeId, persistedAccentId, persist = false)
             return
         }
 
@@ -252,14 +261,13 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val legacyAccentColor = prefs[LEGACY_ACCENT_COLOR_KEY]
         val migratedAccent = findAccentIdByColor(legacyAccentColor) ?: accentIdFromName(legacyThemeName) ?: DEFAULT_ACCENT_ID
         val migratedTheme = themeIdFromName(legacyThemeName) ?: themeForAccent(migratedAccent)
-        applyThemeSelection(migratedTheme, migratedAccent, persist = true, emit = false)
+        applyThemeSelection(migratedTheme, migratedAccent, persist = true)
     }
 
     private suspend fun applyThemeSelection(
         themeId: AppThemeId,
         accentId: AccentId,
-        persist: Boolean,
-        emit: Boolean = true
+        persist: Boolean
     ) {
         val normalizedAccent = normalizeAccentForTheme(themeId, accentId)
         val theme = THEMES.getValue(themeId)
@@ -279,9 +287,6 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         _currentAccentId.value = normalizedAccent
         _currentAccentColor.value = accent.color
 
-        if (emit) {
-            _themeUpdateEvent.emit(accent.color)
-        }
     }
 
     private fun normalizeAccentForTheme(themeId: AppThemeId, accentId: AccentId): AccentId {
@@ -320,7 +325,7 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
 
     private fun themeForAccent(accentId: AccentId): AppThemeId {
         return when (accentId) {
-            AccentId.ORANGE, AccentId.GOLD, AccentId.GREEN -> AppThemeId.HTC_ORANGE
+            AccentId.ORANGE, AccentId.GOLD, AccentId.GREEN, AccentId.AMBER, AccentId.CRIMSON -> AppThemeId.HTC_ORANGE
             else -> AppThemeId.LIQUID_BLUE
         }
     }

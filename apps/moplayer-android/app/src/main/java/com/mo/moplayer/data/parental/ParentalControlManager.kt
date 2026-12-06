@@ -7,31 +7,30 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.mo.moplayer.util.ParentalLockManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.parentalDataStore: DataStore<Preferences> by preferencesDataStore(name = "parental_settings")
+private val Context.parentalRatingDataStore: DataStore<Preferences> by preferencesDataStore(name = "parental_rating_settings")
 
 /**
  * Parental Controls Manager
- * Handles PIN protection, content rating filters, and adult content restrictions
+ * Delegates core PIN/adult-lock state to [ParentalLockManager] so there is a single
+ * `parental_settings` DataStore owner across the process, and keeps rating preferences separate.
  */
 @Singleton
 class ParentalControlManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val parentalLockManager: ParentalLockManager
 ) {
     
-    private val dataStore = context.parentalDataStore
+    private val dataStore = context.parentalRatingDataStore
     
     companion object {
-        private val KEY_ENABLED = booleanPreferencesKey("parental_enabled")
-        private val KEY_PIN_HASH = stringPreferencesKey("pin_hash")
-        private val KEY_LOCK_ADULT_CONTENT = booleanPreferencesKey("lock_adult")
         private val KEY_MAX_RATING = stringPreferencesKey("max_rating")
         private val KEY_REQUIRE_PIN_FOR_18_PLUS = booleanPreferencesKey("pin_for_18_plus")
         
@@ -47,16 +46,12 @@ class ParentalControlManager @Inject constructor(
     /**
      * Check if parental controls are enabled
      */
-    val isEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_ENABLED] ?: false
-    }
+    val isEnabled: Flow<Boolean> = parentalLockManager.isParentalEnabled
     
     /**
      * Check if adult content is locked
      */
-    val isAdultContentLocked: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_LOCK_ADULT_CONTENT] ?: false
-    }
+    val isAdultContentLocked: Flow<Boolean> = parentalLockManager.isAdultContentLocked
     
     /**
      * Get maximum allowed rating
@@ -75,65 +70,32 @@ class ParentalControlManager @Inject constructor(
     /**
      * Check if PIN is set
      */
-    suspend fun isPinSet(): Boolean {
-        val pinHash = dataStore.data.first()[KEY_PIN_HASH]
-        return !pinHash.isNullOrEmpty()
-    }
+    suspend fun isPinSet(): Boolean = parentalLockManager.isPinSet()
     
     /**
      * Set parental PIN
      */
-    suspend fun setPin(pin: String): Boolean {
-        if (!isValidPin(pin)) return false
-        
-        val hash = hashPin(pin)
-        dataStore.edit { prefs ->
-            prefs[KEY_PIN_HASH] = hash
-            prefs[KEY_ENABLED] = true
-        }
-        return true
-    }
+    suspend fun setPin(pin: String): Boolean = parentalLockManager.setPin(pin)
     
     /**
      * Verify PIN
      */
-    suspend fun verifyPin(pin: String): Boolean {
-        val storedHash = dataStore.data.first()[KEY_PIN_HASH] ?: return false
-        val inputHash = hashPin(pin)
-        return storedHash == inputHash
-    }
+    suspend fun verifyPin(pin: String): Boolean = parentalLockManager.verifyPin(pin)
     
     /**
      * Remove PIN and disable parental controls
      */
-    suspend fun removePin(currentPin: String): Boolean {
-        if (!verifyPin(currentPin)) return false
-        
-        dataStore.edit { prefs ->
-            prefs.remove(KEY_PIN_HASH)
-            prefs[KEY_ENABLED] = false
-            prefs[KEY_LOCK_ADULT_CONTENT] = false
-        }
-        return true
-    }
+    suspend fun removePin(currentPin: String): Boolean = parentalLockManager.removePin(currentPin)
     
     /**
      * Enable/disable parental controls
      */
-    suspend fun setEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_ENABLED] = enabled
-        }
-    }
+    suspend fun setEnabled(enabled: Boolean) = parentalLockManager.setParentalEnabled(enabled)
     
     /**
      * Lock/unlock adult content
      */
-    suspend fun setAdultContentLocked(locked: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[KEY_LOCK_ADULT_CONTENT] = locked
-        }
-    }
+    suspend fun setAdultContentLocked(locked: Boolean) = parentalLockManager.setAdultContentLocked(locked)
     
     /**
      * Set maximum allowed content rating
@@ -190,22 +152,7 @@ class ParentalControlManager @Inject constructor(
         // Require PIN for restricted ratings
         return contentRating in listOf(RATING_R, RATING_NC_17, RATING_18_PLUS)
     }
-    
-    /**
-     * Validate PIN format (4 digits)
-     */
-    private fun isValidPin(pin: String): Boolean {
-        return pin.length == 4 && pin.all { it.isDigit() }
-    }
-    
-    /**
-     * Hash PIN using SHA-256
-     */
-    private fun hashPin(pin: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(pin.toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
-    
+
     /**
      * Check if a rating is allowed based on max rating
      */
@@ -218,13 +165,13 @@ class ParentalControlManager @Inject constructor(
             RATING_NC_17,
             RATING_18_PLUS
         )
-        
+
         val contentLevel = ratingLevels.indexOf(contentRating)
         val maxLevel = ratingLevels.indexOf(maxRating)
-        
-        if (contentLevel == -1) return true // Unknown rating = allow
-        if (maxLevel == -1) return true     // No max set = allow all
-        
+
+        if (contentLevel == -1) return true
+        if (maxLevel == -1) return true
+
         return contentLevel <= maxLevel
     }
     
@@ -234,9 +181,9 @@ class ParentalControlManager @Inject constructor(
     suspend fun getSettingsSummary(): ParentalSettings {
         val prefs = dataStore.data.first()
         return ParentalSettings(
-            enabled = prefs[KEY_ENABLED] ?: false,
-            pinSet = !prefs[KEY_PIN_HASH].isNullOrEmpty(),
-            adultContentLocked = prefs[KEY_LOCK_ADULT_CONTENT] ?: false,
+            enabled = parentalLockManager.isParentalEnabled.first(),
+            pinSet = parentalLockManager.isPinSet(),
+            adultContentLocked = parentalLockManager.isAdultContentLocked.first(),
             maxRating = prefs[KEY_MAX_RATING] ?: RATING_NC_17,
             requirePinFor18Plus = prefs[KEY_REQUIRE_PIN_FOR_18_PLUS] ?: true
         )

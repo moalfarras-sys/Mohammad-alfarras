@@ -1,0 +1,25 @@
+MoPlayer Pro brings your authorized M3U and Xtream-compatible sources into a modern media library on Android TV, Google TV and Android phones.
+
+Browse with purpose
+• Explore live channels, movies and series from your own source.
+• Search the imported library with unified search and useful filters.
+• Keep favorites and return to the latest watched episode of a series.
+• Continue supported movies and episodes from locally saved progress.
+• Refresh your catalog to discover changes supplied by your provider.
+• Read the program guide when EPG data is available.
+
+Playback and control
+• Navigate using a TV remote or touch controls on a phone.
+• Use alternative playback engines when a compatible source needs them.
+• Select supported audio tracks, subtitles, playback speed and display options.
+• Cast compatible media to a receiver you choose, or open a supported external player.
+• Choose themes, interface sizing and motion settings.
+• Use English or Arabic with right-to-left layouts.
+
+Connect your source directly or use the optional website QR handoff. Sources, favorites and watch progress stay in the device's app storage. Google Play manages updates for the Play Store edition.
+
+Player only — content is not included
+MoPlayer Pro does not supply or sell IPTV servers, channels, movies, series, playlists or media subscriptions. You need your own lawful source and permission to access its content. Features such as guide data, artwork, tracks, stream resolution and casting depend on the source, receiver and device. The app is not affiliated with source providers.
+
+Privacy: https://moalfarras.space/en/privacy
+Support: https://moalfarras.space/en/support

@@ -6,10 +6,17 @@
     android:layout_height="match_parent"
     android:background="@color/liquid_bg_base">
 
+    <!-- Shared backdrop: the user's wallpaper or appearance background, like every library screen. -->
+    <com.mo.moplayer.ui.widgets.AnimatedBackground
+        android:id="@+id/animatedBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <View
         android:id="@+id/liveAmbientBackground"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:alpha="0.62"
         android:background="@drawable/bg_live_cinematic_base" />
 
     <!-- VLC Player Surface (Full Screen Background) -->
@@ -28,17 +35,18 @@
         android:padding="48dp">
 
         <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:alpha="0.76"
-            android:src="@drawable/logo"
+            android:layout_width="124dp"
+            android:layout_height="124dp"
+            android:alpha="0.86"
+            android:scaleType="fitCenter"
+            android:src="@drawable/moplayer_brand_logo_new"
             tools:ignore="ContentDescription" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:fontFamily="@font/dmsans_medium"
+            android:fontFamily="@font/ui_body_medium"
             android:text="@string/live_tv_channel_list"
             android:textColor="@color/cinematic_text_primary"
             android:textSize="22sp"
@@ -121,6 +129,7 @@
                     android:id="@+id/btnOpenGuide"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
+                    android:tag="living_control"
                     android:background="@drawable/selector_tv_button"
                     android:contentDescription="@string/epg_guide_open"
                     android:focusable="true"
@@ -178,18 +187,19 @@
             android:orientation="vertical"
             android:paddingTop="16dp">
 
-            <!-- Channels Header with Search + Count -->
+            <!-- Channels Header with Favorites Filter, Search + Count -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="12dp">
+                android:paddingHorizontal="18dp"
+                android:paddingBottom="10dp">
 
                 <!-- Accent Bar -->
                 <View
+                    android:id="@+id/centerAccentBar"
                     android:layout_width="3dp"
-                    android:layout_height="28dp"
+                    android:layout_height="26dp"
                     android:background="@color/liquid_accent_primary" />
 
                 <!-- Category Name -->
@@ -199,25 +209,119 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:tag="accent_text"
                     android:text="@string/all_categories"
                     android:textColor="@color/liquid_text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
+                <!-- Favorites Quick Filter -->
+                <ImageButton
+                    android:id="@+id/btnFilterFavorites"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/selector_tv_button"
+                    android:contentDescription="@string/live_tv_favorites_only_cd"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/rvChannels"
+                    android:nextFocusLeft="@id/btnOpenGuide"
+                    android:nextFocusRight="@id/btnSearchChannels"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_favorite_border"
+                    android:tag="living_control"
+                    app:tint="@color/liquid_text_secondary" />
+
+                <!-- Channel Search Toggle -->
+                <ImageButton
+                    android:id="@+id/btnSearchChannels"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/selector_tv_button"
+                    android:contentDescription="@string/live_tv_search_cd"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/rvChannels"
+                    android:nextFocusLeft="@id/btnFilterFavorites"
+                    android:nextFocusRight="@id/btnQuickFavorite"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_search"
+                    android:tag="living_control"
+                    app:tint="@color/liquid_text_secondary" />
+
                 <!-- Channel Count Badge -->
                 <TextView
                     android:id="@+id/tvChannelCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:tag="accent_text"
                     android:background="@drawable/bg_count_badge"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="5dp"
+                    android:tag="accent_text"
                     android:textColor="@color/liquid_text_secondary"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     tools:text="245 channels" />
+
+            </LinearLayout>
+
+            <!-- Collapsible Inline Channel Search Bar -->
+            <LinearLayout
+                android:id="@+id/searchBarContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="14dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/liquid_text_tertiary"
+                    tools:ignore="ContentDescription" />
+
+                <EditText
+                    android:id="@+id/etChannelSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/live_tv_search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:nextFocusDown="@id/rvChannels"
+                    android:nextFocusUp="@id/btnSearchChannels"
+                    android:singleLine="true"
+                    android:textColor="@color/liquid_text_primary"
+                    android:textColorHint="@color/liquid_text_tertiary"
+                    android:textSize="13sp"
+                    tools:ignore="Autofill" />
+
+                <ImageButton
+                    android:id="@+id/btnClearChannelSearch"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/selector_tv_button"
+                    android:contentDescription="@string/clear"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/rvChannels"
+                    android:nextFocusLeft="@id/etChannelSearch"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/liquid_text_secondary" />
 
             </LinearLayout>
 
@@ -239,11 +343,23 @@
                 android:descendantFocusability="afterDescendants"
                 android:nextFocusLeft="@id/rvGroups"
                 android:nextFocusRight="@id/rvChannels"
-                android:nextFocusUp="@id/rvChannels"
+                android:nextFocusUp="@id/btnSearchChannels"
                 android:nextFocusDown="@id/rvChannels"
                 android:paddingVertical="8dp"
                 android:paddingHorizontal="8dp"
                 tools:listitem="@layout/item_channel_tivimate" />
+
+            <TextView
+                android:id="@+id/tvChannelsFilterEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="@string/live_tv_empty_subtitle"
+                android:textColor="@color/liquid_text_secondary"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
         </LinearLayout>
 
@@ -354,14 +470,29 @@
 
             </com.mo.moplayer.ui.common.AspectRatioFrameLayout>
 
-            <!-- Channel Info Card -->
-            <androidx.cardview.widget.CardView
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/color_glass_15"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp">
+                android:layout_height="0dp"
+                android:layout_marginTop="12dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:focusable="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Channel Info Card -->
+                    <androidx.cardview.widget.CardView
+                        android:id="@+id/channelInfoCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="@color/color_glass_15"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -558,6 +689,7 @@
 
                         <TextView
                             android:id="@+id/tvNextProgram"
+                            android:textAlignment="viewStart"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
@@ -573,11 +705,230 @@
 
             </androidx.cardview.widget.CardView>
 
-            <!-- Pushes the clock to the bottom of the panel -->
-            <View
+            <!-- Quick Actions & Stream Status Card (fills empty right-panel void cleanly) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/channelActionsCard"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@color/color_glass_10"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/live_tv_quick_actions"
+                            android:textColor="@color/liquid_text_tertiary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvArchiveBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_count_badge"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:textColor="@color/liquid_accent_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:visibility="gone"
+                            tools:text="Catch-up 7d"
+                            tools:visibility="visible" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvChannelStatusHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/live_tv_stream_ready"
+                        android:textColor="@color/liquid_text_secondary"
+                        android:textSize="11sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btnQuickFavorite"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/selector_tv_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:nextFocusLeft="@id/btnSearchChannels"
+                            android:nextFocusRight="@id/btnQuickCatchup"
+                            android:nextFocusUp="@id/btnSearchChannels"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="8dp"
+                            android:tag="living_control">
+
+                            <ImageView
+                                android:id="@+id/ivQuickFavoriteIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_favorite_border"
+                                app:tint="@color/liquid_text_primary"
+                                tools:ignore="ContentDescription" />
+
+                            <TextView
+                                android:id="@+id/tvQuickFavoriteLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/live_tv_action_favorite"
+                                android:textColor="@color/liquid_text_primary"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnQuickCatchup"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/selector_tv_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:nextFocusLeft="@id/btnQuickFavorite"
+                            android:nextFocusRight="@id/btnQuickGuide"
+                            android:nextFocusUp="@id/btnSearchChannels"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="8dp"
+                            android:tag="living_control"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_time"
+                                app:tint="@color/liquid_text_primary"
+                                tools:ignore="ContentDescription" />
+
+                            <TextView
+                                android:id="@+id/tvQuickCatchupLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/archive_title"
+                                android:textColor="@color/liquid_text_primary"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnQuickGuide"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/selector_tv_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:nextFocusLeft="@id/btnQuickFavorite"
+                            android:nextFocusRight="@id/btnQuickOptions"
+                            android:nextFocusUp="@id/btnSearchChannels"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="8dp"
+                            android:tag="living_control">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_guide"
+                                app:tint="@color/liquid_text_primary"
+                                tools:ignore="ContentDescription" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/live_tv_action_guide"
+                                android:textColor="@color/liquid_text_primary"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnQuickOptions"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/selector_tv_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:nextFocusLeft="@id/btnQuickGuide"
+                            android:nextFocusUp="@id/btnSearchChannels"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="8dp"
+                            android:tag="living_control">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_info"
+                                app:tint="@color/liquid_text_primary"
+                                tools:ignore="ContentDescription" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/live_tv_action_options"
+                                android:textColor="@color/liquid_text_primary"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.cardview.widget.CardView>
+
+                </LinearLayout>
+
+            </ScrollView>
 
             <!-- Clock Display -->
             <LinearLayout
@@ -591,10 +942,10 @@
                     android:id="@+id/tvClock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/dmsans_regular"
+                    android:fontFamily="@font/ui_body_regular"
                     android:tag="accent_text"
                     android:textColor="@color/liquid_accent_primary"
-                    android:textSize="42sp"
+                    android:textSize="34sp"
                     android:textStyle="bold"
                     tools:text="14:35" />
 
@@ -672,7 +1023,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_channel_number_badge"
-                    android:fontFamily="@font/outfit_extrabold"
+                    android:fontFamily="@font/ui_display_extrabold"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="6dp"
                     android:textColor="@color/liquid_bg_base"
@@ -686,7 +1037,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
                     android:ellipsize="end"
-                    android:fontFamily="@font/dmsans_medium"
+                    android:fontFamily="@font/ui_body_medium"
                     android:maxLines="1"
                     android:textColor="@color/liquid_text_primary"
                     android:textSize="28sp"
@@ -737,7 +1088,7 @@
                     android:id="@+id/tvInfoBarClock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/dmsans_regular"
+                    android:fontFamily="@font/ui_body_regular"
                     android:tag="accent_text"
                     android:textColor="@color/liquid_accent_primary"
                     android:textSize="36sp"
@@ -775,7 +1126,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_liquid_glass_surface"
-            android:fontFamily="@font/outfit_extrabold"
+            android:fontFamily="@font/ui_display_extrabold"
             android:paddingHorizontal="48dp"
             android:paddingVertical="24dp"
             android:tag="accent_text"

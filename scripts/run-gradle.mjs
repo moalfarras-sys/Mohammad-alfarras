@@ -11,10 +11,25 @@ if (!Object.hasOwn(projects, project) || args.length === 0) {
   process.exit(1);
 }
 
+const proSideloadTasks = {
+  assembleDebug: "assembleSideloadDebug",
+  assembleRelease: "assembleSideloadRelease",
+  assembleDebugAndroidTest: "assembleSideloadDebugAndroidTest",
+  installDebug: "installSideloadDebug",
+  testDebugUnitTest: "testSideloadDebugUnitTest",
+  connectedDebugAndroidTest: "connectedSideloadDebugAndroidTest",
+  lintDebug: "lintSideloadDebug",
+  lintRelease: "lintSideloadRelease",
+};
+const tasks = project === "pro" ? args.map((arg) => {
+  if (arg.startsWith("-")) return arg;
+  const split = arg.lastIndexOf(":") + 1;
+  return arg.slice(0, split) + (proSideloadTasks[arg.slice(split)] ?? arg.slice(split));
+}) : args;
 const windows = process.platform === "win32";
 const result = spawnSync(
   windows ? "cmd.exe" : "sh",
-  windows ? ["/d", "/c", "gradlew.bat", ...args] : ["./gradlew", ...args],
+  windows ? ["/d", "/c", "gradlew.bat", ...tasks] : ["./gradlew", ...tasks],
   {
     cwd: fileURLToPath(new URL(projects[project], import.meta.url)),
     stdio: "inherit",

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft brand light behind the Login mark; scales with the lockup instead of a fixed orb. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="radial"
+        android:centerX="0.5"
+        android:centerY="0.5"
+        android:gradientRadius="60%"
+        android:startColor="#405E7CFF"
+        android:centerColor="#1A8B5CF6"
+        android:endColor="#00000000" />
+</shape>

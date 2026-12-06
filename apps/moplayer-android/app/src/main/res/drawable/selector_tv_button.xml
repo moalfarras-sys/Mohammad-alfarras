@@ -1,68 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- Focused and pressed -->
-    <item android:state_focused="true" android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/cinematic_cyan_dark" />
-            <corners android:radius="12dp" />
-        </shape>
-    </item>
-
-    <!-- Focused -->
-    <item android:state_focused="true">
-        <layer-list>
-            <item
-                android:left="-4dp"
-                android:top="-4dp"
-                android:right="-4dp"
-                android:bottom="-4dp">
-                <shape android:shape="rectangle">
-                    <corners android:radius="16dp" />
-                    <gradient
-                        android:type="radial"
-                        android:gradientRadius="150dp"
-                        android:centerX="0.5"
-                        android:centerY="0.5"
-                        android:startColor="#CC37D5FF"
-                        android:endColor="#00000000" />
-                </shape>
-            </item>
-            <item>
-                <shape android:shape="rectangle">
-                    <gradient
-                        android:angle="135"
-                        android:startColor="#D20B4258"
-                        android:centerColor="#D20D3553"
-                        android:endColor="#D2132949" />
-                    <corners android:radius="12dp" />
-                    <stroke android:width="3dp" android:color="#FF72E7F2" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-
-    <!-- Pressed -->
-    <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/liquid_glass_surface_strong" />
-            <corners android:radius="12dp" />
-        </shape>
-    </item>
-
-    <!-- Normal - Glass surface -->
+    <item android:state_pressed="true" android:drawable="@drawable/living_control_pressed" />
+    <item android:state_focused="true" android:drawable="@drawable/living_control_focused" />
     <item>
         <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
             <gradient
                 android:angle="135"
-                android:startColor="#40173968"
-                android:centerColor="#2D102044"
-                android:endColor="#35160630" />
-            <stroke
-                android:width="1.2dp"
-                android:color="#4AB9F7FF" />
-            <corners android:radius="12dp" />
+                android:startColor="#6612233E"
+                android:endColor="#550A1426" />
+            <stroke android:width="1dp" android:color="#308DB0D4" />
         </shape>
     </item>
-
 </selector>

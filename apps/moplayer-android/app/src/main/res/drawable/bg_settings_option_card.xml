@@ -2,7 +2,7 @@
 <!-- Settings Option Card — cleaner, more legible, premium glass card -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- FOCUSED STATE — vivid cyan glow ring with bright border -->
+    <!-- FOCUSED STATE — Living Ice-Cyan glow ring with smoked obsidian glass -->
     <item android:state_focused="true">
         <layer-list>
             <!-- Outer glow aura -->
@@ -14,7 +14,7 @@
                         android:centerX="0.5"
                         android:centerY="0.5"
                         android:gradientRadius="250dp"
-                        android:startColor="#445B7CFF"
+                        android:startColor="#368CE9FD"
                         android:endColor="#00000000" />
                 </shape>
             </item>
@@ -24,10 +24,10 @@
                     <corners android:radius="18dp" />
                     <gradient
                         android:angle="315"
-                        android:startColor="#3A0E2A50"
-                        android:centerColor="#301828"
-                        android:endColor="#281016" />
-                    <stroke android:width="2dp" android:color="#CC5B7CFF" />
+                        android:startColor="#26163850"
+                        android:centerColor="#220D2238"
+                        android:endColor="#1E07111F" />
+                    <stroke android:width="2dp" android:color="@color/living_focus" />
                 </shape>
             </item>
             <!-- Top inner highlight -->
@@ -35,9 +35,9 @@
                 <shape android:shape="rectangle">
                     <gradient
                         android:angle="0"
-                        android:startColor="#0000E5FF"
-                        android:centerColor="#285B7CFF"
-                        android:endColor="#0000E5FF" />
+                        android:startColor="#008CE9FD"
+                        android:centerColor="#30FFFFFF"
+                        android:endColor="#008CE9FD" />
                     <size android:height="1dp" />
                 </shape>
             </item>
@@ -50,13 +50,13 @@
             <corners android:radius="18dp" />
             <gradient
                 android:angle="315"
-                android:startColor="#3000D0F0"
-                android:endColor="#20008090" />
-            <stroke android:width="2dp" android:color="#995B7CFF" />
+                android:startColor="#2A1C4663"
+                android:endColor="#200E2438" />
+            <stroke android:width="2dp" android:color="#AA8CE9FD" />
         </shape>
     </item>
 
-    <!-- DEFAULT STATE — subtle glass card -->
+    <!-- DEFAULT STATE — subtle obsidian glass card -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="18dp" />
@@ -65,7 +65,7 @@
                 android:startColor="#200C1E36"
                 android:centerColor="#180A1628"
                 android:endColor="#14060C18" />
-            <stroke android:width="1dp" android:color="#305B7CFF" />
+            <stroke android:width="1dp" android:color="#2E8EB4D8" />
         </shape>
     </item>
 

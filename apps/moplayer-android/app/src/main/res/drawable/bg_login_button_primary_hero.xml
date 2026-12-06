@@ -1,42 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Primary hero button: Vivid cyan pill -->
+<!-- Primary hero button: Living Ice-Cyan pill paired with dark obsidian ink text -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <layer-list>
             <item android:left="-4dp" android:top="-4dp" android:right="-4dp" android:bottom="-4dp">
                 <shape android:shape="rectangle">
                     <corners android:radius="18dp" />
-                    <gradient android:type="radial" android:gradientRadius="160dp"
-                        android:centerX="0.5" android:centerY="0.5"
-                        android:startColor="#665B7CFF" android:endColor="#00000000" />
+                    <gradient
+                        android:type="radial"
+                        android:gradientRadius="160dp"
+                        android:centerX="0.5"
+                        android:centerY="0.5"
+                        android:startColor="#558CE9FD"
+                        android:endColor="#00000000" />
                 </shape>
             </item>
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="14dp" />
-                    <gradient android:angle="0"
-                        android:startColor="@color/cinematic_cyan"
-                        android:endColor="@color/cinematic_cyan_light" />
-                    <stroke android:width="2dp" android:color="#AAFFFFFF" />
+                    <gradient
+                        android:angle="0"
+                        android:startColor="#95EEFF"
+                        android:endColor="#CCF8FF" />
+                    <stroke android:width="2dp" android:color="#CCFFFFFF" />
                 </shape>
             </item>
         </layer-list>
     </item>
-    
+
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="14dp" />
-            <solid android:color="@color/cinematic_cyan_dark" />
+            <solid android:color="#58B9CF" />
         </shape>
     </item>
 
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="14dp" />
-            <gradient android:angle="0"
-                android:startColor="@color/cinematic_cyan_dark"
-                android:endColor="@color/cinematic_cyan" />
-            <stroke android:width="1dp" android:color="#40FFFFFF" />
+            <gradient
+                android:angle="0"
+                android:startColor="#6DD6EB"
+                android:endColor="#92ECFE" />
+            <stroke android:width="1dp" android:color="#55FFFFFF" />
         </shape>
     </item>
 </selector>

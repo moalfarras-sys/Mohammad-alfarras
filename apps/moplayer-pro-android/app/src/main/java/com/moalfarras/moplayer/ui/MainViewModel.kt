@@ -789,9 +789,10 @@ class MainViewModel(
     /** Called by the UI whenever the resolved performance policy changes: true only when the
      *  preview pane is on, motion isn't reduced, and the admin trailer switch is enabled. */
     fun setTrailerPreviewCapable(capable: Boolean) {
-        if (trailerPreviewCapable == capable) return
-        trailerPreviewCapable = capable
-        if (!capable) {
+        val allowed = capable && BuildConfig.YOUTUBE_TRAILER_PREVIEWS
+        if (trailerPreviewCapable == allowed) return
+        trailerPreviewCapable = allowed
+        if (!allowed) {
             trailerPreviewKey = ""
             trailerPreviewJob?.cancel()
             trailerPreviewJob = null

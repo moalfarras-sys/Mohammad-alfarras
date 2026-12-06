@@ -49,6 +49,7 @@ class LoadingStateView @JvmOverloads constructor(
     private val errorTitle: TextView
     private val errorMessage: TextView
     private val retryButton: View
+    private val secondaryActionButton: android.widget.Button
     
     private val emptyContainer: View
     private val emptyIcon: ImageView
@@ -67,6 +68,7 @@ class LoadingStateView @JvmOverloads constructor(
         errorTitle = findViewById(R.id.tv_error_title)
         errorMessage = findViewById(R.id.tv_error_message)
         retryButton = findViewById(R.id.btn_retry)
+        secondaryActionButton = findViewById(R.id.btn_secondary_action)
         
         emptyContainer = findViewById(R.id.container_empty)
         emptyIcon = findViewById(R.id.iv_empty_icon)
@@ -107,6 +109,7 @@ class LoadingStateView @JvmOverloads constructor(
         loadingContainer.isVisible = true
         errorContainer.isVisible = false
         emptyContainer.isVisible = false
+        secondaryActionButton.isVisible = false
         
         message?.let { loadingText.text = it }
         loadingText.isVisible = !message.isNullOrEmpty()
@@ -175,6 +178,17 @@ class LoadingStateView @JvmOverloads constructor(
             .start()
     }
     
+    fun showSecondaryAction(label: CharSequence, onClick: () -> Unit) {
+        secondaryActionButton.text = label
+        secondaryActionButton.setOnClickListener { onClick() }
+        secondaryActionButton.isVisible = true
+    }
+
+    fun hideSecondaryAction() {
+        secondaryActionButton.isVisible = false
+        secondaryActionButton.setOnClickListener(null)
+    }
+
     /**
      * Hide and show content
      */
@@ -191,6 +205,7 @@ class LoadingStateView @JvmOverloads constructor(
                 loadingContainer.isVisible = false
                 errorContainer.isVisible = false
                 emptyContainer.isVisible = false
+                secondaryActionButton.isVisible = false
             }
             .start()
     }
@@ -201,6 +216,7 @@ class LoadingStateView @JvmOverloads constructor(
     fun hide() {
         visibility = GONE
         currentState = State.CONTENT
+        secondaryActionButton.isVisible = false
     }
     
     fun getCurrentState() = currentState

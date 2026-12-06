@@ -39,7 +39,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_percent="0.30" />
+            app:layout_constraintHeight_percent="0.41" />
 
         <!-- Seasons Sidebar -->
         <LinearLayout
@@ -50,6 +50,7 @@
             android:background="@drawable/bg_premium_clean_panel"
             android:orientation="vertical"
             android:paddingTop="12dp"
+            android:tag="appearance_panel"
             app:layout_constraintTop_toBottomOf="@id/previewPanel"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent">
@@ -64,7 +65,7 @@
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/dmsans_medium" />
+                android:fontFamily="@font/ui_body_medium" />
 
             <View
                 android:layout_width="match_parent"
@@ -108,7 +109,8 @@
                 <View
                     android:layout_width="4dp"
                     android:layout_height="24dp"
-                    android:background="@color/cinematic_text_primary" />
+                    android:background="@color/cinematic_cyan"
+                    android:tag="accent_background" />
 
                 <TextView
                     android:id="@+id/tvEpisodeHeader"
@@ -167,7 +169,7 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/moplayer_orange" />
+            android:indeterminateTint="@color/cinematic_cyan" />
 
     </FrameLayout>
 

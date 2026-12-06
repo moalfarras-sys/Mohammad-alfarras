@@ -24,8 +24,13 @@ import com.mo.moplayer.util.ContentSnapshot
 import com.mo.moplayer.util.CredentialManager
 import com.mo.moplayer.util.Resource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.text.SimpleDateFormat
@@ -464,15 +469,13 @@ class IptvRepository @Inject constructor(
                         categoryId = "${server.id}_live_${dto.categoryId}",
                         serverId = server.id,
                         originalId = dto.categoryId ?: "",
-                        name = dto.categoryName ?: "Unknown",
+                        name = cleanProviderText(dto.categoryName) ?: "Unknown",
                         type = "live",
                         parentId = dto.parentId?.toString(),
                         sortOrder = index
                     )
                 } ?: emptyList()
-                if (categories.isNotEmpty()) {
-                    categoryDao.insertCategories(categories)
-                }
+                replaceCategoriesForType(server.id, "live", categories)
             }
             
             // Fetch movie categories
@@ -483,15 +486,13 @@ class IptvRepository @Inject constructor(
                         categoryId = "${server.id}_movie_${dto.categoryId}",
                         serverId = server.id,
                         originalId = dto.categoryId ?: "",
-                        name = dto.categoryName ?: "Unknown",
+                        name = cleanProviderText(dto.categoryName) ?: "Unknown",
                         type = "movie",
                         parentId = dto.parentId?.toString(),
                         sortOrder = index
                     )
                 } ?: emptyList()
-                if (categories.isNotEmpty()) {
-                    categoryDao.insertCategories(categories)
-                }
+                replaceCategoriesForType(server.id, "movie", categories)
             }
             
             // Fetch series categories
@@ -502,20 +503,30 @@ class IptvRepository @Inject constructor(
                         categoryId = "${server.id}_series_${dto.categoryId}",
                         serverId = server.id,
                         originalId = dto.categoryId ?: "",
-                        name = dto.categoryName ?: "Unknown",
+                        name = cleanProviderText(dto.categoryName) ?: "Unknown",
                         type = "series",
                         parentId = dto.parentId?.toString(),
                         sortOrder = index
                     )
                 } ?: emptyList()
-                if (categories.isNotEmpty()) {
-                    categoryDao.insertCategories(categories)
-                }
+                replaceCategoriesForType(server.id, "series", categories)
             }
             
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error("Failed to fetch categories: ${e.message}")
+        }
+    }
+
+    private suspend fun replaceCategoriesForType(
+        serverId: Long,
+        type: String,
+        categories: List<CategoryEntity>
+    ) {
+        if (categories.isEmpty()) return
+        database.withTransaction {
+            categoryDao.deleteCategoriesByType(serverId, type)
+            categoryDao.insertCategories(categories)
         }
     }
     
@@ -556,11 +567,11 @@ class IptvRepository @Inject constructor(
                 var inserted = 0
                 val seenIds = HashSet<String>(dtos.size)
 
-                for (dto in dtos) {
-                    val streamId = dto.streamId ?: continue
+                dtos.forEachIndexed { index, dto ->
+                    val streamId = dto.streamId ?: return@forEachIndexed
                     val channelId = "${server.id}_$streamId"
                     seenIds.add(channelId)
-                    val name = dto.name ?: "Unknown"
+                    val name = cleanProviderText(dto.name) ?: dto.name ?: "Unknown"
                     val categoryId = dto.categoryId?.let { "${server.id}_live_$it" }
                     buffer.add(
                         ChannelEntity(
@@ -577,7 +588,7 @@ class IptvRepository @Inject constructor(
                             tvArchiveDuration = dto.tvArchiveDuration ?: 0,
                             isAdult = dto.isAdult == "1",
                             addedAt = parseTimestamp(dto.added),
-                            customOrder = dto.num ?: 0
+                            customOrder = dto.num?.takeIf { it > 0 } ?: (index + 1)
                         )
                     )
                     searchBuffer.add(
@@ -592,11 +603,13 @@ class IptvRepository @Inject constructor(
                     )
 
                     if (buffer.size >= batchSize) {
+                        val batch = buffer.toList()
+                        val searchBatch = searchBuffer.toList()
                         database.withTransaction {
-                            channelDao.insertChannels(buffer)
-                            contentSearchDao.upsertAll(searchBuffer)
+                            channelDao.insertChannels(batch)
+                            contentSearchDao.upsertAll(searchBatch)
                         }
-                        inserted += buffer.size
+                        inserted += batch.size
                         buffer.clear()
                         searchBuffer.clear()
                     }
@@ -668,6 +681,9 @@ class IptvRepository @Inject constructor(
     
     fun getRecentlyAddedMovies(serverId: Long, limit: Int = 30): Flow<List<MovieEntity>> =
         movieDao.getRecentlyAddedMovies(serverId, limit)
+
+    fun getTopRatedMovies(serverId: Long, limit: Int = 20): Flow<List<MovieEntity>> =
+        movieDao.getTopRatedMovies(serverId, limit)
     
     fun searchMovies(serverId: Long, query: String): Flow<List<MovieEntity>> =
         movieDao.searchMovies(serverId, query)
@@ -701,26 +717,68 @@ class IptvRepository @Inject constructor(
             var firstError: String? = null
             val seenIds = HashSet<String>()
 
-            val requests: List<String?> = if (categoryIds.isEmpty()) listOf(null) else categoryIds
-            for (categoryId in requests) {
-                try {
-                    val response = xtreamApi.getVodStreams(apiUrl, username, password, categoryId = categoryId)
-                    if (!response.isSuccessful) {
-                        if (firstError == null) firstError = "HTTP ${response.code()}"
+            var bulkHandled = false
+            val bulkAttempt = runCatching {
+                xtreamApi.getVodStreams(apiUrl, username, password, categoryId = null)
+            }
+            bulkAttempt.getOrNull()?.let { bulkResponse ->
+                if (bulkResponse.isSuccessful) {
+                    val bulkDtos = bulkResponse.body().orEmpty()
+                    val usableBulk = bulkDtos.isNotEmpty() &&
+                        (categoryIds.isEmpty() || bulkDtos.any { !it.categoryId.isNullOrBlank() })
+                    if (usableBulk) {
+                        successfulRequests = 1
+                        inserted += insertMovieDtos(server, bulkDtos, orderOffset = 0)
+                        bulkDtos.forEach { d -> d.streamId?.let { seenIds.add("${server.id}_$it") } }
+                        bulkHandled = true
+                    }
+                } else {
+                    firstError = "HTTP ${bulkResponse.code()}"
+                }
+            } ?: run {
+                bulkAttempt.exceptionOrNull()?.let { e ->
+                    firstError = e.message ?: e.javaClass.simpleName
+                }
+            }
+
+            if (!bulkHandled && categoryIds.isNotEmpty()) {
+                val semaphore = Semaphore(4)
+                val categoryResults = coroutineScope {
+                    categoryIds.mapIndexed { idx, categoryId ->
+                        async {
+                            semaphore.withPermit {
+                                try {
+                                    val response = xtreamApi.getVodStreams(apiUrl, username, password, categoryId = categoryId)
+                                    if (response.isSuccessful) {
+                                        CategoryFetchResult(idx, categoryId, true, response.body().orEmpty(), null)
+                                    } else {
+                                        CategoryFetchResult(idx, categoryId, false, emptyList(), "HTTP ${response.code()}")
+                                    }
+                                } catch (e: Exception) {
+                                    CategoryFetchResult(idx, categoryId, false, emptyList(), e.message ?: e.javaClass.simpleName)
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }.sortedBy { it.index }
+
+                firstError = null
+                var orderOffset = 0
+                for (result in categoryResults) {
+                    if (!result.success) {
+                        if (firstError == null) firstError = result.error
                         continue
                     }
-
                     successfulRequests += 1
-                    val dtos = response.body().orEmpty()
-                    inserted += insertMovieDtos(server, dtos)
+                    val dtos = result.items
+                    inserted += insertMovieDtos(server, dtos, orderOffset = orderOffset)
+                    orderOffset += dtos.size
                     dtos.forEach { d -> d.streamId?.let { seenIds.add("${server.id}_$it") } }
 
                     // Some panels ignore category_id and return the complete list. Insert it once and stop.
-                    if (categoryId != null && responseLooksUnfiltered(dtos, categoryId) && dtos.size > API_IMPORT_BATCH_SIZE) {
+                    if (responseLooksUnfiltered(dtos, result.categoryId) && dtos.size > API_IMPORT_BATCH_SIZE) {
                         break
                     }
-                } catch (e: Exception) {
-                    if (firstError == null) firstError = e.message ?: e.javaClass.simpleName
                 }
             }
 
@@ -749,7 +807,11 @@ class IptvRepository @Inject constructor(
         }
     }
 
-    private suspend fun insertMovieDtos(server: ServerEntity, dtos: List<VodStreamDto>): Int {
+    private suspend fun insertMovieDtos(
+        server: ServerEntity,
+        dtos: List<VodStreamDto>,
+        orderOffset: Int = 0
+    ): Int {
         if (dtos.isEmpty()) return 0
 
         val buffer = ArrayList<MovieEntity>(API_IMPORT_BATCH_SIZE)
@@ -758,19 +820,21 @@ class IptvRepository @Inject constructor(
 
         suspend fun flush() {
             if (buffer.isEmpty()) return
+            val batch = buffer.toList()
+            val searchBatch = searchBuffer.toList()
             database.withTransaction {
-                movieDao.insertMovies(buffer)
-                contentSearchDao.upsertAll(searchBuffer)
+                movieDao.insertMovies(batch)
+                contentSearchDao.upsertAll(searchBatch)
             }
-            inserted += buffer.size
+            inserted += batch.size
             buffer.clear()
             searchBuffer.clear()
         }
 
-        for (dto in dtos) {
-            val streamId = dto.streamId ?: continue
+        dtos.forEachIndexed { index, dto ->
+            val streamId = dto.streamId ?: return@forEachIndexed
             val movieId = "${server.id}_$streamId"
-            val name = dto.name ?: "Unknown"
+            val name = cleanProviderText(dto.name) ?: dto.name ?: "Unknown"
             val categoryId = dto.categoryId?.let { "${server.id}_movie_$it" }
             buffer.add(
                 MovieEntity(
@@ -785,7 +849,8 @@ class IptvRepository @Inject constructor(
                     categoryId = categoryId,
                     rating = tenPointRating(dto.rating, dto.rating5Based),
                     addedTimestamp = parseTimestamp(dto.added),
-                    isAdult = dto.isAdult == "1"
+                    isAdult = dto.isAdult == "1",
+                    serverOrder = dto.num?.takeIf { it > 0 } ?: (orderOffset + index + 1)
                 )
             )
             searchBuffer.add(
@@ -820,6 +885,12 @@ class IptvRepository @Inject constructor(
     
     fun getRecentlyAddedSeries(serverId: Long, limit: Int = 30): Flow<List<SeriesEntity>> =
         seriesDao.getRecentlyAddedSeries(serverId, limit)
+
+    fun getTopRatedSeries(serverId: Long, limit: Int = 20): Flow<List<SeriesEntity>> =
+        seriesDao.getTopRatedSeries(serverId, limit)
+
+    fun getEpisodes(seriesId: String): Flow<List<EpisodeEntity>> =
+        seriesDao.getEpisodes(seriesId)
     
     fun searchSeries(serverId: Long, query: String): Flow<List<SeriesEntity>> =
         seriesDao.searchSeries(serverId, query)
@@ -853,26 +924,68 @@ class IptvRepository @Inject constructor(
             var firstError: String? = null
             val seenIds = HashSet<String>()
 
-            val requests: List<String?> = if (categoryIds.isEmpty()) listOf(null) else categoryIds
-            for (categoryId in requests) {
-                try {
-                    val response = xtreamApi.getSeries(apiUrl, username, password, categoryId = categoryId)
-                    if (!response.isSuccessful) {
-                        if (firstError == null) firstError = "HTTP ${response.code()}"
+            var bulkHandled = false
+            val bulkAttempt = runCatching {
+                xtreamApi.getSeries(apiUrl, username, password, categoryId = null)
+            }
+            bulkAttempt.getOrNull()?.let { bulkResponse ->
+                if (bulkResponse.isSuccessful) {
+                    val bulkDtos = bulkResponse.body().orEmpty()
+                    val usableBulk = bulkDtos.isNotEmpty() &&
+                        (categoryIds.isEmpty() || bulkDtos.any { !it.categoryId.isNullOrBlank() })
+                    if (usableBulk) {
+                        successfulRequests = 1
+                        inserted += insertSeriesDtos(server, bulkDtos, orderOffset = 0)
+                        bulkDtos.forEach { d -> d.seriesId?.let { seenIds.add("${server.id}_$it") } }
+                        bulkHandled = true
+                    }
+                } else {
+                    firstError = "HTTP ${bulkResponse.code()}"
+                }
+            } ?: run {
+                bulkAttempt.exceptionOrNull()?.let { e ->
+                    firstError = e.message ?: e.javaClass.simpleName
+                }
+            }
+
+            if (!bulkHandled && categoryIds.isNotEmpty()) {
+                val semaphore = Semaphore(4)
+                val categoryResults = coroutineScope {
+                    categoryIds.mapIndexed { idx, categoryId ->
+                        async {
+                            semaphore.withPermit {
+                                try {
+                                    val response = xtreamApi.getSeries(apiUrl, username, password, categoryId = categoryId)
+                                    if (response.isSuccessful) {
+                                        CategoryFetchResult(idx, categoryId, true, response.body().orEmpty(), null)
+                                    } else {
+                                        CategoryFetchResult(idx, categoryId, false, emptyList(), "HTTP ${response.code()}")
+                                    }
+                                } catch (e: Exception) {
+                                    CategoryFetchResult(idx, categoryId, false, emptyList(), e.message ?: e.javaClass.simpleName)
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }.sortedBy { it.index }
+
+                firstError = null
+                var orderOffset = 0
+                for (result in categoryResults) {
+                    if (!result.success) {
+                        if (firstError == null) firstError = result.error
                         continue
                     }
-
                     successfulRequests += 1
-                    val dtos = response.body().orEmpty()
-                    inserted += insertSeriesDtos(server, dtos)
+                    val dtos = result.items
+                    inserted += insertSeriesDtos(server, dtos, orderOffset = orderOffset)
+                    orderOffset += dtos.size
                     dtos.forEach { d -> d.seriesId?.let { seenIds.add("${server.id}_$it") } }
 
                     // Some panels ignore category_id and return the complete list. Insert it once and stop.
-                    if (categoryId != null && responseLooksUnfiltered(dtos, categoryId) && dtos.size > API_IMPORT_BATCH_SIZE) {
+                    if (responseLooksUnfiltered(dtos, result.categoryId) && dtos.size > API_IMPORT_BATCH_SIZE) {
                         break
                     }
-                } catch (e: Exception) {
-                    if (firstError == null) firstError = e.message ?: e.javaClass.simpleName
                 }
             }
 
@@ -901,7 +1014,19 @@ class IptvRepository @Inject constructor(
         }
     }
 
-    private suspend fun insertSeriesDtos(server: ServerEntity, dtos: List<SeriesDto>): Int {
+    private data class CategoryFetchResult<T>(
+        val index: Int,
+        val categoryId: String,
+        val success: Boolean,
+        val items: List<T>,
+        val error: String?
+    )
+
+    private suspend fun insertSeriesDtos(
+        server: ServerEntity,
+        dtos: List<SeriesDto>,
+        orderOffset: Int = 0
+    ): Int {
         if (dtos.isEmpty()) return 0
 
         val buffer = ArrayList<SeriesEntity>(API_IMPORT_BATCH_SIZE)
@@ -910,19 +1035,21 @@ class IptvRepository @Inject constructor(
 
         suspend fun flush() {
             if (buffer.isEmpty()) return
+            val batch = buffer.toList()
+            val searchBatch = searchBuffer.toList()
             database.withTransaction {
-                seriesDao.insertSeries(buffer)
-                contentSearchDao.upsertAll(searchBuffer)
+                seriesDao.insertSeries(batch)
+                contentSearchDao.upsertAll(searchBatch)
             }
-            inserted += buffer.size
+            inserted += batch.size
             buffer.clear()
             searchBuffer.clear()
         }
 
-        for (dto in dtos) {
-            val seriesId = dto.seriesId ?: continue
+        dtos.forEachIndexed { index, dto ->
+            val seriesId = dto.seriesId ?: return@forEachIndexed
             val localSeriesId = "${server.id}_$seriesId"
-            val name = dto.name ?: "Unknown"
+            val name = cleanProviderText(dto.name) ?: dto.name ?: "Unknown"
             val categoryId = dto.categoryId?.let { "${server.id}_series_$it" }
             buffer.add(
                 SeriesEntity(
@@ -942,7 +1069,8 @@ class IptvRepository @Inject constructor(
                     backdrop = normalizeImageUrl(dto.backdropPath?.firstOrNull()),
                     youtubeTrailer = dto.youtubeTrailer,
                     tmdbId = dto.tmdbId,
-                    isAdult = dto.isAdult == "1"
+                    isAdult = dto.isAdult == "1",
+                    serverOrder = dto.num?.takeIf { it > 0 } ?: (orderOffset + index + 1)
                 )
             )
             searchBuffer.add(
@@ -1267,8 +1395,8 @@ class IptvRepository @Inject constructor(
                                     channelId = dto.channelId ?: streamId.toString(),
                                     streamId = streamId,
                                     serverId = server.id,
-                                    title = dto.title ?: "Unknown Program",
-                                    description = dto.description,
+                                    title = cleanProviderText(dto.title) ?: "Unknown Program",
+                                    description = cleanProviderText(dto.description),
                                     lang = dto.lang,
                                     startTime = startTime,
                                     endTime = endTime
@@ -1304,21 +1432,27 @@ class IptvRepository @Inject constructor(
             val maxChannels = 500
             val batchSize = 50
             
+            val semaphore = Semaphore(5)
             channels.take(maxChannels).chunked(batchSize).forEach { batch ->
-                batch.forEach { channel ->
-                    try {
-                        val result = fetchAndSaveEpg(server, channel.streamId)
-                        if (result is Resource.Success) {
-                            totalEpgCount += result.data ?: 0
+                val batchTotal = coroutineScope {
+                    batch.map { channel ->
+                        async {
+                            semaphore.withPermit {
+                                try {
+                                    val result = fetchAndSaveEpg(server, channel.streamId)
+                                    if (result is Resource.Success) result.data ?: 0 else 0
+                                } catch (_: Exception) {
+                                    0
+                                }
+                            }
                         }
-                        processedCount++
-                    } catch (e: Exception) {
-                        // Continue with next channel if one fails
-                    }
+                    }.awaitAll().sum()
                 }
+                totalEpgCount += batchTotal
+                processedCount += batch.size
                 // Small delay between batches to prevent server overload
                 if (processedCount < channels.size) {
-                    kotlinx.coroutines.delay(100)
+                    kotlinx.coroutines.delay(50)
                 }
             }
 
@@ -1418,43 +1552,64 @@ class IptvRepository @Inject constructor(
         )
 
         return try {
+            val importTimestamp = System.currentTimeMillis()
             val categoryOrderMap = linkedMapOf<String, Int>()
             val categoryIdMap = hashMapOf<String, String>()
+            val seriesIdMap = hashMapOf<String, String>()
             val pendingCategories = mutableListOf<CategoryEntity>()
             val pendingChannels = mutableListOf<ChannelEntity>()
             val pendingMovies = mutableListOf<MovieEntity>()
+            val pendingSeries = mutableListOf<SeriesEntity>()
+            val pendingEpisodes = mutableListOf<EpisodeEntity>()
             val pendingSearchItems = mutableListOf<ContentSearchEntity>()
             var streamIndex = 0
             var importedItems = 0
             var liveCount = 0
             var movieCount = 0
+            var seriesCount = 0
 
             suspend fun flushPendingImport() {
                 if (
                     pendingCategories.isEmpty() &&
                     pendingChannels.isEmpty() &&
                     pendingMovies.isEmpty() &&
+                    pendingSeries.isEmpty() &&
+                    pendingEpisodes.isEmpty() &&
                     pendingSearchItems.isEmpty()
                 ) {
                     return
                 }
+                val categoriesBatch = pendingCategories.toList()
+                val channelsBatch = pendingChannels.toList()
+                val moviesBatch = pendingMovies.toList()
+                val seriesBatch = pendingSeries.toList()
+                val episodesBatch = pendingEpisodes.toList()
+                val searchBatch = pendingSearchItems.toList()
                 database.withTransaction {
-                    if (pendingCategories.isNotEmpty()) {
-                        categoryDao.insertCategories(pendingCategories)
+                    if (categoriesBatch.isNotEmpty()) {
+                        categoryDao.insertCategories(categoriesBatch)
                     }
-                    if (pendingChannels.isNotEmpty()) {
-                        channelDao.insertChannels(pendingChannels)
+                    if (channelsBatch.isNotEmpty()) {
+                        channelDao.insertChannels(channelsBatch)
                     }
-                    if (pendingMovies.isNotEmpty()) {
-                        movieDao.insertMovies(pendingMovies)
+                    if (moviesBatch.isNotEmpty()) {
+                        movieDao.insertMovies(moviesBatch)
                     }
-                    if (pendingSearchItems.isNotEmpty()) {
-                        contentSearchDao.upsertAll(pendingSearchItems)
+                    if (seriesBatch.isNotEmpty()) {
+                        seriesDao.insertSeries(seriesBatch)
+                    }
+                    if (episodesBatch.isNotEmpty()) {
+                        seriesDao.insertEpisodes(episodesBatch)
+                    }
+                    if (searchBatch.isNotEmpty()) {
+                        contentSearchDao.upsertAll(searchBatch)
                     }
                 }
                 pendingCategories.clear()
                 pendingChannels.clear()
                 pendingMovies.clear()
+                pendingSeries.clear()
+                pendingEpisodes.clear()
                 pendingSearchItems.clear()
             }
 
@@ -1464,7 +1619,11 @@ class IptvRepository @Inject constructor(
                     if (importedItems == 1 || importedItems % 250 == 0) {
                         onProgress(importedItems)
                     }
-                    val contentType = if (item.isLive) "live" else "movie"
+                    val contentType = when {
+                        item.isLive -> "live"
+                        item.isSeries -> "series"
+                        else -> "movie"
+                    }
                     val categoryName = item.group?.takeIf { it.isNotBlank() } ?: "Uncategorized"
                     val categoryKey = "$contentType:$categoryName"
                     val categoryId = categoryIdMap.getOrPut(categoryKey) {
@@ -1480,67 +1639,115 @@ class IptvRepository @Inject constructor(
                         categoryOrderMap[categoryKey] = categoryOrderMap.size
                         id
                     }
+                    val normalizedLogo = normalizeImageUrl(item.logo)
+                    val isAdult = categoryName.contains("adult", ignoreCase = true) ||
+                        categoryName.contains("xxx", ignoreCase = true)
 
-                    if (item.isLive) {
-                        liveCount += 1
-                        val channelId = "${serverId}_${streamIndex}_${item.name.hashCode()}"
-                        val channel = ChannelEntity(
-                            channelId = channelId,
-                            serverId = serverId,
-                            streamId = streamIndex,
-                            name = item.name,
-                            streamUrl = item.url,
-                            streamIcon = item.logo,
-                            categoryId = categoryId,
-                            epgChannelId = item.tvgId,
-                            tvArchive = false,
-                            tvArchiveDuration = 0,
-                            isAdult = categoryName.contains("adult", ignoreCase = true) ||
-                                categoryName.contains("xxx", ignoreCase = true),
-                            addedAt = System.currentTimeMillis(),
-                            customOrder = streamIndex
-                        )
-                        pendingChannels += channel
-                        pendingSearchItems += contentSearchEntity(
-                            serverId = serverId,
-                            contentType = "channel",
-                            contentId = channel.channelId,
-                            title = channel.name,
-                            subtitle = channel.categoryId,
-                            posterUrl = channel.streamIcon
-                        )
-                    } else {
-                        movieCount += 1
-                        val extension = item.url.substringAfterLast('.', "mp4").take(4)
-                        val movieId = "${serverId}_${streamIndex}_${item.name.hashCode()}"
-                        val movie = MovieEntity(
-                            movieId = movieId,
-                            serverId = serverId,
-                            streamId = streamIndex,
-                            name = item.name,
-                            streamUrl = item.url,
-                            containerExtension = extension,
-                            streamIcon = item.logo,
-                            categoryId = categoryId,
-                            addedTimestamp = System.currentTimeMillis(),
-                            isAdult = categoryName.contains("adult", ignoreCase = true) ||
-                                categoryName.contains("xxx", ignoreCase = true)
-                        )
-                        pendingMovies += movie
-                        pendingSearchItems += contentSearchEntity(
-                            serverId = serverId,
-                            contentType = "movie",
-                            contentId = movie.movieId,
-                            title = movie.name,
-                            subtitle = movie.categoryId,
-                            posterUrl = movie.streamIcon
-                        )
+                    when {
+                        item.isLive -> {
+                            liveCount += 1
+                            val channelId = "${serverId}_${streamIndex}_${item.name.hashCode()}"
+                            val channel = ChannelEntity(
+                                channelId = channelId,
+                                serverId = serverId,
+                                streamId = streamIndex,
+                                name = item.name,
+                                streamUrl = item.url,
+                                streamIcon = normalizedLogo,
+                                categoryId = categoryId,
+                                epgChannelId = item.tvgId,
+                                tvArchive = false,
+                                tvArchiveDuration = 0,
+                                isAdult = isAdult,
+                                addedAt = importTimestamp,
+                                customOrder = liveCount
+                            )
+                            pendingChannels += channel
+                            pendingSearchItems += contentSearchEntity(
+                                serverId = serverId,
+                                contentType = "channel",
+                                contentId = channel.channelId,
+                                title = channel.name,
+                                subtitle = channel.categoryId,
+                                posterUrl = channel.streamIcon
+                            )
+                        }
+                        item.isSeries -> {
+                            val epInfo = m3uParser.parseSeriesEpisodeInfo(item.name)
+                            val seriesKey = "$categoryId:${epInfo.seriesName.lowercase(Locale.ROOT)}"
+                            val seriesId = seriesIdMap.getOrPut(seriesKey) {
+                                seriesCount += 1
+                                val id = "${serverId}_m3u_series_$seriesCount"
+                                val series = SeriesEntity(
+                                    seriesId = id,
+                                    serverId = serverId,
+                                    originalSeriesId = seriesCount,
+                                    name = epInfo.seriesName,
+                                    cover = normalizedLogo,
+                                    categoryId = categoryId,
+                                    lastModified = importTimestamp,
+                                    isAdult = isAdult,
+                                    serverOrder = seriesCount
+                                )
+                                pendingSeries += series
+                                pendingSearchItems += contentSearchEntity(
+                                    serverId = serverId,
+                                    contentType = "series",
+                                    contentId = id,
+                                    title = series.name,
+                                    subtitle = series.categoryId,
+                                    posterUrl = series.cover
+                                )
+                                id
+                            }
+                            val extension = item.url.substringBefore('?').substringAfterLast('.', "mp4").take(4)
+                            pendingEpisodes += EpisodeEntity(
+                                episodeId = "${seriesId}_ep_$streamIndex",
+                                seriesId = seriesId,
+                                seasonNumber = epInfo.seasonNumber,
+                                episodeNumber = epInfo.episodeNumber,
+                                title = epInfo.episodeTitle,
+                                streamId = streamIndex,
+                                streamUrl = item.url,
+                                containerExtension = extension,
+                                cover = normalizedLogo
+                            )
+                        }
+                        else -> {
+                            movieCount += 1
+                            val extension = item.url.substringBefore('?').substringAfterLast('.', "mp4").take(4)
+                            val movieId = "${serverId}_${streamIndex}_${item.name.hashCode()}"
+                            val movie = MovieEntity(
+                                movieId = movieId,
+                                serverId = serverId,
+                                streamId = streamIndex,
+                                name = item.name,
+                                streamUrl = item.url,
+                                containerExtension = extension,
+                                streamIcon = normalizedLogo,
+                                categoryId = categoryId,
+                                addedTimestamp = importTimestamp,
+                                isAdult = isAdult,
+                                serverOrder = movieCount
+                            )
+                            pendingMovies += movie
+                            pendingSearchItems += contentSearchEntity(
+                                serverId = serverId,
+                                contentType = "movie",
+                                contentId = movie.movieId,
+                                title = movie.name,
+                                subtitle = movie.categoryId,
+                                posterUrl = movie.streamIcon
+                            )
+                        }
                     }
 
                     if (
                         pendingCategories.size >= M3U_IMPORT_BATCH_SIZE ||
                         pendingChannels.size >= M3U_IMPORT_BATCH_SIZE ||
                         pendingMovies.size >= M3U_IMPORT_BATCH_SIZE ||
+                        pendingSeries.size >= M3U_IMPORT_BATCH_SIZE ||
+                        pendingEpisodes.size >= M3U_IMPORT_BATCH_SIZE ||
                         pendingSearchItems.size >= M3U_IMPORT_BATCH_SIZE
                     ) {
                         flushPendingImport()
@@ -1569,6 +1776,7 @@ class IptvRepository @Inject constructor(
                     lastStatus = "SUCCESS",
                     totalChannels = liveCount,
                     totalMovies = movieCount,
+                    totalSeries = seriesCount,
                     totalCategories = categoryIdMap.size
                 )
             )
@@ -1603,15 +1811,23 @@ class IptvRepository @Inject constructor(
             .map { it.group?.takeIf { name -> name.isNotBlank() } ?: "Uncategorized" }
             .toSet()
         val movieCategoryNames = parseResult.items
-            .filter { !it.isLive }
+            .filter { !it.isLive && !it.isSeries }
+            .map { it.group?.takeIf { name -> name.isNotBlank() } ?: "Uncategorized" }
+            .toSet()
+        val seriesCategoryNames = parseResult.items
+            .filter { it.isSeries }
             .map { it.group?.takeIf { name -> name.isNotBlank() } ?: "Uncategorized" }
             .toSet()
         val liveCategories = m3uCategories(liveCategoryNames, serverId, "live")
         val movieCategories = m3uCategories(movieCategoryNames, serverId, "movie")
+        val seriesCategories = m3uCategories(seriesCategoryNames, serverId, "series")
         val liveCategoryMap = liveCategories.associate { it.name to it.categoryId }
         val movieCategoryMap = movieCategories.associate { it.name to it.categoryId }
+        val seriesCategoryMap = seriesCategories.associate { it.name to it.categoryId }
         val channels = m3uParser.toChannelEntities(parseResult.items, serverId, liveCategoryMap)
         val movies = m3uParser.toMovieEntities(parseResult.items, serverId, movieCategoryMap)
+        val (seriesList, episodes) = m3uParser.toSeriesAndEpisodes(parseResult.items, serverId, seriesCategoryMap)
+        val allCategories = liveCategories + movieCategories + seriesCategories
         val searchItems = buildList {
             addAll(
                 channels.map {
@@ -1637,12 +1853,30 @@ class IptvRepository @Inject constructor(
                     )
                 }
             )
+            addAll(
+                seriesList.map {
+                    contentSearchEntity(
+                        serverId = serverId,
+                        contentType = "series",
+                        contentId = it.seriesId,
+                        title = it.name,
+                        subtitle = it.categoryId,
+                        posterUrl = it.cover
+                    )
+                }
+            )
         }
 
         database.withTransaction {
-            categoryDao.insertCategories(liveCategories + movieCategories)
+            categoryDao.insertCategories(allCategories)
             channelDao.insertChannels(channels)
             movieDao.insertMovies(movies)
+            if (seriesList.isNotEmpty()) {
+                seriesDao.insertSeries(seriesList)
+                episodes.chunked(API_IMPORT_BATCH_SIZE).forEach { chunk ->
+                    seriesDao.insertEpisodes(chunk)
+                }
+            }
             contentSearchDao.deleteByServer(serverId)
             searchItems.chunked(API_IMPORT_BATCH_SIZE).forEach { chunk ->
                 contentSearchDao.upsertAll(chunk)
@@ -1655,9 +1889,9 @@ class IptvRepository @Inject constructor(
                 lastSyncAt = System.currentTimeMillis(),
                 lastStatus = "SUCCESS",
                 lastError = buildString {
-                    append("Imported ${channels.size} live and ${movies.size} movies")
+                    append("Imported ${channels.size} live, ${movies.size} movies, and ${seriesList.size} series")
                     if (parseResult.categories.isNotEmpty()) {
-                        append(" across ${liveCategories.size + movieCategories.size} categories")
+                        append(" across ${allCategories.size} categories")
                     }
                     if (parseResult.skippedEntries > 0 || parseResult.duplicateEntries > 0) {
                         append(". Skipped ${parseResult.skippedEntries} malformed and ${parseResult.duplicateEntries} duplicate entries")
@@ -1665,8 +1899,8 @@ class IptvRepository @Inject constructor(
                 },
                 totalChannels = channels.size,
                 totalMovies = movies.size,
-                totalSeries = 0,
-                totalCategories = liveCategories.size + movieCategories.size
+                totalSeries = seriesList.size,
+                totalCategories = allCategories.size
             )
         )
 
@@ -2084,11 +2318,14 @@ class IptvRepository @Inject constructor(
         return tenPoint ?: fiveBased?.takeIf { it > 0.0 && it <= 5.0 }?.times(2.0)
     }
 
-    /** Providers often double-escape line breaks (a literal `\r\n` in the plot) and pad with spaces. */
-    private fun cleanProviderText(value: String?): String? =
+    /** Providers often double-escape line breaks and quotes (e.g. `\\r\\n`, `\\\"`). */
+    internal fun cleanProviderText(value: String?): String? =
         value
-            ?.replace(Regex("""\+r\+n"""), "\n")
-            ?.replace(Regex("""\+[rn]"""), "\n")
+            ?.replace(Regex("""\\+r\\+n"""), "\n")
+            ?.replace(Regex("""\\+[rn]"""), "\n")
+            ?.replace(Regex("""\\+""""), "\"")
+            ?.replace(Regex("""\\+'"""), "'")
+            ?.replace(Regex("""\\+/"""), "/")
             ?.replace(Regex("\n{3,}"), "\n\n")
             ?.trim()
             ?.takeIf { it.isNotBlank() }
@@ -2103,12 +2340,12 @@ class IptvRepository @Inject constructor(
     private fun firstNonBlank(vararg values: String?): String? =
         values.firstOrNull { !it.isNullOrBlank() }?.trim()
     
-    private fun parseTimestamp(timestamp: String?): Long {
-        if (timestamp.isNullOrEmpty()) return System.currentTimeMillis()
+    internal fun parseTimestamp(timestamp: String?): Long {
+        if (timestamp.isNullOrBlank()) return 0L
         
         return try {
             // Try Unix timestamp first
-            timestamp.toLongOrNull()?.times(1000) ?: run {
+            timestamp.trim().toLongOrNull()?.times(1000) ?: run {
                 // Try common date formats
                 val formats = listOf(
                     "yyyy-MM-dd HH:mm:ss",
@@ -2120,14 +2357,14 @@ class IptvRepository @Inject constructor(
                 for (format in formats) {
                     try {
                         val sdf = SimpleDateFormat(format, Locale.US)
-                        result = sdf.parse(timestamp)?.time
+                        result = sdf.parse(timestamp.trim())?.time
                         if (result != null) break
                     } catch (_: Exception) { }
                 }
-                result ?: System.currentTimeMillis()
+                result ?: 0L
             }
         } catch (e: Exception) {
-            System.currentTimeMillis()
+            0L
         }
     }
     /**

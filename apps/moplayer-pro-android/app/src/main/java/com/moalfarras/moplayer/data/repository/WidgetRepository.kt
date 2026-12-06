@@ -12,6 +12,7 @@ import com.moalfarras.moplayer.domain.model.FootballMatch
 import com.moalfarras.moplayer.domain.model.ManualWeatherEffect
 import com.moalfarras.moplayer.domain.model.WeatherMode
 import com.moalfarras.moplayer.domain.model.WeatherSnapshot
+import com.moalfarras.moplayerpro.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
@@ -28,8 +29,14 @@ class WidgetRepository(
     private val freeWeatherService: FreeWeatherService,
     private val sportsDbService: SportsDbService,
     private val webFootballService: WebFootballService,
+    private val networkServicesEnabled: Boolean = BuildConfig.NETWORK_WIDGET_SERVICES,
 ) {
     suspend fun weather(settings: AppSettings = AppSettings()): WeatherSnapshot = withContext(Dispatchers.IO) {
+        // A distribution boundary, not a preference: restored/admin settings cannot enable
+        // unlicensed network widgets in Play. Manual visual effects remain entirely local.
+        if (!networkServicesEnabled && settings.weatherMode != WeatherMode.MANUAL) {
+            return@withContext WeatherSnapshot()
+        }
         runCatching {
             when (settings.weatherMode) {
                 WeatherMode.AUTO_IP -> ipWeather()
@@ -148,6 +155,7 @@ class WidgetRepository(
      * leagues; only fall back to placeholders if the network is fully unavailable.
      */
     suspend fun football(settings: AppSettings = AppSettings()): List<FootballMatch> = withContext(Dispatchers.IO) {
+        if (!networkServicesEnabled) return@withContext emptyList()
         val maxMatches = settings.footballMaxMatches.coerceIn(1, 8)
         val managedMatches = fetchManagedFootball(maxMatches)
         if (managedMatches.isNotEmpty()) return@withContext managedMatches

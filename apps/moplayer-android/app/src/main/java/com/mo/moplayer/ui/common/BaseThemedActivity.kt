@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.lifecycle.lifecycleScope
 import com.mo.moplayer.util.BackgroundManager
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.util.ButtonStyleHelper
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.FocusStyleHelper
@@ -31,6 +32,8 @@ import com.mo.moplayer.ui.widgets.AnimatedBackground
 import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -90,18 +93,16 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     }
 
     private fun setupBackPressHandler() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(shouldConfirmExitOnBack()) {
-            override fun handleOnBackPressed() {
-                if (maybeHandleExitOnBack()) {
-                    // Back press consumed (toast shown or exit dialog displayed)
-                    return
-                }
-                // Allow default back behavior (e.g. finish activity when not task root)
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
-            }
+        // Android 16 does not dispatch KEYCODE_BACK to target-36 apps. Route both
+        // TV Back and the phone gesture through the same lifecycle-aware callback.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = handleBackNavigation()
         })
+    }
+
+    /** Screens dismiss their own overlays before allowing navigation/exit. */
+    protected open fun handleBackNavigation() {
+        if (!maybeHandleExitOnBack()) finish()
     }
 
     /**
@@ -111,7 +112,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     protected open fun shouldConfirmExitOnBack(): Boolean = isTaskRoot
 
     /**
-     * Call this before finishing when handling KEYCODE_BACK manually.
+     * Call this before finishing from a custom back-navigation handler.
      * @return true if the back press was consumed by exit flow.
      */
     protected fun maybeHandleExitOnBack(): Boolean {
@@ -139,7 +140,9 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 val userEnabled = backgroundManager.animationEnabled.first()
                 val tier = DevicePerformance.tier(this@BaseThemedActivity)
                 val lowTier = tier == DevicePerformance.Tier.LOW
-                val animationEnabled = userEnabled && !lowTier
+                val animationEnabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
+                    userEnabled, lowTier, Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled(),
+                    getBackgroundVisualMode() == BackgroundVisualMode.REDUCED_MOTION)
 
                 animBg.setTvOptimizationMode(true)
                 animBg.setCinematicMode(tier == DevicePerformance.Tier.HIGH)
@@ -160,7 +163,6 @@ abstract class BaseThemedActivity : AppCompatActivity() {
         if (!themeAndBackgroundObserversStarted) {
             themeAndBackgroundObserversStarted = true
             observeThemeChanges()
-            observeThemeUpdates()
             applyPersistedBackground()
         }
         
@@ -175,73 +177,88 @@ abstract class BaseThemedActivity : AppCompatActivity() {
      */
     private fun observeThemeChanges() {
         lifecycleScope.launch {
-            themeManager.currentAccentColor.collect { color ->
+            combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
                 currentAccentColor = color
+                getAnimatedBackground()?.setAppearance(appearance)
+                onAppearanceChanged(appearance)
                 onThemeColorChanged(color)
             }
         }
     }
     
-    /**
-     * Observes theme update events for immediate cross-activity updates
-     */
-    private fun observeThemeUpdates() {
+    private fun applyPersistedBackground() {
+        val background = getAnimatedBackground() ?: return
         lifecycleScope.launch {
-            themeManager.themeUpdateEvent.collect { color ->
-                currentAccentColor = color
-                applyThemeImmediately(color)
+            backgroundManager.wallpaperSelection.collect { selection ->
+                val path = withContext(Dispatchers.IO) {
+                    when (selection.theme) {
+                        BackgroundManager.THEME_CUSTOM_IMAGE -> backgroundManager.getCustomImageFile()
+                        BackgroundManager.THEME_CITY_WALLPAPER -> backgroundManager.getCityWallpaperFile()
+                        else -> null
+                    }?.takeIf { it.isFile }?.absolutePath
+                }
+                background.initializeFromSettings(
+                    customImagePath = path.takeIf { selection.theme == BackgroundManager.THEME_CUSTOM_IMAGE },
+                    cityImagePath = path.takeIf { selection.theme == BackgroundManager.THEME_CITY_WALLPAPER },
+                    currentTheme = selection.theme,
+                    particleColor = themeManager.currentAccentColor.value
+                )
+                applyBackgroundProfileState(background, themeManager.currentAccentColor.value)
+                applyBackgroundMotionState(background, backgroundManager.animationEnabled.first())
+            }
+        }
+        lifecycleScope.launch {
+            backgroundManager.animationEnabled.distinctUntilChanged().collect { enabled ->
+                applyBackgroundMotionState(background, enabled)
             }
         }
     }
 
     /**
-     * Applies persisted background settings including custom images
+     * Re-evaluates the active [BackgroundVisualMode] (e.g., when deferred home visuals unlock
+     * or city wallpaper toggles) without duplicating DataStore collectors.
      */
-    private fun applyPersistedBackground() {
+    protected fun refreshBackgroundProfile() {
+        val animatedBackground = getAnimatedBackground() ?: return
         lifecycleScope.launch {
-            val animatedBackground = getAnimatedBackground() ?: return@launch
-            
-            val currentTheme = backgroundManager.currentTheme.first()
-            val particleColor = backgroundManager.particleColor.first()
-            val animationEnabled = backgroundManager.animationEnabled.first()
-            val (customImagePath, cityImagePath) = withContext(Dispatchers.IO) {
-                val custom = backgroundManager.getCustomImageFile().takeIf { it.exists() }?.absolutePath
-                val city = backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
-                custom to city
-            }
-            
-            animatedBackground.initializeFromSettings(
-                customImagePath = customImagePath,
-                cityImagePath = cityImagePath,
-                currentTheme = currentTheme,
-                particleColor = particleColor
-            )
-            
-            animatedBackground.setAnimationEnabled(animationEnabled)
-            CinematicBackgroundController.applyBackgroundProfile(
-                mode = getBackgroundVisualMode(),
-                background = animatedBackground,
-                weatherOverlay = getWeatherOverlayView(),
-                wallpaperView = getBackgroundWallpaperView(),
-                wallpaperScrim = getBackgroundScrimView()
-            )
-            CinematicBackgroundController.bindWeatherOverlay(
-                mode = getBackgroundVisualMode(),
-                weatherOverlay = getWeatherOverlayView(),
-                accentColor = particleColor
-            )
-            
-            // Optimize animation for TV devices
-            if (isTvDevice()) {
-                // Reduce animation complexity for better performance on TV
-                CinematicBackgroundController.applyCinematicDefaults(animatedBackground)
-            }
-            
-            // Monitor theme changes
-            backgroundManager.currentTheme.collect { theme ->
-                animatedBackground.setCurrentTheme(theme)
-            }
+            val particleColor = themeManager.currentAccentColor.value
+            val userEnabled = backgroundManager.animationEnabled.first()
+            applyBackgroundProfileState(animatedBackground, particleColor)
+            applyBackgroundMotionState(animatedBackground, userEnabled)
         }
+    }
+
+    private fun applyBackgroundProfileState(animatedBackground: AnimatedBackground, particleColor: Int) {
+        val mode = getBackgroundVisualMode()
+        CinematicBackgroundController.applyBackgroundProfile(
+            mode = mode,
+            background = animatedBackground,
+            weatherOverlay = getWeatherOverlayView(),
+            wallpaperView = getBackgroundWallpaperView(),
+            wallpaperScrim = getBackgroundScrimView()
+        )
+        CinematicBackgroundController.bindWeatherOverlay(
+            mode = mode,
+            weatherOverlay = getWeatherOverlayView(),
+            accentColor = currentAccentColor.takeIf { it != 0 } ?: particleColor
+        )
+        onBackgroundProfileApplied()
+    }
+
+    /** Called after the background profile may have shown or hidden the wallpaper photo. */
+    protected open fun onBackgroundProfileApplied() = Unit
+
+    private fun applyBackgroundMotionState(animatedBackground: AnimatedBackground, userEnabled: Boolean) {
+        val tier = DevicePerformance.tier(this@BaseThemedActivity)
+        val systemMotion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
+        val enabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
+            userEnabled, tier == DevicePerformance.Tier.LOW, systemMotion,
+            getBackgroundVisualMode() == BackgroundVisualMode.REDUCED_MOTION
+        )
+        animatedBackground.setTvOptimizationMode(isTvDevice())
+        animatedBackground.setCinematicMode(tier == DevicePerformance.Tier.HIGH)
+        animatedBackground.setAnimationEnabled(enabled)
+        if (enabled) animatedBackground.resumeAnimation() else animatedBackground.pauseAnimation()
     }
 
     /**
@@ -252,15 +269,10 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     }
 
     /**
-     * Applies theme immediately when broadcast event is received
-     */
-    private fun applyThemeImmediately(color: Int) {
-        applyAccentColor(color)
-    }
-
-    /**
      * Override to apply theme colors to custom views in the activity
      */
+    protected open fun onAppearanceChanged(appearance: ClassicAppearance) = Unit
+
     protected open fun applyThemeToViews(color: Int) {
         // Subclasses can override to apply colors to their specific views
     }
@@ -326,7 +338,7 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     }
 
     // Last accent color whose full view-tree walk was applied; guards against redundant work.
-    private var lastAppliedAccentColor: Int? = null
+    private var lastAppliedPalette: Pair<Int, ClassicAppearance>? = null
 
     /**
      * Apply the accent color across the current screen.
@@ -344,8 +356,9 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             weatherOverlay = getWeatherOverlayView(),
             accentColor = color
         )
-        if (color != lastAppliedAccentColor) {
-            lastAppliedAccentColor = color
+        val palette = color to themeManager.appearance.value
+        if (palette != lastAppliedPalette) {
+            lastAppliedPalette = palette
             (window.decorView as? ViewGroup)?.let { root ->
                 applyAccentTreeWalk(
                     root,
@@ -377,22 +390,63 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                 child.progressTintList = tint
             }
 
+            val savedLeft = child.paddingLeft
+            val savedTop = child.paddingTop
+            val savedRight = child.paddingRight
+            val savedBottom = child.paddingBottom
+
             if ((child is Button || child is AppCompatButton) && child.tag == "dynamic_button") {
                 child.background = buttonStyleHelper.createThemedButtonBackground(this)
+                child.backgroundTintList = null
+                child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                val foreground = buttonStyleHelper.createThemedButtonTextColors()
+                child.setTextColor(foreground)
+                child.compoundDrawableTintList = foreground
             }
 
             when (child.id) {
-                focusBorderId -> if (focusBorderId != 0) child.background = FocusStyleHelper.createFocusBorder(color)
-                focusGlowId -> if (focusGlowId != 0) child.background = FocusStyleHelper.createFocusGlow(color)
+                focusBorderId -> if (focusBorderId != 0) child.background = FocusStyleHelper.createFocusBorder(color, child.resources.displayMetrics.density)
+                focusGlowId -> if (focusGlowId != 0) child.background = FocusStyleHelper.createFocusGlow(color, child.resources.displayMetrics.density)
                 glowIndicatorId -> if (glowIndicatorId != 0) child.background = FocusStyleHelper.createDockGlowIndicator(color)
             }
 
+            val appearance = themeManager.appearance.value
             when (child.tag) {
+                "living_control" -> {
+                    child.background = FocusStyleHelper.createLivingControl(child.context, color, appearance)
+                    // MaterialButton otherwise paints the theme tint over the Living surface.
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "appearance_panel" -> {
+                    child.background = FocusStyleHelper.createPanelSurface(child.context, color, appearance)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "appearance_card" -> {
+                    child.background = FocusStyleHelper.createCardSurface(child.context, color, appearance)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
+                "secondary_button" -> {
+                    child.background = buttonStyleHelper.createSecondaryButtonBackground(child.context)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                }
                 "accent_text" -> if (child is TextView) child.setTextColor(color)
                 "accent_icon" -> if (child is ImageView) child.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
                 "accent_background" -> child.backgroundTintList = ColorStateList.valueOf(getButtonAccentColor(58))
                 "accent_surface" -> child.backgroundTintList = ColorStateList.valueOf(getButtonAccentColor(34))
-                "accent_button" -> child.background = buttonStyleHelper.createThemedButtonBackground(this)
+                "accent_button" -> {
+                    child.background = buttonStyleHelper.createThemedButtonBackground(this)
+                    child.backgroundTintList = null
+                    child.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+                    if (child is TextView) {
+                        val foreground = buttonStyleHelper.createThemedButtonTextColors()
+                        child.setTextColor(foreground)
+                        child.compoundDrawableTintList = foreground
+                    }
+                }
             }
 
             if (child is ViewGroup) {

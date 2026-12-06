@@ -15,7 +15,7 @@ import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 
-/** Which moalfarras.space activation route answered. */
+/** Which moalfarras.de activation route answered. */
 enum class ActivationEndpoint { CREATE, STATUS, SOURCE }
 
 /** Why a QR code can no longer deliver a source; each asks the viewer to scan the new code. */
@@ -106,6 +106,34 @@ internal fun activationFailureOutcome(throwable: Throwable, endpoint: Activation
 internal fun isTransientActivationFailure(throwable: Throwable): Boolean = when (throwable) {
     is HttpException -> activationHttpOutcome(throwable.code(), ActivationEndpoint.CREATE) is ActivationPollResult.Transient
     is IOException, is SerializationException -> true
+    else -> false
+}
+
+/**
+ * True when another web host (e.g. moalfarras.de or the Vercel alias) may serve the activation
+ * API after [throwable] from the primary host: transport errors, 408/425/429/5xx, or a 404
+ * without an API JSON payload (e.g. a retired domain returning an HTML 404).
+ */
+internal fun shouldTryFallbackActivationEndpoint(
+    throwable: Throwable,
+    endpoint: ActivationEndpoint,
+): Boolean = when (throwable) {
+    is IOException, is SerializationException -> true
+    is HttpException -> {
+        val code = throwable.code()
+        when {
+            code == 408 || code == 425 || code == 429 || code in 500..599 -> true
+            code == 404 -> {
+                if (endpoint == ActivationEndpoint.CREATE) {
+                    true
+                } else {
+                    val body = runCatching { throwable.response()?.errorBody()?.string() }.getOrNull()
+                    body.isNullOrBlank() || !body.trimStart().startsWith("{")
+                }
+            }
+            else -> false
+        }
+    }
     else -> false
 }
 

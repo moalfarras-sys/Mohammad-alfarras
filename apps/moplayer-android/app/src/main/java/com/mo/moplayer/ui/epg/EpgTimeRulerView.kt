@@ -27,7 +27,7 @@ class EpgTimeRulerView @JvmOverloads constructor(
 
     private var axis: GuideTimeAxis? = null
 
-    private val accent = ContextCompat.getColor(context, R.color.liquid_accent_primary)
+    private var accent = ContextCompat.getColor(context, R.color.liquid_accent_primary)
     private val now = ContextCompat.getColor(context, R.color.htc_error)
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -53,6 +53,13 @@ class EpgTimeRulerView @JvmOverloads constructor(
     private val nowPath = Path()
 
     private val hm = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+    fun setAccentColor(color: Int) {
+        if (accent == color) return
+        accent = color
+        hourTickPaint.color = (0x88 shl 24) or (color and 0x00FFFFFF)
+        invalidate()
+    }
 
     fun bind(axis: GuideTimeAxis) {
         this.axis = axis

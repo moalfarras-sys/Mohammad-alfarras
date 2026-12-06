@@ -8,10 +8,7 @@
         android:id="@+id/matchDetailsScrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#CC000000"
-        android:clickable="true"
-        android:focusable="true"
-        android:focusableInTouchMode="true" />
+        android:background="#CC000000" />
 
     <!-- Center card -->
     <LinearLayout
@@ -23,6 +20,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="28dp"
         android:paddingVertical="22dp"
+        android:tag="appearance_panel"
         tools:ignore="UselessParent">
 
         <TextView
@@ -85,6 +83,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="72dp"
                 android:gravity="center"
+                android:tag="accent_text"
                 android:textColor="@color/htc_accent_gold"
                 android:textSize="24sp"
                 android:textStyle="bold"
@@ -176,6 +175,7 @@
 
         <TextView
             android:id="@+id/tvMatchNearbyTitle"
+            android:textAlignment="viewStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -205,7 +205,9 @@
             android:layout_height="52dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/selector_glass_button"
+            app:backgroundTint="@null"
             android:focusable="true"
+            android:tag="dynamic_button"
             android:text="@string/match_details_close"
             android:textAllCaps="false"
             android:textColor="@color/htc_text_primary"

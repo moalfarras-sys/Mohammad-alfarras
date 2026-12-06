@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/selector_card_focus"
+    android:background="@drawable/living_list_surface"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:minHeight="54dp"
@@ -23,6 +23,7 @@
     <!-- Category Name -->
     <TextView
         android:id="@+id/tvCategoryName"
+        android:textAlignment="viewStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"

@@ -30,12 +30,13 @@
                 android:id="@+id/btnBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_liquid_glass_button"
+                android:background="@drawable/selector_tv_button"
+                android:contentDescription="@string/cd_back"
                 android:focusable="true"
                 android:padding="12dp"
                 android:src="@drawable/ic_back"
-                app:tint="@color/htc_text_primary"
-                tools:ignore="ContentDescription" />
+                android:tag="living_control"
+                app:tint="@color/htc_text_primary" />
 
             <!-- Channel Logo -->
             <ImageView
@@ -99,7 +100,8 @@
             android:layout_width="match_parent"
             android:layout_height="72dp"
             android:layout_marginTop="@dimen/liquid_space_16"
-            android:background="@drawable/bg_liquid_glass_surface" />
+            android:background="@drawable/bg_liquid_glass_surface"
+            android:tag="appearance_panel" />
 
         <!-- EPG Grid for Selected Date -->
         <androidx.recyclerview.widget.RecyclerView

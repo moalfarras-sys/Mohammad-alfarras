@@ -26,6 +26,8 @@ class VideoPreviewManager(private val context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private var previewRunnable: Runnable? = null
     private var stopRunnable: Runnable? = null
+    @Volatile
+    private var released = false
 
     companion object {
         private const val PREVIEW_DELAY_MS = 2000L // 2 seconds delay before starting preview
@@ -49,6 +51,7 @@ class VideoPreviewManager(private val context: Context) {
      * Initialize VLC player if not already initialized
      */
     private fun initializePlayer() {
+        if (released) return
         if (libVLC == null) {
             try {
                 val nativeVlc = NativeVlcLoader.ensureAvailable(context)
@@ -79,6 +82,7 @@ class VideoPreviewManager(private val context: Context) {
      */
     fun schedulePreview(previewUrl: String?, surfaceView: SurfaceView?) {
         cancelScheduledPreview()
+        if (released) return
 
         if (previewUrl.isNullOrEmpty() || surfaceView == null) {
             return
@@ -95,12 +99,15 @@ class VideoPreviewManager(private val context: Context) {
      * Start playing preview immediately
      */
     private fun startPreview(previewUrl: String, surfaceView: SurfaceView) {
+        if (released) return
         try {
             initializePlayer()
+            if (released) return
 
             mediaPlayer?.let { player ->
-                // Attach surface
+                // Attach surface safely
                 player.vlcVout.apply {
+                    if (areViewsAttached()) detachViews()
                     setVideoView(surfaceView)
                     attachViews()
                 }
@@ -108,6 +115,7 @@ class VideoPreviewManager(private val context: Context) {
                 // Create media and play
                 val media = Media(libVLC, Uri.parse(previewUrl))
                 player.media = media
+                media.release()
                 player.play()
 
                 listener?.onPreviewStarted()
@@ -130,10 +138,16 @@ class VideoPreviewManager(private val context: Context) {
         cancelScheduledPreview()
         
         mediaPlayer?.let { player ->
-            if (player.isPlaying) {
-                player.stop()
+            runCatching {
+                if (player.isPlaying) {
+                    player.stop()
+                }
             }
-            player.vlcVout.detachViews()
+            runCatching {
+                if (player.vlcVout.areViewsAttached()) {
+                    player.vlcVout.detachViews()
+                }
+            }
         }
 
         listener?.onPreviewStopped()
@@ -174,22 +188,29 @@ class VideoPreviewManager(private val context: Context) {
      * Must be called when the manager is no longer needed
      */
     fun release() {
+        if (released) return
+        released = true
         stopPreview()
-        
-        mediaPlayer?.release()
-        mediaPlayer = null
-        
-        libVLC?.release()
-        libVLC = null
-        
         handler.removeCallbacksAndMessages(null)
         listener = null
+
+        val player = mediaPlayer
+        val vlc = libVLC
+        mediaPlayer = null
+        libVLC = null
+
+        Thread({
+            runCatching { player?.stop() }
+            runCatching { player?.release() }
+            runCatching { vlc?.release() }
+        }, "ClassicPreviewVlcRelease").start()
     }
 
     /**
      * Pause current preview (without releasing resources)
      */
     fun pause() {
+        if (released) return
         mediaPlayer?.pause()
     }
 
@@ -197,6 +218,7 @@ class VideoPreviewManager(private val context: Context) {
      * Resume paused preview
      */
     fun resume() {
+        if (released) return
         mediaPlayer?.play()
     }
 }

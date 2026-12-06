@@ -71,6 +71,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         btnClose = findViewById(R.id.btnMatchDetailsClose)
 
         btnClose.setOnClickListener { hide() }
+        findViewById<View>(R.id.matchDetailsCard).setOnClickListener { }
+        setOnClickListener { hide() }
         btnClose.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_UP) return@setOnKeyListener false
             if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -100,6 +102,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     fun show(data: LiveMatchData, nearbyMatches: List<LiveMatchData> = emptyList()) {
+        animate().cancel()
         visibility = View.VISIBLE
         alpha = 0f
         animate().alpha(1f).setDuration(180).start()
@@ -221,6 +224,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     fun hide() {
         if (!isVisible) return
+        animate().cancel()
         animate()
                 .alpha(0f)
                 .setDuration(160)

@@ -31,7 +31,7 @@ class EpgProgramRowView @JvmOverloads constructor(
     private var isFocusedChannel: Boolean = false
     private var focusedProgramStartMs: Long = Long.MIN_VALUE
 
-    private val accent = ContextCompat.getColor(context, R.color.liquid_accent_primary)
+    private var accent = ContextCompat.getColor(context, R.color.liquid_accent_primary)
     private val textPrimary = ContextCompat.getColor(context, R.color.liquid_text_primary)
     private val textSecondary = ContextCompat.getColor(context, R.color.liquid_text_secondary)
     private val textTertiary = ContextCompat.getColor(context, R.color.liquid_text_tertiary)
@@ -73,6 +73,16 @@ class EpgProgramRowView @JvmOverloads constructor(
     }
 
     private val block = RectF()
+
+    fun setAccentColor(color: Int) {
+        if (accent == color) return
+        accent = color
+        livePaint.color = withAlpha(color, 0x33)
+        focusedPaint.color = withAlpha(color, 0x59)
+        focusBorderPaint.color = color
+        liveProgressPaint.color = withAlpha(color, 0x26)
+        invalidate()
+    }
 
     fun bind(
         row: EpgGuideRow?,

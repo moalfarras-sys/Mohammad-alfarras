@@ -9,11 +9,13 @@ import android.graphics.drawable.ColorDrawable
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Window
-import android.view.animation.OvershootInterpolator
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.mo.moplayer.R
 import com.mo.moplayer.databinding.DialogContentMenuBinding
+import com.mo.moplayer.ui.common.design.ClassicAppearance
+import com.mo.moplayer.util.FocusStyleHelper
 
 /**
  * Optional content details for the long-press context menu.
@@ -64,6 +66,18 @@ class ContentMenuHelper(private val context: Context) {
 
         val binding = DialogContentMenuBinding.inflate(LayoutInflater.from(context))
         dialog.setContentView(binding.root)
+
+        val themed = context as? BaseThemedActivity
+        val accentColor = themed?.themeManager?.currentAccentColor?.value
+            ?: ContextCompat.getColor(context, R.color.liquid_accent_primary)
+        val appearance = themed?.themeManager?.appearance?.value ?: ClassicAppearance.LIVING
+
+        val cardPadL = binding.contentMenuCard.paddingLeft
+        val cardPadT = binding.contentMenuCard.paddingTop
+        val cardPadR = binding.contentMenuCard.paddingRight
+        val cardPadB = binding.contentMenuCard.paddingBottom
+        binding.contentMenuCard.background = FocusStyleHelper.createPanelSurface(context, accentColor, appearance)
+        binding.contentMenuCard.setPadding(cardPadL, cardPadT, cardPadR, cardPadB)
 
         // Set content title
         binding.tvContentTitle.text = title
@@ -249,7 +263,7 @@ class ContentMenuHelper(private val context: Context) {
         }
 
         // Setup RecyclerView
-        val adapter = ContentMenuAdapter(menuItems) { menuItem ->
+        val adapter = ContentMenuAdapter(menuItems, accentColor, appearance) { menuItem ->
             menuItem.action()
         }
 

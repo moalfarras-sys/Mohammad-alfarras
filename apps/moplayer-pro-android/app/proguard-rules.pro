@@ -25,7 +25,7 @@
 # ── Media3 / ExoPlayer ───────────────────────────────────────────────
 -keep class androidx.media3.** { *; }
 
-# ── FFmpeg audio decoders (org.jellyfin.media3:media3-ffmpeg-decoder) ─
+# ── Independently built AndroidX / LGPL FFmpeg audio decoder ────────
 # FfmpegAudioDecoder is called back from native code (JNI) and Media3 looks the renderer up by
 # reflection; keep the package whole and unrenamed so neither path breaks after shrinking.
 -keep class androidx.media3.decoder.ffmpeg.** { *; }

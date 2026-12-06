@@ -19,27 +19,146 @@
 
         <!-- Header -->
         <LinearLayout
+            android:id="@+id/favoritesHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_premium_clean_panel"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="@dimen/spacing_md">
+            android:padding="@dimen/spacing_md"
+            android:tag="appearance_panel">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="@dimen/spacing_md"
+                android:background="@drawable/selector_tv_button"
+                android:contentDescription="@string/cd_back"
+                android:focusable="true"
+                android:src="@drawable/ic_back"
+                android:tag="living_control"
+                app:tint="@color/htc_text_primary" />
 
             <ImageView
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:src="@drawable/logo"
+                android:scaleType="fitCenter"
+                android:src="@drawable/moplayer_brand_logo_new"
                 tools:ignore="ContentDescription" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_md"
+                android:fontFamily="@font/ui_body_medium"
                 android:text="@string/favorites_title"
                 android:textColor="@color/htc_text_primary"
-                android:textSize="24sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvFavoritesCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:background="@drawable/bg_count_badge"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/liquid_text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="12 items"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+
+        <!-- Filter Chips -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/chipFavAll"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:focusable="true"
+                android:fontFamily="@font/ui_body_medium"
+                android:minHeight="38dp"
+                android:nextFocusDown="@id/rvFavorites"
+                android:paddingHorizontal="@dimen/spacing_md"
+                android:paddingVertical="4dp"
+                android:text="@string/search_all"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/chipFavChannels"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:focusable="true"
+                android:fontFamily="@font/ui_body_medium"
+                android:minHeight="38dp"
+                android:nextFocusDown="@id/rvFavorites"
+                android:paddingHorizontal="@dimen/spacing_md"
+                android:paddingVertical="4dp"
+                android:text="@string/search_channels"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/chipFavMovies"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:focusable="true"
+                android:fontFamily="@font/ui_body_medium"
+                android:minHeight="38dp"
+                android:nextFocusDown="@id/rvFavorites"
+                android:paddingHorizontal="@dimen/spacing_md"
+                android:paddingVertical="4dp"
+                android:text="@string/search_movies"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/chipFavSeries"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:focusable="true"
+                android:fontFamily="@font/ui_body_medium"
+                android:minHeight="38dp"
+                android:nextFocusDown="@id/rvFavorites"
+                android:paddingHorizontal="@dimen/spacing_md"
+                android:paddingVertical="4dp"
+                android:text="@string/search_series"
+                android:textAllCaps="false"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="13sp" />
 
         </LinearLayout>
 
@@ -105,7 +224,7 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/moplayer_orange" />
+            android:indeterminateTint="@color/cinematic_cyan" />
 
     </FrameLayout>
 

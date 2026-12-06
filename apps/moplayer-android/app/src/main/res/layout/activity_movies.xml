@@ -23,7 +23,8 @@
             android:layout_margin="@dimen/spacing_12"
             android:background="@drawable/bg_premium_clean_panel"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="10dp"
+            android:tag="appearance_panel">
 
             <!-- Header -->
             <TextView
@@ -35,7 +36,7 @@
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="24sp"
                 android:textStyle="bold"
-                android:fontFamily="@font/dmsans_medium" />
+                android:fontFamily="@font/ui_body_medium" />
 
             <!-- Category List -->
             <androidx.recyclerview.widget.RecyclerView
@@ -66,11 +67,29 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <ImageButton
+                    android:id="@+id/btnBack"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="@dimen/spacing_sm"
+                    android:background="@drawable/living_list_surface"
+                    android:contentDescription="@string/cd_back"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/rvMovies"
+                    android:nextFocusRight="@id/btnSearch"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_back"
+                    android:tag="living_control" />
+
                 <TextView
                     android:id="@+id/tvCategoryTitle"
+                    android:textAlignment="viewStart"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:textColor="@color/htc_text_primary"
                     android:textSize="24sp"
                     android:textStyle="bold"
@@ -90,12 +109,14 @@
                     android:id="@+id/btnSearch"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
-                    android:background="@drawable/selector_cinematic_button"
+                    android:background="@drawable/living_list_surface"
                     android:contentDescription="@string/search"
                     android:focusable="true"
                     android:nextFocusDown="@id/rvMovies"
+                    android:nextFocusLeft="@id/btnBack"
+                    android:padding="10dp"
                     android:src="@drawable/ic_search"
-                    android:padding="10dp" />
+                    android:tag="living_control" />
 
             </LinearLayout>
 
@@ -106,6 +127,8 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:layout_marginTop="@dimen/spacing_md"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
                 android:clipToPadding="false"
                 tools:listitem="@layout/item_content_card" />
 
@@ -128,7 +151,7 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/moplayer_orange" />
+            android:indeterminateTint="@color/cinematic_cyan" />
 
     </FrameLayout>
 

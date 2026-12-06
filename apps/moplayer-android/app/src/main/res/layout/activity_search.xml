@@ -19,12 +19,14 @@
 
         <!-- Search Header -->
         <LinearLayout
+            android:id="@+id/searchHeaderPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_premium_clean_panel"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:background="@drawable/bg_premium_clean_panel"
-            android:padding="@dimen/spacing_sm">
+            android:padding="@dimen/spacing_sm"
+            android:tag="appearance_panel">
 
             <!-- Back Button -->
             <ImageButton
@@ -34,16 +36,17 @@
                 android:background="@drawable/selector_glass_button"
                 android:contentDescription="@string/cd_back"
                 android:focusable="true"
+                android:nextFocusRight="@id/etSearch"
                 android:src="@drawable/ic_back"
-                app:tint="@color/htc_text_primary"
-                android:nextFocusRight="@id/etSearch" />
+                android:tag="living_control"
+                app:tint="@color/htc_text_primary" />
 
             <!-- Search Input with Premium Styling -->
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="56dp"
-                android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
+                android:layout_weight="1"
                 android:background="@drawable/bg_search_bar">
 
                 <EditText
@@ -57,13 +60,30 @@
                     android:hint="@string/search_hint"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
-                    android:paddingHorizontal="@dimen/spacing_md"
+                    android:nextFocusDown="@id/chipChannels"
+                    android:nextFocusLeft="@id/btnBack"
+                    android:paddingStart="@dimen/spacing_md"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="48dp"
+                    android:paddingBottom="8dp"
                     android:textColor="@color/htc_text_primary"
                     android:textColorHint="@color/htc_text_tertiary"
                     android:textSize="16sp"
-                    android:nextFocusLeft="@id/btnBack"
-                    android:nextFocusDown="@id/chipChannels"
                     tools:ignore="Autofill,LabelFor" />
+
+                <ImageButton
+                    android:id="@+id/btnClearSearch"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/selector_tv_button"
+                    android:contentDescription="@string/search_clear"
+                    android:focusable="true"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    android:tag="living_control"
+                    android:visibility="gone"
+                    app:tint="@color/htc_text_secondary" />
 
             </FrameLayout>
 
@@ -75,9 +95,10 @@
                 android:background="@drawable/selector_glass_button"
                 android:contentDescription="@string/search_voice_prompt"
                 android:focusable="true"
-                android:nextFocusLeft="@id/etSearch"
                 android:nextFocusDown="@id/chipSeries"
+                android:nextFocusLeft="@id/etSearch"
                 android:src="@android:drawable/ic_btn_speak_now"
+                android:tag="living_control"
                 app:tint="@color/htc_text_primary" />
 
         </LinearLayout>
@@ -91,10 +112,16 @@
 
             <Button
                 android:id="@+id/chipAll"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:paddingVertical="0dp"
+                android:minHeight="40dp"
+                android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
                 android:text="@string/search_all"
                 android:textAllCaps="false"
@@ -107,10 +134,16 @@
 
             <Button
                 android:id="@+id/chipChannels"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:paddingVertical="0dp"
+                android:minHeight="40dp"
+                android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
                 android:text="@string/search_channels"
                 android:textAllCaps="false"
@@ -124,10 +157,16 @@
 
             <Button
                 android:id="@+id/chipMovies"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:paddingVertical="0dp"
+                android:minHeight="40dp"
+                android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
                 android:text="@string/search_movies"
                 android:textAllCaps="false"
@@ -141,9 +180,15 @@
 
             <Button
                 android:id="@+id/chipSeries"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:background="@drawable/selector_filter_chip"
+                app:backgroundTint="@null"
+                android:paddingVertical="0dp"
+                android:minHeight="40dp"
+                android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
                 android:text="@string/search_series"
                 android:textAllCaps="false"
@@ -162,6 +207,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
+            android:tag="accent_text"
             android:textColor="@color/htc_text_tertiary"
             android:textSize="14sp"
             android:visibility="gone"
@@ -215,6 +261,36 @@
                 android:textColor="@color/htc_text_tertiary"
                 android:textSize="14sp" />
 
+            <!-- Recent searches: remote-friendly chips that re-run a past query. -->
+            <TextView
+                android:id="@+id/tvRecentTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_recent_title"
+                android:textColor="@color/htc_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/recentSearchesScroll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:clipToPadding="false"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="6dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/recentSearchesContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
         </LinearLayout>
 
     </LinearLayout>
@@ -231,7 +307,7 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/moplayer_orange" />
+            android:indeterminateTint="@color/cinematic_cyan" />
 
     </FrameLayout>
 

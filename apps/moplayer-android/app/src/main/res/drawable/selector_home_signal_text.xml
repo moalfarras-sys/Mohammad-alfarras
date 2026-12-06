@@ -2,10 +2,10 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#2600E5FF" />
+            <solid android:color="#288CE9FD" />
             <stroke
                 android:width="2dp"
-                android:color="@color/cinematic_cyan" />
+                android:color="@color/living_focus" />
             <corners android:radius="18dp" />
             <padding
                 android:left="8dp"

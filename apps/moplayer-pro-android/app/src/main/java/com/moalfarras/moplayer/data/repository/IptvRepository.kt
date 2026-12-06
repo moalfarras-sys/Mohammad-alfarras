@@ -545,6 +545,7 @@ class IptvRepository(
      * socket — so it cannot consume a provider's (often single) streaming connection slot.
      */
     suspend fun resolveTrailerYoutubeId(server: ServerProfile, item: MediaItem): String? = withContext(Dispatchers.IO) {
+        if (!BuildConfig.YOUTUBE_TRAILER_PREVIEWS) return@withContext null
         if (item.type != ContentType.MOVIE && item.type != ContentType.SERIES) return@withContext null
         // 1) Embeddable YouTube search first — guaranteed to play, and avoids the mount→error→dispose
         //    churn that a non-embeddable provider trailer causes.
@@ -574,6 +575,7 @@ class IptvRepository(
     /** Force the YouTube-search fallback, skipping the provider trailer. Used when a provider trailer
      *  turns out to be non-embeddable and the preview reports it cannot play. */
     suspend fun searchTrailerYoutubeId(item: MediaItem): String? = withContext(Dispatchers.IO) {
+        if (!BuildConfig.YOUTUBE_TRAILER_PREVIEWS) return@withContext null
         if (item.type != ContentType.MOVIE && item.type != ContentType.SERIES) return@withContext null
         searchTrailerOnWeb(item.title, item.type, trailerSearchYear(item))
     }
@@ -740,8 +742,13 @@ class IptvRepository(
         for (wait in ACK_RETRY_DELAYS_MS) {
             if (wait > 0L) delay(wait)
             try {
-                withContext(Dispatchers.IO) {
-                    webApiService.webDeviceActivationSourceAck(url = activationApiUrl("source/ack"), body = body).close()
+                withActivationFallback(ActivationEndpoint.SOURCE) { origin ->
+                    withContext(Dispatchers.IO) {
+                        webApiService.webDeviceActivationSourceAck(
+                            url = activationApiUrl("source/ack", origin = origin),
+                            body = body,
+                        ).close()
+                    }
                 }
                 return true
             } catch (cancelled: CancellationException) {
@@ -1239,23 +1246,34 @@ class IptvRepository(
      */
     suspend fun createDeviceActivation(deviceName: String, publicDeviceId: String): DeviceActivationSession {
         val sourcePullToken = secureToken(32)
-        val webResponse = withContext(Dispatchers.IO) {
-            webApiService.createWebDeviceActivation(
-                url = activationApiUrl("create"),
-                body = WebActivationCreateRequestDto(
-                    publicDeviceId = publicDeviceId,
-                    deviceName = deviceName.ifBlank { "Android TV" },
-                    appVersion = BuildConfig.VERSION_NAME,
-                    sourcePullToken = sourcePullToken,
-                    productSlug = BuildConfig.APP_PRODUCT_SLUG,
-                ),
-            )
+        val (workingOrigin, webResponse) = withActivationFallback(ActivationEndpoint.CREATE) { origin ->
+            val response = withContext(Dispatchers.IO) {
+                webApiService.createWebDeviceActivation(
+                    url = activationApiUrl("create", origin = origin),
+                    body = WebActivationCreateRequestDto(
+                        publicDeviceId = publicDeviceId,
+                        deviceName = deviceName.ifBlank { "Android TV" },
+                        appVersion = BuildConfig.VERSION_NAME,
+                        sourcePullToken = sourcePullToken,
+                        productSlug = BuildConfig.APP_PRODUCT_SLUG,
+                    ),
+                )
+            }
+            origin to response
         }
         val receivedElapsed = SystemClock.elapsedRealtime()
         val receivedWall = System.currentTimeMillis()
         val webCode = webResponse.code.trim().uppercase(Locale.US)
         if (webCode.isBlank()) throw IllegalStateException("Activation backend did not return a code")
-        val verificationUrl = BuildConfig.ACTIVATION_URL
+        val configuredOrigin = runCatching {
+            val uri = java.net.URI(BuildConfig.ACTIVATION_URL)
+            uri.host?.let { "${uri.scheme ?: "https"}://$it${if (uri.port != -1) ":${uri.port}" else ""}" }
+        }.getOrNull()
+        val verificationUrl = if (configuredOrigin != null && workingOrigin == configuredOrigin) {
+            BuildConfig.ACTIVATION_URL
+        } else {
+            "$workingOrigin/activate?product=${BuildConfig.APP_PRODUCT_SLUG}"
+        }
         val ttlMs = activationTtlMs(webResponse.ttlSeconds)
         return DeviceActivationSession(
             deviceCode = webCode,
@@ -1283,16 +1301,19 @@ class IptvRepository(
             return ActivationPollResult.Invalid(0)
         }
         val statusResponse = try {
-            withContext(Dispatchers.IO) {
-                webApiService.webDeviceActivationStatus(
-                    activationApiUrl(
-                        "status",
-                        mapOf(
-                            "code" to session.deviceCode,
-                            "product" to BuildConfig.APP_PRODUCT_SLUG,
+            withActivationFallback(ActivationEndpoint.STATUS) { origin ->
+                withContext(Dispatchers.IO) {
+                    webApiService.webDeviceActivationStatus(
+                        activationApiUrl(
+                            "status",
+                            mapOf(
+                                "code" to session.deviceCode,
+                                "product" to BuildConfig.APP_PRODUCT_SLUG,
+                            ),
+                            origin = origin,
                         ),
-                    ),
-                )
+                    )
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1313,16 +1334,19 @@ class IptvRepository(
                     // reach the caller even if polling is stopped meanwhile (QR panel left, app in
                     // the background, a new code requested).
                     runToCompletion(Dispatchers.IO) {
-                        webApiService.webDeviceActivationSource(
-                            activationApiUrl(
-                                "source",
-                                mapOf(
-                                    "publicDeviceId" to session.publicDeviceId,
-                                    "token" to session.sourcePullToken,
-                                    "product" to BuildConfig.APP_PRODUCT_SLUG,
+                        withActivationFallback(ActivationEndpoint.SOURCE) { origin ->
+                            webApiService.webDeviceActivationSource(
+                                activationApiUrl(
+                                    "source",
+                                    mapOf(
+                                        "publicDeviceId" to session.publicDeviceId,
+                                        "token" to session.sourcePullToken,
+                                        "product" to BuildConfig.APP_PRODUCT_SLUG,
+                                    ),
+                                    origin = origin,
                                 ),
-                            ),
-                        )
+                            )
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -1921,9 +1945,9 @@ class IptvRepository(
     }
 
     /**
-     * Finds the first address candidate whose account call succeeds. The http/https alternate
-     * is only tried when the previous attempt did not get a verdict from the panel; an account
-     * rejection is reported at once, and when everything fails the most meaningful error wins.
+     * Finds the first address candidate whose account call succeeds. An HTTPS upgrade of an
+     * HTTP source is tried only when the previous attempt did not get a verdict from the panel;
+     * explicit HTTPS is never downgraded. An account rejection is reported at once.
      */
     private suspend fun resolveXtreamAccount(
         rawBaseUrl: String,
@@ -2118,24 +2142,6 @@ class IptvRepository(
             .distinctBy { "${it.baseUrl}|${it.username}" }
     }
 
-    private fun httpUrlCandidates(raw: String, trailingSlash: Boolean = false): List<String> {
-        val normalized = raw.trim()
-        if (normalized.isBlank()) return emptyList()
-        val withScheme = if (normalized.startsWith("http://", ignoreCase = true) || normalized.startsWith("https://", ignoreCase = true)) {
-            normalized
-        } else {
-            "http://${normalized.trimStart('/')}"
-        }
-        val alternate = when {
-            withScheme.startsWith("http://", ignoreCase = true) && !withScheme.contains(":80/") -> withScheme.replaceFirst("http://", "https://", ignoreCase = true)
-            withScheme.startsWith("https://", ignoreCase = true) -> withScheme.replaceFirst("https://", "http://", ignoreCase = true)
-            else -> withScheme
-        }
-        return listOf(withScheme, alternate)
-            .map { if (trailingSlash) it.ensureTrailingSlash() else it }
-            .distinct()
-    }
-
     private fun String.hostLabel(): String = runCatching {
         java.net.URI(this).host?.removePrefix("www.") ?: this
     }.getOrElse { this }.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
@@ -2247,17 +2253,50 @@ internal fun publicDeviceId(): String {
 
 private val runtimeDeviceId: String by lazy { publicDeviceId() }
 
-private fun activationApiUrl(path: String, query: Map<String, String> = emptyMap()): String {
-    val origin = runCatching {
-        val uri = java.net.URI(BuildConfig.ACTIVATION_URL)
-        buildString {
-            append(uri.scheme ?: "https")
-            append("://")
-            append(uri.host ?: "moalfarras.space")
-            if (uri.port != -1) append(":").append(uri.port)
+private suspend fun <T> withActivationFallback(
+    endpoint: ActivationEndpoint,
+    block: suspend (origin: String) -> T,
+): T {
+    val origins = activationOriginCandidates()
+    var lastError: Throwable? = null
+    origins.forEachIndexed { index, origin ->
+        try {
+            return block(origin)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            lastError = failure
+            val hasNext = index < origins.lastIndex
+            if (!hasNext || !shouldTryFallbackActivationEndpoint(failure, endpoint)) {
+                throw failure
+            }
         }
-    }.getOrDefault("https://moalfarras.space")
-    val base = "$origin/api/app/activation/${path.trimStart('/')}"
+    }
+    throw lastError ?: IllegalStateException("Activation API unavailable")
+}
+
+private fun activationOriginCandidates(): List<String> {
+    val configuredOrigin = runCatching {
+        val uri = java.net.URI(BuildConfig.ACTIVATION_URL)
+        uri.host?.let { host ->
+            buildString {
+                append(uri.scheme ?: "https")
+                append("://")
+                append(host)
+                if (uri.port != -1) append(":").append(uri.port)
+            }
+        }
+    }.getOrNull()
+    val webOrigins = WebApiEndpoint.candidateUrls("/").map { it.removeSuffix("/") }
+    return (listOfNotNull(configuredOrigin) + webOrigins).distinct()
+}
+
+private fun activationApiUrl(
+    path: String,
+    query: Map<String, String> = emptyMap(),
+    origin: String = activationOriginCandidates().firstOrNull() ?: "https://moalfarras.de",
+): String {
+    val base = "${origin.trimEnd('/')}/api/app/activation/${path.trimStart('/')}"
     if (query.isEmpty()) return base
     val params = query.entries.joinToString("&") { (key, value) ->
         "${key.urlEncode()}=${value.urlEncode()}"

@@ -277,7 +277,12 @@ class AppSettingsRepository internal constructor(
     }
 
     suspend fun setManualWeatherEffect(value: ManualWeatherEffect) {
-        safeEdit { it[manualWeatherEffectKey] = value.name }
+        // Choosing an offline effect must survive restart without a separate live-source
+        // selector (Play does not expose one). Treat the mode as an explicit user choice.
+        editUserSetting(weatherModeKey) {
+            it[manualWeatherEffectKey] = value.name
+            it[weatherModeKey] = WeatherMode.MANUAL.name
+        }
     }
 
     suspend fun setWeatherCityOverride(value: String) {

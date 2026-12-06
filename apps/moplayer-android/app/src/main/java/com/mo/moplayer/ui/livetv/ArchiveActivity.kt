@@ -1,14 +1,17 @@
 package com.mo.moplayer.ui.livetv
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -17,14 +20,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseThemedActivity
-import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.databinding.ActivityArchiveBinding
 import com.mo.moplayer.databinding.ItemArchiveDateBinding
 import com.mo.moplayer.databinding.ItemArchiveProgramBinding
 import com.mo.moplayer.ui.player.PlayerActivity
+import com.mo.moplayer.util.FocusStyleHelper
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -55,6 +61,7 @@ class ArchiveActivity : BaseThemedActivity() {
     private lateinit var programAdapter: ArchiveProgramAdapter
     private var selectedDate: Calendar = Calendar.getInstance()
     private val availableDates = mutableListOf<Calendar>()
+    private var loadProgramsJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,7 +79,6 @@ class ArchiveActivity : BaseThemedActivity() {
         setupDateTabs()
         setupProgramList()
         loadPrograms()
-        binding.epgTimeline.startAutoUpdate()
     }
 
     override fun getAnimatedBackground() = binding.animatedBackground
@@ -109,7 +115,7 @@ class ArchiveActivity : BaseThemedActivity() {
             val dateBinding = ItemArchiveDateBinding.inflate(layoutInflater, binding.datesContainer, false)
             
             val dayFormat = SimpleDateFormat("EEE", Locale.getDefault())
-            val dayNumberFormat = SimpleDateFormat("d", Locale.getDefault())
+            val dayNumberFormat = SimpleDateFormat("d", Locale.ROOT)
             val monthFormat = SimpleDateFormat("MMM", Locale.getDefault())
             
             dateBinding.tvDayName.text = if (index == 0) getString(R.string.today) else dayFormat.format(date.time)
@@ -145,9 +151,65 @@ class ArchiveActivity : BaseThemedActivity() {
     }
 
     private fun updateDateSelection(selectedIndex: Int) {
+        binding.epgTimeline.setCurrentTimeVisible(selectedIndex == 0)
         for (i in 0 until binding.datesContainer.childCount) {
             val child = binding.datesContainer.getChildAt(i)
             child.isSelected = (i == selectedIndex)
+        }
+        updateDateTabThemes(getAccentColor(), themeManager.appearance.value)
+    }
+
+    private fun updateDateTabThemes(color: Int, appearance: ClassicAppearance) {
+        if (!::binding.isInitialized || color == 0) return
+        val density = resources.displayMetrics.density
+        val radius = 14f * density
+        val focusStroke = (2f * density).toInt().coerceAtLeast(1)
+        val normalStroke = (1f * density).toInt().coerceAtLeast(1)
+        val baseFill = ColorUtils.blendARGB(appearance.cardBackground, color, appearance.accentTintStrength * 0.6f)
+        val focusOutline = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
+        val normalOutline = ColorUtils.setAlphaComponent(Color.WHITE, 42)
+        val selectedText = FocusStyleHelper.readableForegroundColor(color)
+        val secondaryNormal = ContextCompat.getColor(this, R.color.htc_text_secondary)
+        val primaryNormal = ContextCompat.getColor(this, R.color.htc_text_primary)
+        val tertiaryNormal = ContextCompat.getColor(this, R.color.htc_text_tertiary)
+
+        fun tabRect(fill: Int, stroke: Int, strokeW: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(fill)
+            setStroke(strokeW, stroke)
+        }
+
+        for (i in 0 until binding.datesContainer.childCount) {
+            val child = binding.datesContainer.getChildAt(i)
+            val padL = child.paddingLeft
+            val padT = child.paddingTop
+            val padR = child.paddingRight
+            val padB = child.paddingBottom
+            child.background = StateListDrawable().apply {
+                addState(
+                    intArrayOf(android.R.attr.state_selected, android.R.attr.state_focused),
+                    tabRect(ColorUtils.blendARGB(color, Color.WHITE, 0.14f), Color.WHITE, focusStroke)
+                )
+                addState(intArrayOf(android.R.attr.state_selected), tabRect(color, focusOutline, normalStroke))
+                addState(
+                    intArrayOf(android.R.attr.state_focused),
+                    tabRect(ColorUtils.blendARGB(baseFill, color, 0.24f), focusOutline, focusStroke)
+                )
+                addState(intArrayOf(), tabRect(baseFill, normalOutline, normalStroke))
+            }
+            child.setPadding(padL, padT, padR, padB)
+
+            val isSel = child.isSelected
+            child.findViewById<TextView>(R.id.tvDayName)?.setTextColor(
+                if (isSel) ColorUtils.setAlphaComponent(selectedText, 215) else secondaryNormal
+            )
+            child.findViewById<TextView>(R.id.tvDayNumber)?.setTextColor(
+                if (isSel) selectedText else primaryNormal
+            )
+            child.findViewById<TextView>(R.id.tvMonth)?.setTextColor(
+                if (isSel) ColorUtils.setAlphaComponent(selectedText, 200) else tertiaryNormal
+            )
         }
     }
 
@@ -166,7 +228,8 @@ class ArchiveActivity : BaseThemedActivity() {
         binding.loadingOverlay.visibility = View.VISIBLE
         binding.emptyState.visibility = View.GONE
 
-        lifecycleScope.launch {
+        loadProgramsJob?.cancel()
+        loadProgramsJob = lifecycleScope.launch {
             try {
                 val server = repository.getActiveServerSync()
                 if (server != null) {
@@ -201,6 +264,8 @@ class ArchiveActivity : BaseThemedActivity() {
                     binding.emptyState.visibility = View.VISIBLE
                     Toast.makeText(this@ArchiveActivity, getString(R.string.error_no_server), Toast.LENGTH_SHORT).show()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 binding.loadingOverlay.visibility = View.GONE
                 binding.emptyState.visibility = View.VISIBLE
@@ -215,11 +280,15 @@ class ArchiveActivity : BaseThemedActivity() {
             if (server != null) {
                 // Calculate duration in minutes
                 val durationMs = program.endTime - program.startTime
-                val durationMinutes = (durationMs / 1000 / 60).toInt()
+                val durationMinutes = (durationMs / 1000 / 60).toInt().coerceAtLeast(1)
                 val startTimestamp = program.startTime / 1000 // Convert to seconds
 
                 // Build archive URL
                 val archiveUrl = repository.buildArchiveUrl(server, streamId, startTimestamp, durationMinutes)
+                if (archiveUrl.isBlank()) {
+                    Toast.makeText(this@ArchiveActivity, getString(R.string.error_stream_unavailable), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
 
                 val intent = Intent(this@ArchiveActivity, PlayerActivity::class.java).apply {
                     putExtra(PlayerActivity.EXTRA_STREAM_URL, archiveUrl)
@@ -234,23 +303,15 @@ class ArchiveActivity : BaseThemedActivity() {
         }
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (maybeHandleExitOnBack()) return true
-            finish()
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
+    override fun applyThemeToViews(color: Int) {
+        super.applyThemeToViews(color)
+        binding.epgTimeline.setAccentColor(color)
+        updateDateTabThemes(color, themeManager.appearance.value)
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.epgTimeline.startAutoUpdate()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        binding.epgTimeline.stopAutoUpdate()
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        super.onAppearanceChanged(appearance)
+        updateDateTabThemes(getAccentColor(), appearance)
     }
 
     // Archive Program Adapter
@@ -276,7 +337,7 @@ class ArchiveActivity : BaseThemedActivity() {
             fun bind(program: EpgEntity) {
                 binding.tvStartTime.text = program.getStartTimeFormatted()
                 
-                val endFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+                val endFormat = SimpleDateFormat("HH:mm", Locale.ROOT)
                 binding.tvEndTime.text = "- ${endFormat.format(Date(program.endTime))}"
                 
                 binding.tvProgramTitle.text = program.title

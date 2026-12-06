@@ -19,7 +19,6 @@ import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.databinding.ActivitySettingsBinding
-import com.mo.moplayer.util.TvNavigationManager
 import com.mo.moplayer.ui.login.LoginActivity
 import com.mo.moplayer.ui.settings.adapters.SourceStatusAdapter
 import com.mo.moplayer.ui.settings.adapters.SettingsCategoryAdapter
@@ -43,9 +42,11 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.graphics.ColorUtils
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.common.utils.FocusMapRegistry
+import com.mo.moplayer.util.FocusStyleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -62,9 +63,22 @@ class SettingsActivity : BaseTvActivity() {
     
     companion object {
         private const val REQUEST_CODE_IMAGE_PICKER = 1001
+        private const val FIRST_SETUP = "classic_first_setup"
+        fun needsPersonalization(context: android.content.Context) =
+            !context.getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).getBoolean("completed", false)
+
+        fun completePersonalization(context: android.content.Context) {
+            context.getSharedPreferences(FIRST_SETUP, MODE_PRIVATE).edit().putBoolean("completed", true).apply()
+        }
+
+        fun personalizationIntent(context: android.content.Context) =
+            Intent(context, SettingsActivity::class.java).putExtra(FIRST_SETUP, true)
+
         private const val EXTRA_OPEN_PANEL = "open_panel"
     }
 
+    private val firstSetup by lazy { intent.getBooleanExtra(FIRST_SETUP, false) }
+    private var setupSection = "background"
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
 
@@ -89,6 +103,9 @@ class SettingsActivity : BaseTvActivity() {
     @Inject
     lateinit var tvUiPreferences: com.mo.moplayer.util.TvUiPreferences
 
+    @Inject
+    lateinit var appRemoteConfigService: com.mo.moplayer.data.config.AppRemoteConfigService
+
     private lateinit var categoryAdapter: SettingsCategoryAdapter
     private lateinit var sourceStatusAdapter: SourceStatusAdapter
     private var currentPanel = SettingsPanel.SERVER
@@ -100,6 +117,34 @@ class SettingsActivity : BaseTvActivity() {
     private var updateDownloadInFlight = false
     private val updateRepository by lazy(LazyThreadSafetyMode.NONE) { UpdateRepository(applicationContext) }
     private val accentChipViews = mutableMapOf<View, Pair<ThemeManager.AppThemeId, ThemeManager.AccentId>>()
+    private val panelLayoutVisibility = android.view.ViewTreeObserver.OnGlobalLayoutListener { keepPanelFocusVisible() }
+    private val panelFocusVisibility = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> keepPanelFocusVisible() }
+    private var suppressParentalSwitchListener = false
+    private var suppressLockAdultSwitchListener = false
+
+    /** Async status/release notes can grow after focus was restored; keep the control on screen. */
+    private fun keepPanelFocusVisible() {
+        if (!::binding.isInitialized) return
+        val panel = getCurrentPanelView()
+        val focused = currentFocus ?: return
+        if (!panel.isShown || !panel.hasFocus() || focused.width <= 0 || focused.height <= 0) return
+        val inset = (4 * resources.displayMetrics.density).toInt()
+        focused.requestRectangleOnScreen(android.graphics.Rect(-inset, -inset,
+            focused.width + inset, focused.height + inset), true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("setupSection", setupSection)
+    }
+
+    override fun onDestroy() {
+        panelPreviewHandler.removeCallbacksAndMessages(null)
+        binding.root.viewTreeObserver.removeOnGlobalLayoutListener(panelLayoutVisibility)
+        binding.root.viewTreeObserver.removeOnGlobalFocusChangeListener(panelFocusVisibility)
+        super.onDestroy()
+    }
+
 
     private enum class SettingsPanel {
         SERVER, PLAYER, PARENTAL, INTERFACE, UPDATE, ABOUT
@@ -109,7 +154,16 @@ class SettingsActivity : BaseTvActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.btnAppearanceStyle.setOnClickListener {
+            startActivity(com.mo.moplayer.ui.appearance.AppearanceActivity.intent(this))
+        }
+        binding.btnLivingSetup.setOnClickListener {
+            startActivity(com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = false))
+        }
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener(panelLayoutVisibility)
+        binding.root.viewTreeObserver.addOnGlobalFocusChangeListener(panelFocusVisibility)
 
+        setupSection = savedInstanceState?.getString("setupSection") ?: "background"
         setupCategories()
         setupServerPanel()
         setupPlayerPanel()
@@ -121,14 +175,14 @@ class SettingsActivity : BaseTvActivity() {
         setupPanelRegistry()
         setupCategoryRailFocus()
         setupSettingsInteractionPolish()
-        setupSettingsBackNavigation()
         observeViewModel()
 
         // Server panel by default; a display change reopens the panel the viewer was on.
         val initialPanel = intent.getStringExtra(EXTRA_OPEN_PANEL)
             ?.let { name -> SettingsPanel.entries.firstOrNull { it.name == name } }
-            ?: SettingsPanel.SERVER
+            ?: if (firstSetup) SettingsPanel.INTERFACE else SettingsPanel.SERVER
         showPanel(initialPanel, focusPanel = false)
+        if (firstSetup) showSetupSection(focusControl = false)
         binding.rvCategories.post { focusCurrentCategory() }
         binding.animatedBackground.pauseAnimation()
         if (com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this)) {
@@ -139,18 +193,35 @@ class SettingsActivity : BaseTvActivity() {
     override fun getAnimatedBackground() = binding.animatedBackground
 
     private fun setupCategories() {
-        val categories = listOf(
-            SettingsCategory("server", getString(R.string.settings_server), R.drawable.ic_settings),
+        val categories = if (firstSetup) listOf(
+            SettingsCategory("background", getString(R.string.setup_background), R.drawable.ic_brightness_medium),
+            SettingsCategory("accent", getString(R.string.setup_accent), R.drawable.ic_visibility),
+            SettingsCategory("weather", getString(R.string.settings_weather_title), R.drawable.ic_weather_partly_cloudy),
+            SettingsCategory("football", getString(R.string.settings_football_widget_title), R.drawable.ic_football),
             SettingsCategory("player", getString(R.string.settings_player), R.drawable.ic_play),
-            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_settings),
+            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_lock),
+            SettingsCategory("finish", getString(R.string.setup_enter), R.drawable.ic_home)
+        ) else listOf(
+            SettingsCategory("server", getString(R.string.settings_server), R.drawable.ic_login_server),
+            SettingsCategory("player", getString(R.string.settings_player), R.drawable.ic_play),
+            SettingsCategory("parental", getString(R.string.settings_parental), R.drawable.ic_lock),
             SettingsCategory("interface", getString(R.string.settings_ui), R.drawable.ic_settings),
             SettingsCategory("update", getString(R.string.settings_update_center_title), R.drawable.ic_refresh),
-            SettingsCategory("about", getString(R.string.settings_about), R.drawable.ic_settings)
+            SettingsCategory("about", getString(R.string.settings_about), R.drawable.ic_info)
         )
 
         categoryAdapter = SettingsCategoryAdapter(
             onCategoryClick = { category ->
+                if (firstSetup) {
+                    setupSection = category.id
+                    categoryAdapter.setSelectedCategory(setupSection)
+                }
                 when (category.id) {
+                    "finish" -> closeSettingsFromRemote()
+                    "background", "accent", "weather", "football" -> {
+                        showPanel(SettingsPanel.INTERFACE, focusPanel = false)
+                        showSetupSection(focusControl = true)
+                    }
                     "server" -> showPanel(SettingsPanel.SERVER)
                     "player" -> showPanel(SettingsPanel.PLAYER)
                     "parental" -> showPanel(SettingsPanel.PARENTAL)
@@ -158,7 +229,8 @@ class SettingsActivity : BaseTvActivity() {
                     "update" -> showPanel(SettingsPanel.UPDATE)
                     "about" -> showPanel(SettingsPanel.ABOUT)
                 }
-            }
+            },
+            onCategoryFocused = { category -> previewCategoryPanel(category) }
         )
         categoryAdapter.submitList(categories)
 
@@ -172,6 +244,11 @@ class SettingsActivity : BaseTvActivity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
 
+        if (firstSetup) {
+            binding.settingsTitle.setText(R.string.setup_title)
+            binding.tvVersion.visibility = View.GONE
+            return
+        }
         val crashSummary = CrashGuard.lastCrashSummary(this)
         val versionLabel = getString(R.string.settings_version_compact, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         binding.tvVersion.text = if (crashSummary.isNullOrBlank()) {
@@ -187,6 +264,95 @@ class SettingsActivity : BaseTvActivity() {
         binding.tvVersion.setOnLongClickListener {
             showWeatherDebugDialog()
             true
+        }
+    }
+
+    private fun showSetupSection(focusControl: Boolean) {
+        val controls = when (setupSection) {
+            "accent" -> listOf(binding.accentStrip, binding.optionInterfaceSize, binding.optionLanguage, binding.optionClockFormat, binding.optionLayoutStyle, binding.optionPosterSize)
+            "weather" -> listOf(binding.optionWeatherEnabled, binding.optionWeatherEffectsQuality,
+                binding.optionWeatherReduceMotion, binding.optionDetectedLocation)
+            "football" -> listOf(binding.optionFootballWidget)
+            else -> listOf(binding.optionBackground, binding.optionAnimationToggle, binding.btnChooseLocalImage,
+                binding.tvCityWallpaperStatus)
+        }
+        val copy = when (setupSection) {
+            "accent" -> R.string.setup_accent to R.string.settings_accent_color_desc
+            "weather" -> R.string.settings_weather_title to R.string.settings_weather_description
+            "football" -> R.string.settings_football_widget_title to R.string.settings_football_widget_desc
+            else -> R.string.setup_background to R.string.setup_background_intro
+        }
+        binding.setupHeading.setText(copy.first)
+        binding.setupIntro.setText(copy.second)
+        val stepNumber = when (setupSection) {
+            "accent" -> 2
+            "weather" -> 3
+            "football" -> 4
+            else -> 1
+        }
+        binding.tvSetupStepBadge.text = getString(R.string.setup_step_format, stepNumber)
+        val column = binding.setupHeading.parent as ViewGroup
+        updateSetupVisibility(
+            container = column,
+            targets = controls.toSet(),
+            keepVisible = setOf(binding.setupPresetBanner, binding.setupHeading, binding.setupIntro)
+        )
+        binding.btnSetupRecommendedPreset.setOnClickListener {
+            applyRecommendedLivingPreset()
+        }
+        binding.panelInterface.scrollTo(0, 0)
+        applyPanelFocusMap(SettingsPanel.INTERFACE, binding.panelInterface)
+        val first = if (setupSection == "accent") binding.colorChipBlue else controls.first()
+        lastPanelFocusId[SettingsPanel.INTERFACE] = first.id
+        if (focusControl) first.requestFocus()
+    }
+
+    private fun updateSetupVisibility(
+        container: ViewGroup,
+        targets: Set<View>,
+        keepVisible: Set<View>
+    ): Boolean {
+        var anyVisible = false
+        for (index in 0 until container.childCount) {
+            val child = container.getChildAt(index)
+            val childVisible = when {
+                child in targets || child in keepVisible -> {
+                    child.visibility = View.VISIBLE
+                    true
+                }
+                child is ViewGroup -> {
+                    val hasVisibleDescendant = updateSetupVisibility(child, targets, keepVisible)
+                    child.visibility = if (hasVisibleDescendant) View.VISIBLE else View.GONE
+                    hasVisibleDescendant
+                }
+                else -> {
+                    child.visibility = View.GONE
+                    false
+                }
+            }
+            if (childVisible) anyVisible = true
+        }
+        return anyVisible
+    }
+
+    private fun applyRecommendedLivingPreset() {
+        lifecycleScope.launch {
+            themeManager.setThemeAndAccent(ThemeManager.AppThemeId.LIQUID_BLUE, ThemeManager.AccentId.CYAN)
+            val accentColor = themeManager.currentAccentColor.value
+            backgroundManager.setTheme(BackgroundManager.THEME_CITY_WALLPAPER)
+            backgroundManager.setAutoCityWallpaperEnabled(true)
+            backgroundManager.setParticleColor(accentColor)
+            val allowAnim = com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)
+            tvUiPreferences.setAnimationsEnabled(allowAnim)
+            backgroundManager.setAnimationEnabled(allowAnim)
+            weatherService.setWeatherEnabled(true)
+            weatherService.setWeatherEffectsQuality(WeatherService.EFFECT_QUALITY_AUTO)
+            binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
+            binding.switchAnimationEnabled.isChecked = allowAnim
+            binding.switchWeatherEnabled.isChecked = true
+            binding.switchAutoCityWallpaper.isChecked = true
+            applyThemeToViews(accentColor)
+            Toast.makeText(this@SettingsActivity, getString(R.string.setup_preset_applied), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -210,14 +376,6 @@ class SettingsActivity : BaseTvActivity() {
             }
             FocusMapRegistry.mapVerticalChain(items)
         }
-    }
-
-    private fun setupSettingsBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                closeSettingsFromRemote()
-            }
-        })
     }
 
     private fun setupServerPanel() {
@@ -462,18 +620,16 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun showBufferSizeDialog() {
-        val sizes = arrayOf(
-            getString(R.string.buffer_size_low_format, 1),
-            getString(R.string.buffer_size_medium_format, 2),
-            getString(R.string.buffer_size_high_format, 4),
-            getString(R.string.buffer_size_very_high_format, 8)
-        )
         val values = arrayOf(
             PlayerPreferences.BUFFER_LOW,
             PlayerPreferences.BUFFER_MEDIUM,
             PlayerPreferences.BUFFER_HIGH,
-            PlayerPreferences.BUFFER_VERY_HIGH
+            PlayerPreferences.BUFFER_VERY_HIGH,
+            PlayerPreferences.BUFFER_4K,
+            PlayerPreferences.BUFFER_8K,
+            PlayerPreferences.BUFFER_ULTRA
         )
+        val sizes = values.map { playerPreferences.getBufferSizeName(it) }.toTypedArray()
         
         lifecycleScope.launch {
             val currentSize = playerPreferences.bufferSize.first()
@@ -530,6 +686,7 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.switchParentalEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressParentalSwitchListener) return@setOnCheckedChangeListener
             if (isChecked) {
                 showPinDialog(PinAction.ENABLE)
             } else {
@@ -546,6 +703,7 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.switchLockAdult.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressLockAdultSwitchListener) return@setOnCheckedChangeListener
             lifecycleScope.launch {
                 parentalLockManager.setAdultContentLocked(isChecked)
             }
@@ -553,10 +711,22 @@ class SettingsActivity : BaseTvActivity() {
 
         // Load initial states
         lifecycleScope.launch {
-            binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
-            binding.switchLockAdult.isChecked = parentalLockManager.isAdultContentLocked.first()
+            setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
+            setLockAdultSwitchChecked(parentalLockManager.isAdultContentLocked.first())
             refreshParentalBlockedSummary()
         }
+    }
+
+    private fun setParentalSwitchChecked(checked: Boolean) {
+        suppressParentalSwitchListener = true
+        binding.switchParentalEnabled.isChecked = checked
+        suppressParentalSwitchListener = false
+    }
+
+    private fun setLockAdultSwitchChecked(checked: Boolean) {
+        suppressLockAdultSwitchListener = true
+        binding.switchLockAdult.isChecked = checked
+        suppressLockAdultSwitchListener = false
     }
 
     private fun refreshParentalBlockedSummary() {
@@ -624,6 +794,16 @@ class SettingsActivity : BaseTvActivity() {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_animations_reduced_auto), Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        lifecycleScope.launch {
+            tvUiPreferences.clockFormat.collect { format ->
+                binding.tvClockFormatValue.text = clockFormatLabel(format)
+            }
+        }
+
+        binding.optionClockFormat.setOnClickListener {
+            showClockFormatDialog()
         }
 
         lifecycleScope.launch {
@@ -717,14 +897,9 @@ class SettingsActivity : BaseTvActivity() {
                     onSuccess = { state -> getString(R.string.settings_city_wallpaper_status_ready, state.cityName, state.source) },
                     onFailure = { error -> getString(R.string.settings_update_failed, error.message ?: "") }
                 )
-                applyBackgroundSelectionImmediately(BackgroundManager.THEME_CITY_WALLPAPER)
             }
         }
-        binding.btnUseCityWallpaperTop.setOnClickListener(useCityWallpaperClick)
         binding.btnUseCityWallpaper.setOnClickListener(useCityWallpaperClick)
-        binding.btnOpenWeatherLabTop.setOnClickListener {
-            showWeatherDebugDialog()
-        }
 
         binding.switchAutoCityWallpaper.setOnCheckedChangeListener { _, isChecked ->
             lifecycleScope.launch {
@@ -754,12 +929,20 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun setupWeatherSettings() {
-        // Weather effects quality spinner
+        // Weather effects quality spinner (index 0 = Auto adaptive)
         val qualityOptions = listOf(
+            getString(R.string.settings_weather_effects_auto),
             getString(R.string.settings_weather_effects_off),
             getString(R.string.settings_weather_effects_low),
             getString(R.string.settings_weather_effects_medium),
             getString(R.string.settings_weather_effects_high)
+        )
+        val qualityValues = intArrayOf(
+            WeatherService.EFFECT_QUALITY_AUTO,
+            WeatherService.EFFECT_QUALITY_OFF,
+            WeatherService.EFFECT_QUALITY_LOW,
+            WeatherService.EFFECT_QUALITY_MEDIUM,
+            WeatherService.EFFECT_QUALITY_HIGH
         )
         val qualityAdapter = ArrayAdapter(
             this,
@@ -768,14 +951,7 @@ class SettingsActivity : BaseTvActivity() {
         )
         qualityAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown_premium)
         binding.spinnerWeatherEffectsQuality.adapter = qualityAdapter
-        binding.spinnerWeatherEffectsQuality.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                lifecycleScope.launch {
-                    weatherService.setWeatherEffectsQuality(position)
-                }
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-        }
+        var weatherQualityReady = false
 
         // Load current weather settings
         lifecycleScope.launch {
@@ -783,17 +959,30 @@ class SettingsActivity : BaseTvActivity() {
             binding.switchWeatherEnabled.isChecked = enabled
 
             val quality = weatherService.weatherEffectsQuality.first()
-            binding.spinnerWeatherEffectsQuality.setSelection(quality.coerceIn(0, 3))
+            val selectedIndex = qualityValues.indexOf(quality).let { if (it >= 0) it else 0 }
+            binding.spinnerWeatherEffectsQuality.setSelection(selectedIndex, false)
+            binding.spinnerWeatherEffectsQuality.post { weatherQualityReady = true }
 
             val reduceMotion = weatherService.weatherReduceMotion.first()
             binding.switchWeatherReduceMotion.isChecked = reduceMotion
 
             val disableLightning = weatherService.weatherDisableLightning.first()
             binding.switchWeatherDisableLightning.isChecked = disableLightning
-            
+
             updateDetectedLocation()
         }
-        
+
+        binding.spinnerWeatherEffectsQuality.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (!weatherQualityReady) return
+                val mappedQuality = qualityValues.getOrElse(position) { WeatherService.EFFECT_QUALITY_AUTO }
+                lifecycleScope.launch {
+                    weatherService.setWeatherEffectsQuality(mappedQuality)
+                }
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+
         // Weather enable/disable switch
         binding.switchWeatherEnabled.setOnCheckedChangeListener { _, isChecked ->
             lifecycleScope.launch {
@@ -839,9 +1028,22 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.optionDetectedLocation.setOnClickListener {
-            refreshWeatherAndLocation()
+            com.mo.moplayer.ui.weather.CitySearchDialogHelper.show(
+                context = this,
+                scope = lifecycleScope,
+                locationService = locationService,
+                weatherService = weatherService,
+                backgroundManager = backgroundManager
+            ) { updatedLocation ->
+                renderLocationLabel(updatedLocation)
+                if (updatedLocation != null) {
+                    binding.tvWeatherStatus.visibility = View.VISIBLE
+                    binding.tvWeatherStatus.text = getString(R.string.settings_weather_status_success)
+                    binding.tvWeatherStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.htc_accent_green))
+                }
+            }
         }
-        
+
         // Refresh location button
         binding.btnRefreshWeatherLocation.setOnClickListener {
             refreshWeatherAndLocation()
@@ -860,15 +1062,16 @@ class SettingsActivity : BaseTvActivity() {
                 .setSingleChoiceItems(labels, currentIndex) { d, which ->
                     lifecycleScope.launch {
                         val selected = themes[which]
+                        if (selected.first == BackgroundManager.THEME_CUSTOM_IMAGE && !backgroundManager.hasCustomImage()) {
+                            openImagePickerWithFallback()
+                            return@launch
+                        }
                         backgroundManager.setTheme(selected.first)
                         binding.tvBackgroundValue.text = selected.second
-                        applyBackgroundSelectionImmediately(selected.first)
                         if (selected.first == BackgroundManager.THEME_CITY_WALLPAPER) {
                             backgroundManager.setAutoCityWallpaperEnabled(true)
                             binding.switchAutoCityWallpaper.isChecked = true
-                            if (backgroundManager.refreshCityWallpaper(force = true).isSuccess) {
-                                binding.animatedBackground.reloadCityWallpaperIfAvailable()
-                            }
+                            backgroundManager.refreshCityWallpaper(force = true)
                         }
                     }
                     d.dismiss()
@@ -878,20 +1081,6 @@ class SettingsActivity : BaseTvActivity() {
             dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
             dialog.show()
         }
-    }
-
-    private fun applyBackgroundSelectionImmediately(theme: Int) {
-        val background = binding.animatedBackground
-        if (theme == BackgroundManager.THEME_CUSTOM_IMAGE && backgroundManager.hasCustomImage()) {
-            background.loadCustomImageFromFile(backgroundManager.getCustomImageFile().absolutePath)
-        } else {
-            background.setCustomImage(null)
-            background.setCurrentTheme(theme)
-        }
-        val enabled = binding.switchAnimationEnabled.isChecked &&
-            com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this)
-        background.setAnimationEnabled(enabled)
-        if (enabled) background.resumeAnimation() else background.pauseAnimation()
     }
 
     private fun showWeatherDebugDialog() {
@@ -1069,18 +1258,31 @@ class SettingsActivity : BaseTvActivity() {
         }
     }
     
+    private fun renderLocationLabel(location: com.mo.moplayer.data.location.IpLocationService.LocationData?) {
+        if (location == null) {
+            binding.tvDetectedLocation.text = getString(R.string.settings_location_unavailable)
+            return
+        }
+        val displayName = location.getDisplayName()
+        binding.tvDetectedLocation.text = if (location.isManual) {
+            getString(R.string.settings_weather_location_mode_manual, displayName)
+        } else {
+            getString(R.string.settings_weather_location_mode_auto, displayName)
+        }
+    }
+
     private fun updateDetectedLocation() {
         lifecycleScope.launch {
             try {
                 val location = locationService.getCachedLocation()
                 if (location != null) {
-                    binding.tvDetectedLocation.text = location.getDisplayName()
+                    renderLocationLabel(location)
                 } else {
                     binding.tvDetectedLocation.text = getString(R.string.settings_detecting_location)
                     // Try to fetch location
                     val result = locationService.fetchLocation()
                     result.onSuccess { loc ->
-                        binding.tvDetectedLocation.text = loc.getDisplayName()
+                        renderLocationLabel(loc)
                     }.onFailure {
                         binding.tvDetectedLocation.text = getString(R.string.settings_location_unavailable)
                     }
@@ -1091,19 +1293,19 @@ class SettingsActivity : BaseTvActivity() {
             }
         }
     }
-    
+
     private fun refreshWeatherAndLocation() {
         lifecycleScope.launch {
             try {
                 binding.tvWeatherStatus.visibility = View.VISIBLE
                 binding.tvWeatherStatus.text = getString(R.string.settings_weather_status_updating)
                 binding.tvWeatherStatus.setTextColor(ContextCompat.getColor(this@SettingsActivity, com.mo.moplayer.R.color.htc_text_tertiary))
-                
+
                 // Force refresh location
                 val locationResult = locationService.fetchLocation(forceRefresh = true)
                 locationResult.onSuccess { location ->
-                    binding.tvDetectedLocation.text = location.getDisplayName()
-                    
+                    renderLocationLabel(location)
+
                     // Force refresh weather
                     val weatherResult = weatherService.fetchWeather(forceRefresh = true)
                     weatherResult.onSuccess {
@@ -1189,6 +1391,10 @@ class SettingsActivity : BaseTvActivity() {
      * whole back stack is rebuilt: Home first, then Settings on top, where the viewer was.
      */
     private fun restartForDisplayChange() {
+        if (firstSetup) {
+            recreate()
+            return
+        }
         val home = Intent(this, com.mo.moplayer.ui.home.HomeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val settings = Intent(this, SettingsActivity::class.java)
@@ -1229,11 +1435,6 @@ class SettingsActivity : BaseTvActivity() {
                 updateAllAccentChipVisuals(selectedAccent)
             }
         }
-        lifecycleScope.launch {
-            themeManager.currentAccentColor.collect { color ->
-                applyThemeToViews(color)
-            }
-        }
     }
     
     private fun applyThemeColor(themeId: ThemeManager.AppThemeId, accentId: ThemeManager.AccentId) {
@@ -1245,10 +1446,6 @@ class SettingsActivity : BaseTvActivity() {
             val glowColor = Color.argb(40, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
             backgroundManager.setGlowColor(glowColor)
              
-            binding.animatedBackground.setParticleColor(accentColor)
-            binding.animatedBackground.setGlowColor(glowColor)
-            applyThemeToViews(accentColor)
-            updateAllAccentChipVisuals(accentId)
              
             val themeName = getString(
                 when (themeId) {
@@ -1295,27 +1492,19 @@ class SettingsActivity : BaseTvActivity() {
                 Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_loading), Toast.LENGTH_SHORT).show()
                 
                 val success = withContext(Dispatchers.IO) {
-                    // Copy the image to app internal storage
-                    val inputStream = contentResolver.openInputStream(uri) ?: return@withContext false
-                    val file = java.io.File(filesDir, "custom_background.jpg")
-                    inputStream.use { input ->
-                        file.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
+                    val input = contentResolver.openInputStream(uri) ?: return@withContext false
+                    val file = java.io.File.createTempFile("wallpaper-picker-", ".image", cacheDir)
+                    try {
+                        input.use { stream -> file.outputStream().use { output -> stream.copyTo(output) } }
+                        backgroundManager.setCustomImageFromPath(file.absolutePath)
+                    } finally {
+                        file.delete()
                     }
-                    
-                    // Apply the custom image (BackgroundManager will downscale + persist)
-                    backgroundManager.setCustomImageFromPath(file.absolutePath)
                 }
                 if (success) {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_success), Toast.LENGTH_SHORT).show()
                     binding.tvBackgroundValue.text = getString(R.string.theme_custom_image)
 
-                    // Apply the custom image to the animated background immediately (no need to restart the app)
-                    val customImageFile = backgroundManager.getCustomImageFile()
-                    if (customImageFile.exists()) {
-                        binding.animatedBackground.loadCustomImageFromFile(customImageFile.absolutePath)
-                    }
                 } else {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_failed), Toast.LENGTH_SHORT).show()
                 }
@@ -1357,11 +1546,6 @@ class SettingsActivity : BaseTvActivity() {
                 if (success) {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_success), Toast.LENGTH_SHORT).show()
                     binding.tvBackgroundValue.text = getString(R.string.theme_custom_image)
-                    // Apply the custom image to the animated background immediately
-                    val customImageFile = backgroundManager.getCustomImageFile()
-                    if (customImageFile.exists()) {
-                        binding.animatedBackground.loadCustomImageFromFile(customImageFile.absolutePath)
-                    }
                 } else {
                     Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_failed), Toast.LENGTH_SHORT).show()
                 }
@@ -1373,7 +1557,6 @@ class SettingsActivity : BaseTvActivity() {
                 backgroundManager.clearCustomImage()
                 binding.etCustomImageUrl.text?.clear()
                 binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_SOLID)
-                applyBackgroundSelectionImmediately(BackgroundManager.THEME_SOLID)
                 Toast.makeText(this@SettingsActivity, getString(R.string.settings_image_cleared), Toast.LENGTH_SHORT).show()
             }
         }
@@ -1432,9 +1615,19 @@ class SettingsActivity : BaseTvActivity() {
     }
     
     private fun setupUpdatePanel() {
-        // In-app APK update is sideload-only; hide the whole panel on the Play build.
         if (!BuildConfig.SIDELOAD_UPDATES) {
-            binding.panelUpdate.visibility = View.GONE
+            binding.tvInstalledVersion.text = getString(R.string.settings_update_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            binding.tvUpdateHeroStatus.text = getString(R.string.update_play_managed_title)
+            binding.tvAppUpdateNotes.text = getString(R.string.update_play_managed_body)
+            (binding.tvAvailableVersion.parent as? View)?.visibility = View.GONE
+            (binding.tvUpdateSize.parent as? View)?.visibility = View.GONE
+            binding.btnInstallAppUpdate.visibility = View.GONE
+            binding.btnOpenAppDownload.visibility = View.GONE
+            binding.btnCheckAppUpdate.text = getString(R.string.update_open_play_store)
+            binding.btnCheckAppUpdate.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_external, 0, 0, 0)
+            binding.btnCheckAppUpdate.setOnClickListener {
+                if (!com.mo.moplayer.util.openPlayStore(this)) Toast.makeText(this, R.string.update_play_store_unavailable, Toast.LENGTH_LONG).show()
+            }
             return
         }
         binding.tvInstalledVersion.text = getString(
@@ -1466,6 +1659,9 @@ class SettingsActivity : BaseTvActivity() {
             BuildConfig.VERSION_NAME,
             BuildConfig.VERSION_CODE
         )
+        lifecycleScope.launch {
+            runCatching { appRemoteConfigService.fetchConfig() }
+        }
         // WhatsApp button
         binding.btnWhatsApp?.setOnClickListener {
             openWhatsApp()
@@ -1477,7 +1673,13 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         binding.btnWebsite?.setOnClickListener {
-            openWebsite("https://moalfarras.space/apps/moplayer")
+            openWebsite("https://moalfarras.de/apps/moplayer")
+        }
+
+        binding.btnPrivacyPolicy.setOnClickListener {
+            val url = appRemoteConfigService.cachedConfig().privacyUrl
+                .ifBlank { "https://moalfarras.de/privacy" }
+            openWebsite(url)
         }
     }
 
@@ -1492,6 +1694,7 @@ class SettingsActivity : BaseTvActivity() {
                     renderUpdateInfo(info)
                 }
                 .onFailure { error ->
+                    updateInfo = null
                     renderUpdateError(error.message ?: getString(R.string.error_generic))
                 }
             updateCheckInFlight = false
@@ -1566,7 +1769,7 @@ class SettingsActivity : BaseTvActivity() {
     private fun formatFileSize(bytes: Long): String {
         if (bytes <= 0L) return getString(R.string.settings_update_size_unknown)
         val megabytes = bytes / (1024.0 * 1024.0)
-        return String.format(Locale.getDefault(), "%.1f MB", megabytes)
+        return String.format(Locale.ROOT, "%.1f MB", megabytes)
     }
 
     private fun startSettingsUpdateDownload(info: AppUpdateInfo) {
@@ -1655,7 +1858,7 @@ class SettingsActivity : BaseTvActivity() {
             hidePinDialog()
             // Reset switch if cancelled
             lifecycleScope.launch {
-                binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
+                setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
             }
         }
 
@@ -1708,11 +1911,37 @@ class SettingsActivity : BaseTvActivity() {
                         hidePinDialog()
                     } else {
                         Toast.makeText(this@SettingsActivity, getString(R.string.parental_pin_incorrect), Toast.LENGTH_SHORT).show()
-                        binding.switchParentalEnabled.isChecked = true
+                        setParentalSwitchChecked(true)
                     }
                 }
             }
         }
+    }
+
+    private val panelPreviewHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Resting on a rail category shows its panel without moving focus, so the remote reveals
+     * what each section contains. OK still enters the panel. Setup mode keeps its own flow.
+     */
+    private fun previewCategoryPanel(category: SettingsCategory) {
+        if (firstSetup) return
+        val panel = when (category.id) {
+            "server" -> SettingsPanel.SERVER
+            "player" -> SettingsPanel.PLAYER
+            "parental" -> SettingsPanel.PARENTAL
+            "interface" -> SettingsPanel.INTERFACE
+            "update" -> SettingsPanel.UPDATE
+            "about" -> SettingsPanel.ABOUT
+            else -> return
+        }
+        panelPreviewHandler.removeCallbacksAndMessages(null)
+        panelPreviewHandler.postDelayed({
+            if (!isFinishing && currentPanel != panel && binding.rvCategories.hasFocus()) {
+                showPanel(panel, focusPanel = false)
+                categoryAdapter.setSelectedCategory(category.id)
+            }
+        }, 180L)
     }
 
     private fun showPanel(panel: SettingsPanel, focusPanel: Boolean = true) {
@@ -1758,11 +1987,12 @@ class SettingsActivity : BaseTvActivity() {
             SettingsPanel.UPDATE -> "update"
             SettingsPanel.ABOUT -> "about"
         }
-        categoryAdapter.setSelectedCategory(categoryId)
+        categoryAdapter.setSelectedCategory(if (firstSetup) setupSection else categoryId)
+        // Explicit links depend on logical XML order, not the first layout frame.
+        applyPanelFocusMap(panel, panelView)
         
         // Restore or set focus on panel
         panelView.post {
-            applyPanelFocusMap(panel, panelView)
             if (focusPanel) restorePanelFocus(panel, panelView)
             val duration = System.currentTimeMillis() - switchStartMs
             Log.d("SettingsPanelPerf", "panel=${panel.name} switchDurationMs=$duration")
@@ -1770,7 +2000,7 @@ class SettingsActivity : BaseTvActivity() {
     }
 
     private fun focusCurrentCategory() {
-        val targetPosition = when (currentPanel) {
+        val targetPosition = if (firstSetup) categoryAdapter.currentList.indexOfFirst { it.id == setupSection }.coerceAtLeast(0) else when (currentPanel) {
             SettingsPanel.SERVER -> 0
             SettingsPanel.PLAYER -> 1
             SettingsPanel.PARENTAL -> 2
@@ -1794,10 +2024,7 @@ class SettingsActivity : BaseTvActivity() {
         val savedFocusId = lastPanelFocusId[panel]
         if (savedFocusId != null && savedFocusId != View.NO_ID) {
             val savedView = panelView.findViewById<View>(savedFocusId)
-            if (savedView != null && savedView.isFocusable && savedView.visibility == View.VISIBLE) {
-                savedView.requestFocus()
-                return
-            }
+            if (savedView != null && savedView.isFocusable && savedView.isShown && savedView.requestFocus()) return
         }
         
         // Otherwise, focus on first element in panel
@@ -1806,30 +2033,107 @@ class SettingsActivity : BaseTvActivity() {
     }
 
     private fun applyPanelFocusMap(panel: SettingsPanel, panelView: View) {
-        val first = getPanelPreferredFirstFocusable(panel) ?: return
+        if (getPanelPreferredFirstFocusable(panel) == null) return
         val focusables = collectVisibleFocusableViews(panelView)
             .filter { it.id != View.NO_ID }
             .distinctBy { it.id }
 
         if (focusables.isEmpty()) return
 
-        FocusMapRegistry.mapVerticalChain(focusables, leftTarget = binding.rvCategories)
-        if (panel == SettingsPanel.INTERFACE) {
-            FocusMapRegistry.mapHorizontalStrip(
-                listOf(
-                    binding.colorChipGreen,
-                    binding.colorChipCyan,
-                    binding.colorChipPurple,
-                    binding.colorChipOrange,
-                    binding.colorChipGold,
-                    binding.colorChipPink,
-                    binding.colorChipBlue,
-                    binding.colorChipWhite
-                ),
-                wrap = false,
-                upTarget = binding.optionLayoutStyle,
-                downTarget = binding.etCustomImageUrl
-            )
+        val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        FocusMapRegistry.mapVerticalChain(focusables)
+        focusables.forEach { view ->
+            view.nextFocusLeftId = if (rtl) view.id else binding.rvCategories.id
+            view.nextFocusRightId = if (rtl) binding.rvCategories.id else view.id
+        }
+        if (panel == SettingsPanel.SERVER) {
+            val serverTopButtons = listOf(binding.btnRefreshServer, binding.btnDeleteServer).filter { it.isShown }
+            if (serverTopButtons.size == 2) {
+                FocusMapRegistry.mapHorizontalStrip(
+                    serverTopButtons,
+                    wrap = false,
+                    upTarget = binding.rvCategories,
+                    downTarget = binding.btnAddServer
+                )
+                binding.btnAddServer.nextFocusUpId = binding.btnRefreshServer.id
+            }
+        } else if (panel == SettingsPanel.INTERFACE) {
+            if (firstSetup) {
+                focusables.first().nextFocusUpId = View.NO_ID
+                focusables.last().nextFocusDownId = View.NO_ID
+                if (setupSection == "accent") {
+                    val chips = listOf(
+                        binding.colorChipGreen,
+                        binding.colorChipCyan,
+                        binding.colorChipPurple,
+                        binding.colorChipOrange,
+                        binding.colorChipGold,
+                        binding.colorChipPink,
+                        binding.colorChipBlue,
+                        binding.colorChipWhite
+                    )
+                    binding.btnSetupRecommendedPreset.nextFocusUpId = View.NO_ID
+                    binding.btnSetupRecommendedPreset.nextFocusDownId = binding.colorChipBlue.id
+                    FocusMapRegistry.mapHorizontalStrip(
+                        chips,
+                        wrap = false,
+                        upTarget = binding.btnSetupRecommendedPreset,
+                        downTarget = binding.optionInterfaceSize
+                    )
+                    binding.optionInterfaceSize.nextFocusUpId = binding.colorChipBlue.id
+                }
+            } else {
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.btnAppearanceStyle,
+                        binding.btnLivingSetup
+                    ),
+                    wrap = false,
+                    downTarget = binding.optionBackground
+                )
+                binding.optionBackground.nextFocusUpId = binding.btnAppearanceStyle.id
+
+                // The vertical chain follows logical layout order; Arabic must still enter
+                // the first color at the logical start of the strip, rather than the left edge.
+                binding.optionPosterSize.nextFocusDownId = binding.optionLayoutStyle.id
+                binding.optionLayoutStyle.nextFocusDownId = binding.colorChipGreen.id
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.colorChipGreen,
+                        binding.colorChipCyan,
+                        binding.colorChipPurple,
+                        binding.colorChipOrange,
+                        binding.colorChipGold,
+                        binding.colorChipPink,
+                        binding.colorChipBlue,
+                        binding.colorChipWhite
+                    ),
+                    wrap = false,
+                    upTarget = binding.optionLayoutStyle,
+                    downTarget = binding.etCustomImageUrl
+                )
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.etCustomImageUrl,
+                        binding.btnApplyImage
+                    ),
+                    wrap = false,
+                    upTarget = binding.colorChipGreen,
+                    downTarget = binding.btnChooseLocalImage
+                )
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.btnChooseLocalImage,
+                        binding.btnClearImage
+                    ),
+                    wrap = false,
+                    upTarget = binding.etCustomImageUrl,
+                    downTarget = binding.optionAutoCityWallpaper
+                )
+                binding.etCustomImageUrl.nextFocusDownId = binding.btnChooseLocalImage.id
+                binding.btnApplyImage.nextFocusDownId = binding.btnChooseLocalImage.id
+                binding.optionAutoCityWallpaper.nextFocusUpId = binding.btnChooseLocalImage.id
+            }
         } else if (panel == SettingsPanel.UPDATE) {
             FocusMapRegistry.mapHorizontalStrip(
                 listOf(
@@ -1839,16 +2143,25 @@ class SettingsActivity : BaseTvActivity() {
                 ),
                 wrap = false
             )
+        } else if (panel == SettingsPanel.ABOUT) {
+            val aboutButtons = listOfNotNull(
+                binding.btnWhatsApp,
+                binding.btnWebsite,
+                binding.btnEmail
+            )
+            FocusMapRegistry.mapHorizontalStrip(
+                aboutButtons,
+                wrap = false,
+                downTarget = binding.btnPrivacyPolicy
+            )
+            binding.btnPrivacyPolicy.nextFocusUpId = binding.btnWhatsApp?.id ?: View.NO_ID
         }
 
-        // Keep right navigation inside content area unless explicit next-focus exists.
+        // Horizontal strips keep their neighbors; their leading edge returns to the rail.
         focusables.forEach { view ->
-            if (view.nextFocusRightId == View.NO_ID) {
-                view.nextFocusRightId = view.id
-            }
+            if (view.nextFocusLeftId == View.NO_ID) view.nextFocusLeftId = if (rtl) view.id else binding.rvCategories.id
+            if (view.nextFocusRightId == View.NO_ID) view.nextFocusRightId = if (rtl) binding.rvCategories.id else view.id
         }
-
-        first.nextFocusLeftId = binding.rvCategories.id
     }
 
     private fun getPanelPreferredFirstFocusable(panel: SettingsPanel): View? {
@@ -1860,7 +2173,7 @@ class SettingsActivity : BaseTvActivity() {
             SettingsPanel.UPDATE -> binding.btnCheckAppUpdate
             SettingsPanel.ABOUT -> binding.btnWhatsApp
         }
-        if (preferred.visibility == View.VISIBLE && preferred.isEnabled && preferred.isFocusable) return preferred
+        if (preferred.isShown && preferred.isEnabled && preferred.isFocusable) return preferred
         return collectVisibleFocusableViews(getCurrentPanelView()).firstOrNull { it.isEnabled }
     }
 
@@ -1880,27 +2193,7 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         walk(root)
-        return result.sortedWith(compareBy<View> { getAbsoluteTop(it) }.thenBy { getAbsoluteLeft(it) })
-    }
-
-    private fun getAbsoluteTop(view: View): Int {
-        var top = view.top
-        var parent = view.parent
-        while (parent is View) {
-            top += parent.top
-            parent = parent.parent
-        }
-        return top
-    }
-
-    private fun getAbsoluteLeft(view: View): Int {
-        var left = view.left
-        var parent = view.parent
-        while (parent is View) {
-            left += parent.left
-            parent = parent.parent
-        }
-        return left
+        return result
     }
 
     private fun observeViewModel() {
@@ -1923,8 +2216,14 @@ class SettingsActivity : BaseTvActivity() {
             }
         }
         viewModel.sourceStatusItems.observe(this) { items ->
-            sourceStatusAdapter.submitList(items)
-            binding.rvServers.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+            // The active source already has the full card above; list only the others so the
+            // same server is never shown twice.
+            val others = items.filterNot { it.isActive }
+            sourceStatusAdapter.submitList(others)
+            val hasOthers = others.isNotEmpty()
+            binding.rvServers.visibility = if (hasOthers) View.VISIBLE else View.GONE
+            binding.tvSavedServersTitle.visibility = if (hasOthers) View.VISIBLE else View.GONE
+            binding.tvSavedServersDesc.visibility = if (hasOthers) View.VISIBLE else View.GONE
             renderActiveSourceStatus(items.firstOrNull { it.isActive })
         }
     }
@@ -2071,12 +2370,17 @@ class SettingsActivity : BaseTvActivity() {
                     restorePanelFocus(currentPanel, getCurrentPanelView())
                     return true
                 }
+                val focused = currentFocus
+                if (!binding.pinDialogOverlay.isShown && !binding.rvCategories.hasFocus() &&
+                    focused !is android.widget.EditText && focused !is SeekBar && focused !is Spinner) {
+                    val targetId = if (keyCode == KeyEvent.KEYCODE_DPAD_UP) focused?.nextFocusUpId else focused?.nextFocusDownId
+                    val target = targetId?.takeIf { it != View.NO_ID }?.let { getCurrentPanelView().findViewById<View>(it) }
+                    if (target != null && target.isShown && target.isEnabled && target.isFocusable) return target.requestFocus()
+                }
             }
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                return handleLeftKey()
-            }
+            KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                return handleRightKey()
+                return handleHorizontalKey(keyCode)
             }
             KeyEvent.KEYCODE_MENU -> {
                 // Toggle between categories and content
@@ -2087,22 +2391,26 @@ class SettingsActivity : BaseTvActivity() {
                 }
                 return true
             }
-            KeyEvent.KEYCODE_BACK -> {
-                if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
-                    hidePinDialog()
-                    lifecycleScope.launch {
-                        binding.switchParentalEnabled.isChecked = parentalLockManager.isParentalEnabled.first()
-                    }
-                    return true
-                }
-                closeSettingsFromRemote()
-                return true
-            }
+
         }
         return false
     }
 
+    override fun handleBackNavigation() {
+        if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
+            hidePinDialog()
+            lifecycleScope.launch {
+                setParentalSwitchChecked(parentalLockManager.isParentalEnabled.first())
+            }
+            return
+        }
+        closeSettingsFromRemote()
+    }
+
     private fun closeSettingsFromRemote() {
+        if (firstSetup) {
+            completePersonalization(this)
+        }
         if (!isTaskRoot) {
             finish()
             return
@@ -2114,44 +2422,23 @@ class SettingsActivity : BaseTvActivity() {
         finish()
     }
     
-    private fun handleLeftKey(): Boolean {
-        // Check if we're in a panel (not in categories list)
-        val currentFocusView = currentFocus
-        
-        // If we're in the PIN dialog, let default handling work
-        if (binding.pinDialogOverlay.visibility == View.VISIBLE) {
-            return false
-        }
-        
-        // Check if focus is within any panel
-        val inPanel = currentFocusView != null && 
-            (isViewInPanel(currentFocusView, binding.panelServer) ||
-             isViewInPanel(currentFocusView, binding.panelPlayer) ||
-             isViewInPanel(currentFocusView, binding.panelParental) ||
-             isViewInPanel(currentFocusView, binding.panelInterface) ||
-             isViewInPanel(currentFocusView, binding.panelUpdate) ||
-             isViewInPanel(currentFocusView, binding.panelAbout))
-        
-        if (inPanel) {
-            // Move to categories list
-            focusCurrentCategory()
+    private fun handleHorizontalKey(keyCode: Int): Boolean {
+        if (binding.pinDialogOverlay.isShown) return false
+        val rtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val towardPanel = keyCode == if (rtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        if (binding.rvCategories.hasFocus()) {
+            if (towardPanel) restorePanelFocus(currentPanel, getCurrentPanelView())
             return true
         }
-        
-        // Otherwise, let default navigation handle it
-        return false
-    }
-    
-    private fun handleRightKey(): Boolean {
-        // Check if we're in the categories list
-        if (binding.rvCategories.hasFocus() || isViewInPanel(currentFocus, binding.rvCategories)) {
-            // Move to the current panel
-            restorePanelFocus(currentPanel, getCurrentPanelView())
-            return true
-        }
-        
-        // Otherwise, let default navigation handle it
-        return false
+        val focused = currentFocus ?: return false
+        val panel = getCurrentPanelView()
+        // Let editable text and neighboring controls handle their own physical arrow keys.
+        if (!isViewInPanel(focused, panel) || focused is android.widget.EditText) return false
+        val direction = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) View.FOCUS_LEFT else View.FOCUS_RIGHT
+        val next = focused.focusSearch(direction)
+        if (next != null && next !== focused && next.isShown && isViewInPanel(next, panel)) return false
+        if (!towardPanel) focusCurrentCategory()
+        return true
     }
     
     private fun isViewInPanel(view: View?, panel: View): Boolean {
@@ -2196,16 +2483,56 @@ class SettingsActivity : BaseTvActivity() {
         applyThemeToViews(themeManager.currentAccentColor.value)
     }
 
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        val color = themeManager.currentAccentColor.value
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateTheme(color, appearance)
+        }
+        if (::sourceStatusAdapter.isInitialized) {
+            sourceStatusAdapter.updateTheme(color, appearance)
+        }
+    }
+
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        val appearance = themeManager.appearance.value
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateTheme(color, appearance)
+        }
+        if (::sourceStatusAdapter.isInitialized) {
+            sourceStatusAdapter.updateTheme(color, appearance)
+        }
         val tint = ColorStateList.valueOf(color)
-        val softTint = ColorStateList.valueOf(withAlpha(color, 62))
+        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val thumbTint = ColorStateList(states, intArrayOf(
+            getColor(R.color.cinematic_text_secondary), color, getColor(R.color.cinematic_text_primary)
+        ))
+        val trackTint = ColorStateList(states, intArrayOf(
+            withAlpha(Color.WHITE, 24), withAlpha(color, 90), withAlpha(Color.WHITE, 55)
+        ))
+
+        val density = resources.displayMetrics.density
+        val brightAccent = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
+        listOf(binding.tvServerType, binding.tvSetupStepBadge, binding.tvAboutVersion).forEach { badge ->
+            val pL = badge.paddingLeft
+            val pT = badge.paddingTop
+            val pR = badge.paddingRight
+            val pB = badge.paddingBottom
+            badge.background = FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 44,
+                strokeAlpha = 140,
+                cornerRadiusDp = 8f,
+                density = density
+            )
+            badge.setPadding(pL, pT, pR, pB)
+            badge.setTextColor(brightAccent)
+        }
 
         listOf(
-            binding.tvServerType,
             binding.tvServerExpiry,
             binding.tvWeatherStatus
-        ).forEach { it.setTextColor(color) }
+        ).forEach { it.setTextColor(brightAccent) }
 
         listOf(
             binding.switchAnimationEnabled,
@@ -2220,12 +2547,44 @@ class SettingsActivity : BaseTvActivity() {
             binding.switchParentalEnabled,
             binding.switchLockAdult
         ).forEach { switch ->
-            switch.thumbTintList = tint
-            switch.trackTintList = softTint
+            switch.thumbTintList = thumbTint
+            switch.trackTintList = trackTint
         }
 
         binding.spinnerWeatherEffectsQuality.backgroundTintList = tint
         updateAllAccentChipVisuals(themeManager.currentAccentId.value)
+    }
+
+    private fun clockFormatLabel(format: com.mo.moplayer.util.TvUiPreferences.ClockFormat): String =
+        getString(
+            if (format == com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_12)
+                R.string.settings_clock_format_12
+            else
+                R.string.settings_clock_format_24
+        )
+
+    private fun showClockFormatDialog() {
+        val formats = arrayOf(
+            com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_24,
+            com.mo.moplayer.util.TvUiPreferences.ClockFormat.HOUR_12
+        )
+        val labels = formats.map { clockFormatLabel(it) }.toTypedArray()
+        lifecycleScope.launch {
+            val current = tvUiPreferences.clockFormat.first()
+            val currentIndex = formats.indexOf(current).coerceAtLeast(0)
+            val dialog = AlertDialog.Builder(this@SettingsActivity, R.style.AlertDialogTheme)
+                .setTitle(R.string.settings_ui_clock_format)
+                .setSingleChoiceItems(labels, currentIndex) { d, which ->
+                    lifecycleScope.launch {
+                        tvUiPreferences.setClockFormat(formats[which])
+                    }
+                    d.dismiss()
+                }
+                .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
+                .create()
+            dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
+            dialog.show()
+        }
     }
 
     private fun posterSizeLabel(size: com.mo.moplayer.util.TvUiPreferences.PosterSize): String =
@@ -2316,6 +2675,7 @@ class SettingsActivity : BaseTvActivity() {
         isSelected: Boolean = accentId == themeManager.currentAccentId.value
     ) {
         val option = themeManager.getAccentOption(accentId) ?: return
+        view.isSelected = isSelected
         view.background = createAccentChipDrawable(option.color, hasFocus, isSelected)
         view.scaleX = if (hasFocus || isSelected) 1.12f else 1f
         view.scaleY = if (hasFocus || isSelected) 1.12f else 1f
@@ -2356,13 +2716,19 @@ class SettingsActivity : BaseTvActivity() {
         super.onResume()
         viewModel.reloadServerInfo()
         lifecycleScope.launch {
-            val cityWallpaperPath = withContext(Dispatchers.IO) {
-                backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
+            val currentTheme = backgroundManager.currentTheme.first()
+            val cityWallpaperPath = if (currentTheme == BackgroundManager.THEME_CITY_WALLPAPER) {
+                withContext(Dispatchers.IO) {
+                    backgroundManager.getCityWallpaperFile().takeIf { it.exists() }?.absolutePath
+                }
+            } else {
+                null
             }
+            val animEnabled = backgroundManager.animationEnabled.first()
             if (cityWallpaperPath != null) {
                 binding.animatedBackground.loadCustomImageFromFile(cityWallpaperPath, blurAmount = 0)
                 binding.animatedBackground.pauseAnimation()
-            } else if (com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)) {
+            } else if (animEnabled && com.mo.moplayer.util.DevicePerformance.allowAnimatedBackground(this@SettingsActivity)) {
                 binding.animatedBackground.resumeAnimation()
             } else {
                 binding.animatedBackground.pauseAnimation()

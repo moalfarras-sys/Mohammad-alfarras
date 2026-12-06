@@ -58,13 +58,36 @@ class CardsLogicTest {
     }
 
     @Test
-    fun proxyUrlOnlyForProviderImages() {
-        val base = "https://moalfarras.space"
-        val proxied = imageProxyUrl("http://panel.example/logo.png", base)
-        assertEquals("https://moalfarras.space/api/app/image?url=http%3A%2F%2Fpanel.example%2Flogo.png", proxied)
-        assertNull(imageProxyUrl("https://image.tmdb.org/t/p/w342/a.jpg", base))
-        assertNull(imageProxyUrl("https://moalfarras.space/api/app/image?url=x", base))
+    fun proxyUrlOnlyForPublicTmdbArtwork() {
+        val base = "https://moalfarras.de"
+        val proxied = imageProxyUrl("https://image.tmdb.org/t/p/w342/a.jpg", base)
+        assertEquals("https://moalfarras.de/api/app/image?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw342%2Fa.jpg", proxied)
+        assertTrue(imageProxyUrl("https://image.tmdb.org:443/t/p/original/a.jpg", base) != null)
+        assertTrue(imageProxyUrl("https://IMAGE.TMDB.ORG/t/p/w600_and_h900_bestv2/a.jpg", base) != null)
+        assertNull(imageProxyUrl("https://moalfarras.de/api/app/image?url=x", base))
         assertNull(imageProxyUrl("content://media/1", base))
+    }
+
+    @Test
+    fun providerAndCredentialBearingArtworkNeverLeavesThroughTheProxy() {
+        for (url in listOf(
+            "http://panel.example/logo.png",
+            "https://panel.example/images/logo.png?token=private",
+            "https://viewer:private@panel.example/logo.png",
+            "https://image.tmdb.org.evil.example/t/p/w342/a.jpg",
+            "https://cdn.image.tmdb.org/t/p/w342/a.jpg",
+            "https://image.tmdb.org./t/p/w342/a.jpg",
+            "https://image.tmdb.org:8443/t/p/w342/a.jpg",
+            "https://viewer:private@image.tmdb.org/t/p/w342/a.jpg",
+            "https://image.tmdb.org/t/p/w342/a.jpg?token=private",
+            "https://image.tmdb.org/t/p/w342/a.jpg?",
+            "https://image.tmdb.org/t/p/w342/a.jpg#private",
+            "https://image.tmdb.org/t/p/w342/a.jpg#",
+            "https://image.tmdb.org/private/credential.jpg",
+            "https://image.tmdb.org/t/p/w342/../private.jpg",
+            "https://image.tmdb.org/t/p/w342/%70rivate.jpg",
+            "http://image.tmdb.org/t/p/w342/a.jpg",
+        )) assertNull("Must stay direct: $url", imageProxyUrl(url))
     }
 
     @Test

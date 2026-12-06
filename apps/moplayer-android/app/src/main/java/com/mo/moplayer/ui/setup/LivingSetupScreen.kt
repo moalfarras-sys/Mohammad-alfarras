@@ -422,7 +422,6 @@ private fun StepContent(
         SetupStep.READY -> {
             LivingSectionTitle(stringResource(R.string.living_ready_title), stringResource(R.string.living_ready_subtitle))
             Summary(d)
-            LivingButton(stringResource(R.string.living_setup_finish), Modifier.focusRequester(first), primary = true) { onFinish(vm.draft) }
         }
     }
 }

@@ -552,12 +552,27 @@ class HomeSpotlightController(
         }
     }
 
-    private fun clearActiveGlideTarget() {
-        val target = activeGlideTarget ?: return
-        activeGlideTarget = null
-        if (GlideHelper.isValidContextForGlide(activity)) {
-            Glide.with(activity).clear(target)
+    /**
+     * Returns a target's bitmap to Glide. Posted because Glide forbids clearing a request from
+     * inside its own callbacks; by then no view draws the target's drawable.
+     */
+    private fun releaseGlideTarget(target: CustomTarget<Drawable>?) {
+        target ?: return
+        binding.root.post {
+            if (GlideHelper.isValidContextForGlide(activity)) Glide.with(activity).clear(target)
         }
+    }
+
+    /** Takes the art off both views first, then releases every target behind it. */
+    private fun releaseSpotlightArt() {
+        binding.spotlightArtBack.animate().cancel()
+        binding.spotlightArtBack.setImageDrawable(null)
+        binding.spotlightArt.setImageDrawable(null)
+        val targets = listOf(activeGlideTarget, shownGlideTarget, fadingGlideTarget)
+        activeGlideTarget = null
+        shownGlideTarget = null
+        fadingGlideTarget = null
+        targets.forEach(::releaseGlideTarget)
     }
 
     private fun applyTypeBadgeStyle(type: ContentType) {

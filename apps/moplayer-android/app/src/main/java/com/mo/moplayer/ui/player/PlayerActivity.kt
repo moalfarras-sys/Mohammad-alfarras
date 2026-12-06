@@ -550,6 +550,7 @@ class PlayerActivity : BaseTvActivity() {
         pausedForLifecycle = false
 
         engineManager = PlayerEngineManager(this, isLiveStream).also { manager ->
+            manager.liveAllowedFormats = liveAllowedFormats
             manager.setPrimaryEngine(useExoPlayerPrimary)
             manager.attachViews(binding.exoPlayerView, binding.vlcVideoLayout)
         }

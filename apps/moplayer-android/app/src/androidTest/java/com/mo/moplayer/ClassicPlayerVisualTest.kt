@@ -71,6 +71,7 @@ class ClassicPlayerVisualTest {
         val intent = Intent(context, PlayerActivity::class.java)
             .putExtra(PlayerActivity.EXTRA_STREAM_URL, android.net.Uri.fromFile(file).toString())
             .putExtra(PlayerActivity.EXTRA_TITLE, title)
+            .putExtra(PlayerActivity.EXTRA_START_FROM_BEGINNING, true)
             .putExtra(PlayerActivity.EXTRA_TYPE, type)
             .putExtra(PlayerActivity.EXTRA_CONTENT_ID, "classic-visual-$type")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -94,7 +95,13 @@ class ClassicPlayerVisualTest {
         val deadline = SystemClock.elapsedRealtime() + 20_000
         var ready = false
         while (!ready && SystemClock.elapsedRealtime() < deadline) {
-            scenario.onActivity { ready = it.findViewById<View>(R.id.loadingOverlay).visibility != View.VISIBLE && it.hasWindowFocus() }
+            scenario.onActivity { activity ->
+                val playing = PlayerActivity::class.java.getDeclaredMethod("isPlaybackActive")
+                playing.isAccessible = true
+                ready = playing.invoke(activity) == true && activity.hasWindowFocus() &&
+                    !activity.findViewById<View>(R.id.errorOverlay).isShown &&
+                    !activity.findViewById<View>(R.id.loadingOverlay).isShown
+            }
             if (!ready) SystemClock.sleep(200)
         }
         assertTrue("Fixture video did not start", ready)

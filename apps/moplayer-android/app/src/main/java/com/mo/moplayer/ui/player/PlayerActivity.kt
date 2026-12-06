@@ -1655,7 +1655,7 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun isCurrentlyUsingVlc(): Boolean {
-        return engineManager?.isUsingVlc ?: (mediaPlayer != null)
+        return engineManager?.isUsingVlc ?: !useExoPlayerPrimary
     }
 
     private fun updateEngineBadgeText() {

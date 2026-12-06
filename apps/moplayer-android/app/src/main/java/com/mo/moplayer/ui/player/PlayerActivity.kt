@@ -556,7 +556,7 @@ class PlayerActivity : BaseTvActivity() {
             manager.attachViews(binding.exoPlayerView, binding.vlcVideoLayout)
         }
 
-        if (useExoPlayerPrimary) {
+        if (useExoPlayerPrimary || liveNeedsMedia3()) {
             // Switch to ExoPlayer surface
             binding.vlcVideoLayout.visibility = View.GONE
             binding.exoPlayerView.visibility = View.VISIBLE

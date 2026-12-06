@@ -68,13 +68,23 @@ class PlayerEngineManager internal constructor(
         lastTitle = title
         lastPosition = startPositionMs.coerceAtLeast(0)
         fallbackActive = false
-        val target = if (preferExoPrimary && exoDelegate.value.supports(url)) exoDelegate.value else vlcDelegate.value
+        // Live HLS that cannot become MPEG-TS must never reach LibVLC (see LiveStreamRouting).
+        val media3Only = isLive && LiveStreamRouting.needsMedia3(url, liveAllowedFormats)
+        val useExo = (preferExoPrimary || media3Only) && exoDelegate.value.supports(url)
+        val target = if (useExo) exoDelegate.value else vlcDelegate.value
         selectEngine(target)
         target.stop()
         bindCallback(target)
         attachCurrentView()
-        target.play(url, title, lastPosition)
+        target.play(urlFor(target, url), title, lastPosition)
     }
+
+    private fun urlFor(target: PlayerEngine, url: String): String =
+        if (isLive && vlcDelegate.isInitialized() && target === vlcDelegate.value) {
+            LiveStreamRouting.forLibVlc(url, liveAllowedFormats)
+        } else {
+            url
+        }
 
     private fun selectEngine(target: PlayerEngine) {
         val old = primaryEngine

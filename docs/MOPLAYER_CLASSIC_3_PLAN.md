@@ -6,10 +6,11 @@ out of scope here. Read `apps/moplayer-android/AGENTS.md` before editing; it hol
 binding engineering rules. This file is the product plan: where 3.0 stands, what is next,
 and how to verify it.
 
-Last updated: 2026-12-06. Classic 3.0 RC is on `main` (PR #87, merged after full CI). Old
-branches are kept as `archive/*` tags; start new work from `main`.
-Version in source: `3.0.0-rc5` / code 33 (installed on the TCL TV). Public release is still 2.5.1 / code 26; nothing
-in this plan has been published to the website, Play or Supabase release rows.
+Last updated: 2026-12-06. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
+release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
+`supabase/migrations/20261206120000_moplayer_classic_300_release.sql`), website fallback in
+`packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
+kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
 
 ## 1. Product direction
 

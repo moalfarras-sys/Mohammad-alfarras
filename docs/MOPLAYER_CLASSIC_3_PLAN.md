@@ -133,9 +133,33 @@ Claude and Codex have both worked on this branch in the same checkout.
 - Do not publish (website release rows, Play Console, GitHub releases) without explicit
   approval. Bump `versionCode` for every build installed on a real TV.
 
-## 7. Release checklist (when approved)
+## 7. Release runbook (used for 3.0.0)
 
-1. Bump version in `apps/moplayer-android/app/build.gradle.kts`.
-2. Full verification (section 5) plus the TV tour.
-3. Build signed sideload APKs (`assembleSideloadRelease`) and, separately, the Play bundle.
-4. Update shared release metadata in `packages/shared` and follow `docs/PRODUCTION_GUIDE.md`.
+Publish only when the owner asks. Each step is checked before the next one starts.
+
+1. Branch `release/moplayer-classic-<version>` from `main`; bump `versionCode` and
+   `versionName` in `apps/moplayer-android/app/build.gradle.kts`.
+2. Build `assembleSideloadRelease -PincludeX86Abis=false` on its own. Check every APK with
+   `aapt2 dump badging` (version, `minSdkVersion:'24'`, ARM ABIs only) and
+   `apksigner verify --print-certs`: the certificate SHA-256 must be
+   `97dad77680a62c4ead62634f59b4d4a44315dba6687bde9cb4576a6a527a593d`, the key of every
+   public Classic release, or existing installs cannot update.
+3. Upgrade test: on an emulator (both have arm64 translation), install the previous public
+   APK from its GitHub release, import a playlist with live, `/movie/` and `/series/` entries
+   (serve it with `python3 -m http.server` and `adb reverse`), then `adb install -r` the new
+   universal APK. The app must open without a Room migration error and keep the library.
+   Room is at version 7; add a `Migration` for every schema change.
+4. Section 5 verification, the full instrumentation suite and the release tour on the TV
+   emulator (`classic_tv_tour.py`), then `adb install -r` on the TCL TV and its tour.
+5. `gh release create moplayer-android-<version>` with the three sideload APKs, the notes and
+   a SHA256 block, `--latest=false` (the repository also hosts Pro releases). Download each
+   asset again and compare SHA-256.
+6. Add a migration like `20261206120000_moplayer_classic_300_release.sql` (release row,
+   three asset rows, unpublish older Classic rows, `moplayer_public_config` in
+   `app_settings` and `site_settings`, `app_products` SDK levels) and apply it to the hosted
+   database. Update `currentAppReleases.moplayer` in `packages/shared/src/app-releases.ts`.
+7. PR, full CI, squash merge. Then check production:
+   `/api/app/releases/latest?product=moplayer`, `/api/app/config?product=moplayer`,
+   `/api/app/download/latest?product=moplayer` (redirects to the GitHub APK) and `/mp`.
+8. Play: build `bundlePlayRelease` separately and follow `docs/google-play-readiness.md`; a
+   local AAB is not a Play release.

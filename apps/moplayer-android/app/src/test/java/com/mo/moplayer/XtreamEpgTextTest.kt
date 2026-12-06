@@ -33,6 +33,15 @@ class XtreamEpgTextTest {
     }
 
     @Test
+    fun aResponseIsTreatedAsEncodedOnlyWhenMostTitlesDecode() {
+        val encoded = listOf("RG9jdW1lbnRhcnk6IE9jZWFucw==", "TWF0Y2ggRGF5IExpdmU=", null, "2YbYtNix2Kkg2KfZhNij2K7YqNin2LE=")
+        val plain = listOf("Documentary: Oceans", "acid", "Match Day Live", "News at Ten")
+        assertEquals(true, XtreamEpgText.looksEncoded(encoded))
+        assertEquals(false, XtreamEpgText.looksEncoded(plain))
+        assertEquals(false, XtreamEpgText.looksEncoded(listOf(null, " ")))
+    }
+
+    @Test
     fun blankStaysNull() {
         assertNull(XtreamEpgText.decode(null))
         assertNull(XtreamEpgText.decode("   "))

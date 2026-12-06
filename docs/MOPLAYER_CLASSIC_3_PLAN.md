@@ -7,7 +7,7 @@ binding engineering rules. This file is the product plan: where 3.0 stands, what
 and how to verify it.
 
 Last updated: 2026-12-06. Branch: `feat/classic-compose-design` (local, not pushed).
-Version in source: `3.0.0-rc3` / code 31. Public release is still 2.5.1 / code 26; nothing
+Version in source: `3.0.0-rc4` / code 32 (installed on the TCL TV). Public release is still 2.5.1 / code 26; nothing
 in this plan has been published to the website, Play or Supabase release rows.
 
 ## 1. Product direction
@@ -95,7 +95,11 @@ node scripts/run-gradle.mjs classic testSideloadDebugUnitTest testPlayDebugUnitT
 node scripts/run-gradle.mjs classic assembleSideloadDebug assembleSideloadDebugAndroidTest -Pkotlin.compiler.execution.strategy=in-process
 ```
 
-Build release APKs in a separate Gradle invocation from debug tasks. Install with
+Build release APKs in a separate Gradle invocation from debug tasks. The Gradle JVM is
+pinned to `-Duser.language=en -Duser.country=US` in `apps/moplayer-android/gradle.properties`:
+with the Arabic system locale Room generated `RoomOpenDelegate(٧, ...)` and release builds
+failed. If a resource merge reports "no data file for changedFile", rebuild with
+`--rerun-tasks`. Install with
 `adb install -r` from `apps/moplayer-android/build-output/app/outputs/apk/...`
 (`connectedAndroidTest` uninstalls the app and deletes screenshots). Debug package is
 `com.mo.moplayer.debug`; its runner is

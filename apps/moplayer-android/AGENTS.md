@@ -79,6 +79,9 @@ READY when Playing and never attach an already attached video layout twice.
 Separate system Play/Pause from toggle actions. Pause visible video in onStop,
 preserve explicit pause, and test both default VLC and the Media3 path.
 
+Keep `-Duser.language=en -Duser.country=US` in `gradle.properties`; generated Room and
+Hilt sources otherwise use the machine locale (Arabic digits break compilation).
+
 `build-output` may contain stale reports copied from another workstation; verify
 report timestamps and the new command result. Never claim zero issues merely
 because abortOnError=false returned success. Primary evidence and narrow Lint

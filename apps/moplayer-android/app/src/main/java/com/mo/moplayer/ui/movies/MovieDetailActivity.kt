@@ -194,12 +194,10 @@ class MovieDetailActivity : BaseTvActivity() {
             }
         }
 
-        // Rating
-        movie.rating?.let { rating ->
-            if (rating > 0) {
-                binding.tvRating.text = String.format(Locale.ROOT, "%.1f", rating)
-            }
-        }
+        // Providers send 0 when they have no rating; hide the badge instead of an empty "★ /10".
+        val rating = movie.rating?.takeIf { it > 0 }
+        (binding.tvRating.parent as? View)?.visibility = if (rating != null) View.VISIBLE else View.GONE
+        rating?.let { binding.tvRating.text = String.format(Locale.ROOT, "%.1f", it) }
 
         // Director
         movie.director?.let { director ->

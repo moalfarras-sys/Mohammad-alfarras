@@ -8,6 +8,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
+import com.mo.moplayer.ui.player.engine.LiveStreamRouting
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -68,13 +69,13 @@ class LiveTvActivity : BaseTvActivity() {
 
 
     override val screenId: String = "livetv"
+    // Live TV places focus itself (current channel first). Restoring the last focused id
+    // reopened the screen on the guide button, where OK did nothing.
+    override val restoreFocusOnResume = false
 
     companion object {
         const val EXTRA_CHANNEL_ID = "channel_id"
         private const val ZAP_DEBOUNCE_MS = 180L
-        private val M3U8_TS_REGEX = Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))")
-        private val M3U8_EXT_REGEX = Regex("(?i)\\.m3u8(?=([?#]|$))")
-        private val TS_EXT_REGEX = Regex("(?i)\\.ts(?=([?#]|$))")
     }
 
     private lateinit var binding: ActivityLiveTvBinding
@@ -90,6 +91,11 @@ class LiveTvActivity : BaseTvActivity() {
     private var isPreviewEnabled = true
     /** Accounts limited to one stream: a preview next to a playing channel would cut one of them. */
     private var singleConnectionAccount = false
+    /** Live output formats the active provider allows; see LiveStreamRouting. */
+    private var liveAllowedFormats: Set<String>? = null
+    /** Set when the overlay opens; cleared once a channel could take the first focus. */
+    private var openingFocusPending = false
+    private var openingFocusAttempts = 0
 
     private lateinit var channelAdapter: ChannelTiviMateAdapter
     private lateinit var groupAdapter: GroupAdapter
@@ -204,10 +210,9 @@ class LiveTvActivity : BaseTvActivity() {
         isPreviewEnabled = playerPreferences.livePreviewEnabled.first() &&
             !api24SafePlayerMode &&
             performanceTier != DevicePerformance.Tier.LOW
-        singleConnectionAccount = runCatching {
-            val max = repository.getActiveServerSync()?.maxConnections
-            max != null && max in 1..1
-        }.getOrDefault(false)
+        val activeServer = runCatching { repository.getActiveServerSync() }.getOrNull()
+        singleConnectionAccount = activeServer?.maxConnections?.let { it in 1..1 } ?: false
+        liveAllowedFormats = LiveStreamRouting.allowedFormats(activeServer?.serverInfo)
     }
 
     private fun initAnimations() {
@@ -813,6 +818,12 @@ class LiveTvActivity : BaseTvActivity() {
         binding.miniPreviewContainer.visibility = View.VISIBLE
         binding.miniPreviewVlcLayout.visibility = View.VISIBLE
 
+        // Live HLS that cannot become MPEG-TS must not reach LibVLC, not even for a preview.
+        if (channelNeedsMedia3(channel)) {
+            stopVideoPreview()
+            return
+        }
+
         // Don't preview the currently playing channel
         if (channel.channelId == currentChannel?.channelId) {
             stopVideoPreview()
@@ -1299,12 +1310,13 @@ class LiveTvActivity : BaseTvActivity() {
         // Create new update runnable
         pendingAdapterUpdate = Runnable {
             // Wait if RecyclerView is computing layout
+            val onCommitted = { if (openingFocusPending) binding.rvChannels.post { focusOpeningTarget() } }
             if (binding.rvChannels.isComputingLayout) {
                 binding.rvChannels.post {
-                    channelAdapter.submitListWithCurrentChannel(list, channelId)
+                    channelAdapter.submitListWithCurrentChannel(list, channelId, onCommitted)
                 }
             } else {
-                channelAdapter.submitListWithCurrentChannel(list, channelId)
+                channelAdapter.submitListWithCurrentChannel(list, channelId, onCommitted)
             }
             pendingAdapterUpdate = null
         }
@@ -1396,7 +1408,9 @@ class LiveTvActivity : BaseTvActivity() {
                 binding.networkErrorView.hide()
             }
 
-            if (overlayVisible && channels.isNotEmpty() && binding.rvChannels.hasFocus()) {
+            if (overlayVisible && channels.isNotEmpty() && openingFocusPending) {
+                binding.rvChannels.post { focusOpeningTarget() }
+            } else if (overlayVisible && channels.isNotEmpty() && binding.rvChannels.hasFocus()) {
                 val safeIdx = (viewModel.filteredChannelIndex.value ?: 0).coerceIn(0, channels.lastIndex)
                 binding.rvChannels.post {
                     binding.rvChannels.scrollToPosition(safeIdx)
@@ -1476,6 +1490,10 @@ class LiveTvActivity : BaseTvActivity() {
     }
 
     private fun playChannel(channel: ChannelEntity) {
+        if (channelNeedsMedia3(channel)) {
+            openInMedia3Player(channel)
+            return
+        }
         try {
             if (channel.channelId != currentChannel?.channelId) {
                 retryCount = 0
@@ -1576,26 +1594,30 @@ class LiveTvActivity : BaseTvActivity() {
     private fun livePlaybackUrlForAttempt(channel: ChannelEntity): String =
             livePlaybackUrl(channel.streamUrl, attempt = retryCount)
 
-    private fun livePlaybackUrl(url: String, attempt: Int): String {
-        val cleanUrl = url.trim()
-        if (attempt == 0) return cleanUrl
-        return when {
-            hasLiveExtension(cleanUrl, "m3u8") ->
-                    if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "ts") else cleanUrl
-            hasLiveExtension(cleanUrl, "ts") ->
-                    if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "m3u8") else cleanUrl
-            else -> cleanUrl
-        }
-    }
+    /**
+     * Live TV plays through LibVLC, which gets channels as MPEG-TS and never retries them as
+     * HLS: its HLS module aborts the app on playlist refresh gaps (see LiveStreamRouting).
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun livePlaybackUrl(url: String, attempt: Int): String =
+            LiveStreamRouting.forLibVlc(url, liveAllowedFormats)
 
-    private fun hasLiveExtension(url: String, extension: String): Boolean = when (extension) {
-        "m3u8" -> M3U8_EXT_REGEX.containsMatchIn(url)
-        "ts" -> TS_EXT_REGEX.containsMatchIn(url)
-        else -> Regex("(?i)\\.${Regex.escape(extension)}(?=([?#]|$))").containsMatchIn(url)
-    }
+    /** Live HLS that cannot become MPEG-TS; it plays in the full player on Media3 instead. */
+    private fun channelNeedsMedia3(channel: ChannelEntity): Boolean =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    LiveStreamRouting.needsMedia3(channel.streamUrl, liveAllowedFormats)
 
-    private fun replaceLiveExtension(url: String, extension: String): String =
-            url.replace(M3U8_TS_REGEX, ".$extension")
+    private fun openInMedia3Player(channel: ChannelEntity) {
+        startActivity(
+                Intent(this, com.mo.moplayer.ui.player.PlayerActivity::class.java).apply {
+                    putExtra(com.mo.moplayer.ui.player.PlayerActivity.EXTRA_STREAM_URL, channel.streamUrl)
+                    putExtra(com.mo.moplayer.ui.player.PlayerActivity.EXTRA_TITLE, channel.name)
+                    putExtra(com.mo.moplayer.ui.player.PlayerActivity.EXTRA_TYPE, "CHANNEL")
+                    putExtra(com.mo.moplayer.ui.player.PlayerActivity.EXTRA_CONTENT_ID, channel.channelId)
+                    putExtra(com.mo.moplayer.ui.player.PlayerActivity.EXTRA_POSTER_URL, channel.streamIcon)
+                }
+        )
+    }
 
     private fun updateChannelInfo(channel: ChannelEntity) {
         val channelIndex = viewModel.currentChannelIndex.value?.plus(1) ?: 1
@@ -1780,21 +1802,12 @@ class LiveTvActivity : BaseTvActivity() {
         binding.miniPreviewContainer.visibility = View.VISIBLE
         binding.miniPreviewVlcLayout.visibility = if (isPreviewEnabled) View.VISIBLE else View.GONE
 
-        // Focus on groups first (TiviMate style - left panel first)
-        binding.rvGroups.post {
-            val selectedCategoryId = viewModel.selectedCategory.value
-            val categoryIndex =
-                    if (selectedCategoryId == null) {
-                        0
-                    } else {
-                        viewModel.categories.value
-                                ?.indexOfFirst { it.categoryId == selectedCategoryId }
-                                ?.takeIf { it >= 0 }
-                                ?: 0
-                    }
-            binding.rvGroups.scrollToPosition(categoryIndex)
-            focusRecyclerChild(binding.rvGroups, categoryIndex, R.id.groupContainer)
-        }
+        // OK must start the highlighted channel, so the current (or first) channel takes focus;
+        // Left opens the categories. Focusing an empty, not yet laid out list sent focus to the
+        // header's layout button, where OK did nothing.
+        openingFocusPending = true
+        openingFocusAttempts = 0
+        binding.rvChannels.post { focusOpeningTarget() }
 
         // Scroll channel list to current channel within the *filtered* list (not global index)
         val filteredList = viewModel.filteredChannels.value
@@ -1808,6 +1821,29 @@ class LiveTvActivity : BaseTvActivity() {
         viewModel.currentChannel.value?.let { updatePreviewPanel(it) }
 
         resetOverlayTimeout()
+    }
+
+    /** Retried after each list commit until a channel row really holds focus. */
+    private fun focusOpeningTarget() {
+        if (!overlayVisible || !openingFocusPending) return
+        if (isFocusInside(binding.rvGroups) || binding.etChannelSearch.hasFocus()) {
+            openingFocusPending = false // the viewer already moved; never steal focus back
+            return
+        }
+        val count = channelAdapter.itemCount
+        if (count <= 0) return
+        val index = (viewModel.filteredChannelIndex.value ?: 0).coerceIn(0, count - 1)
+        binding.rvChannels.scrollToPosition(index)
+        if (focusRecyclerChild(binding.rvChannels, index, R.id.channelContainer)) {
+            openingFocusPending = false
+        } else {
+            // Rows are laid out on the next frame after a scroll or a new list.
+            if (++openingFocusAttempts < 24) {
+                binding.rvChannels.postDelayed({ focusOpeningTarget() }, 48)
+            } else {
+                openingFocusPending = false
+            }
+        }
     }
 
     private fun hideOverlay() {

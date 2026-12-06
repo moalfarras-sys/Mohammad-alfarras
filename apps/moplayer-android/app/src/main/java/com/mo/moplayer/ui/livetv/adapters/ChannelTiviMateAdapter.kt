@@ -138,7 +138,12 @@ class ChannelTiviMateAdapter(
         }
     }
 
-    fun submitListWithCurrentChannel(list: List<ChannelEntity>?, channelId: String?) {
+    /** [onCommitted] runs once the list is applied (ListAdapter diffs off the main thread). */
+    fun submitListWithCurrentChannel(
+        list: List<ChannelEntity>?,
+        channelId: String?,
+        onCommitted: (() -> Unit)? = null
+    ) {
         try {
             val items = list?.map { channel ->
                 ChannelItem(
@@ -147,7 +152,9 @@ class ChannelTiviMateAdapter(
                 )
             }
             if (items != currentList) {
-                submitList(items)
+                submitList(items) { onCommitted?.invoke() }
+            } else {
+                onCommitted?.invoke()
             }
         } catch (e: Exception) {
             Log.e("ChannelAdapter", "Error submitting list", e)

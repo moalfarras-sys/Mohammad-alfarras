@@ -1588,8 +1588,13 @@ class IptvRepository @Inject constructor(
                 val epgMap = response.body()
                 if (epgMap != null) {
                     val epgListings = mutableListOf<EpgEntity>()
-                    
-                    epgMap.values.flatten().forEach { dto ->
+                    val dtos = epgMap.values.flatten()
+                    // Xtream sends short-EPG titles and descriptions base64-encoded.
+                    val encoded = com.mo.moplayer.data.util.XtreamEpgText.looksEncoded(dtos.map { it.title })
+                    fun text(value: String?) =
+                        if (encoded) com.mo.moplayer.data.util.XtreamEpgText.decode(value) else value
+
+                    dtos.forEach { dto ->
                         val startTime = dto.startTimestamp?.times(1000) ?: parseEpgTime(dto.start)
                         val endTime = dto.stopTimestamp?.times(1000) ?: parseEpgTime(dto.end)
                         
@@ -1600,8 +1605,8 @@ class IptvRepository @Inject constructor(
                                     channelId = dto.channelId ?: streamId.toString(),
                                     streamId = streamId,
                                     serverId = server.id,
-                                    title = cleanProviderText(dto.title) ?: "Unknown Program",
-                                    description = cleanProviderText(dto.description),
+                                    title = cleanProviderText(text(dto.title)) ?: "Unknown Program",
+                                    description = cleanProviderText(text(dto.description)),
                                     lang = dto.lang,
                                     startTime = startTime,
                                     endTime = endTime

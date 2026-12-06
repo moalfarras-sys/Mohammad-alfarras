@@ -3,7 +3,6 @@ package com.mo.moplayer.data.util
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
-import java.util.Base64
 
 /**
  * Xtream `get_short_epg` / `get_simple_data_table` send programme titles and descriptions
@@ -18,7 +17,7 @@ object XtreamEpgText {
     fun decodeOrNull(value: String?): String? {
         val text = value?.trim().orEmpty()
         if (text.isEmpty() || text.length % 4 != 0 || !BASE64.matches(text)) return null
-        val bytes = runCatching { Base64.getDecoder().decode(text) }.getOrNull() ?: return null
+        val bytes = base64Bytes(text) ?: return null
         val decoded = try {
             Charsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
@@ -40,6 +39,32 @@ object XtreamEpgText {
         val present = values.filter { !it.isNullOrBlank() }
         if (present.isEmpty()) return false
         return present.count { decodeOrNull(it) != null } * 2 > present.size
+    }
+
+    // java.util.Base64 needs API 26 (Classic supports 24) and android.util.Base64 is not
+    // available in JVM tests, so standard base64 is decoded here.
+    private fun base64Bytes(text: String): ByteArray? {
+        val out = java.io.ByteArrayOutputStream(text.length * 3 / 4)
+        var buffer = 0
+        var bits = 0
+        for (c in text) {
+            if (c == '=') break
+            val value = when (c) {
+                in 'A'..'Z' -> c - 'A'
+                in 'a'..'z' -> c - 'a' + 26
+                in '0'..'9' -> c - '0' + 52
+                '+' -> 62
+                '/' -> 63
+                else -> return null
+            }
+            buffer = ((buffer shl 6) or value) and 0xFFFFFF
+            bits += 6
+            if (bits >= 8) {
+                bits -= 8
+                out.write((buffer shr bits) and 0xFF)
+            }
+        }
+        return out.toByteArray()
     }
 
     private fun isReadable(text: String): Boolean {

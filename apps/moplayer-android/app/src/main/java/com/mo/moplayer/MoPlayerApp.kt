@@ -61,6 +61,11 @@ class MoPlayerApp : Application(), Configuration.Provider {
             runCatching { ServerSyncWorker.schedule(this@MoPlayerApp) }
                 .onFailure { android.util.Log.e("MoPlayerApp", "Server sync schedule failed: ${it.message}", it) }
             refreshLibraryAfterUpdate()
+            // Live TV always plays through LibVLC. Loading its ~40 MB native libraries here, once
+            // start-up has settled, keeps that one-time cost off the main thread of the first
+            // channel open, which froze the screen on slow TVs.
+            delay(3_500L)
+            runCatching { com.mo.moplayer.util.NativeVlcLoader.ensureAvailable(this@MoPlayerApp) }
         }
     }
 

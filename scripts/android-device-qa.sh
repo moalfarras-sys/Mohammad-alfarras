@@ -20,6 +20,10 @@ image="system-images;android-${api};${target};x86_64"
 serial=emulator-5554
 name="${product}-${distribution}-qa-${api}"
 log="${RUNNER_TEMP:-/tmp}/${product}-emulator-${api}.log"
+# Device log for the whole test run: when the app or instrumentation dies, Gradle's report
+# only says "Test run failed to complete" and the crash stack exists nowhere else.
+logcat_file="${RUNNER_TEMP:-/tmp}/${product}-logcat-${api}.txt"
+logcat_pid=""
 # avdmanager and emulator can otherwise choose different XDG/legacy Android homes.
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/${product}-qa-avds"
 mkdir -p "$ANDROID_AVD_HOME"

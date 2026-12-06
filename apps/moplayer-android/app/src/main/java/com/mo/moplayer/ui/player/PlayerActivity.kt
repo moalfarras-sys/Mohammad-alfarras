@@ -551,7 +551,8 @@ class PlayerActivity : BaseTvActivity() {
 
         engineManager = PlayerEngineManager(this, isLiveStream).also { manager ->
             manager.liveAllowedFormats = liveAllowedFormats
-            manager.setPrimaryEngine(useExoPlayerPrimary)
+            // Media3-only live HLS must not even create LibVLC (native init on the main thread).
+            manager.setPrimaryEngine(useExoPlayerPrimary || liveNeedsMedia3())
             manager.attachViews(binding.exoPlayerView, binding.vlcVideoLayout)
         }
 

@@ -158,7 +158,8 @@ Publish only when the owner asks. Each step is checked before the next one start
    three asset rows, unpublish older Classic rows, `moplayer_public_config` in
    `app_settings` and `site_settings`, `app_products` SDK levels) and apply it to the hosted
    database. Update `currentAppReleases.moplayer` in `packages/shared/src/app-releases.ts`.
-7. PR, full CI, squash merge. Then check production:
+7. PR, full CI, squash merge. Then check production on `https://moalfarras.de` (the domain
+   the app calls first; `moalfarras.space` is not this site):
    `/api/app/releases/latest?product=moplayer`, `/api/app/config?product=moplayer`,
    `/api/app/download/latest?product=moplayer` (redirects to the GitHub APK) and `/mp`.
 8. Play: build `bundlePlayRelease` separately and follow `docs/google-play-readiness.md`; a

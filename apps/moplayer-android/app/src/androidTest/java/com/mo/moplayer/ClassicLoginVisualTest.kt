@@ -49,7 +49,10 @@ class ClassicLoginVisualTest {
                         "sunset" to SkyConditions(WeatherService.WeatherCategory.CLEAR, true, now, now - 10 * hour, now + 25 * 60_000L, "UTC", 10.0, 250, cloud = 30),
                         "rain" to SkyConditions(WeatherService.WeatherCategory.RAINY, true, now, now - 5 * hour, now + 5 * hour, "UTC", 18.0, 250, 4.0, 90, 92)
                     )
-                    if (language == "en") for ((name, conditions) in scenes) {
+                    // Forced high-quality sky scenes are visual QA only; CI emulators render in
+                    // software and can drop the device under that load.
+                    val visualQa = args.getString("screenshots") == "true"
+                    if (visualQa && language == "en") for ((name, conditions) in scenes) {
                         scenario.onActivity { activity ->
                             val sky = activity.findViewById<LivingSkyView>(R.id.loginSky)
                             sky.visibility = View.VISIBLE
@@ -62,8 +65,8 @@ class ClassicLoginVisualTest {
                     }
                 }
             }
-            // QR activation shares the entry design; capture it in both languages.
-            for (language in listOf("en", "ar")) {
+            // QR activation shares the entry design; capture it in both languages (visual QA).
+            if (args.getString("screenshots") == "true") for (language in listOf("en", "ar")) {
                 DisplayScale.setLanguage(context, language)
                 val activation = Intent(context, com.mo.moplayer.ui.activation.DeviceActivationActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

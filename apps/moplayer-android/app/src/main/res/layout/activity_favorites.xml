@@ -41,9 +41,10 @@
                 app:tint="@color/htc_text_primary" />
 
             <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:src="@drawable/logo"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/moplayer_brand_logo_new"
                 tools:ignore="ContentDescription" />
 
             <TextView
@@ -82,6 +83,8 @@
 
             <Button
                 android:id="@+id/chipFavAll"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
@@ -100,6 +103,8 @@
 
             <Button
                 android:id="@+id/chipFavChannels"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
@@ -118,6 +123,8 @@
 
             <Button
                 android:id="@+id/chipFavMovies"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
@@ -136,6 +143,8 @@
 
             <Button
                 android:id="@+id/chipFavSeries"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="38dp"
                 android:background="@drawable/selector_filter_chip"

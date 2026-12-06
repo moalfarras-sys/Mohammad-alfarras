@@ -9,24 +9,29 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.settings.SettingsActivity
+import com.mo.moplayer.util.FocusStyleHelper
 
 class SettingsCategoryAdapter(
-    private val onCategoryClick: (SettingsActivity.SettingsCategory) -> Unit
+    private val onCategoryClick: (SettingsActivity.SettingsCategory) -> Unit,
+    /** TV rails preview a panel while the remote rests on a category, like system settings. */
+    private val onCategoryFocused: (SettingsActivity.SettingsCategory) -> Unit = {}
 ) : ListAdapter<SettingsActivity.SettingsCategory, SettingsCategoryAdapter.CategoryViewHolder>(CategoryDiffCallback()) {
 
     private var selectedId: String = "server"
     private var accentColor: Int? = null
+    private var appearance: ClassicAppearance = ClassicAppearance.LIVING
 
     fun updateAccentColor(color: Int) {
-        if (accentColor == color) return
+        updateTheme(color, appearance)
+    }
+
+    fun updateTheme(color: Int, appearance: ClassicAppearance) {
+        if (accentColor == color && this.appearance == appearance) return
         accentColor = color
-        val idx = currentList.indexOfFirst { it.id == selectedId }
-        if (idx >= 0) {
-            notifyItemChanged(idx)
-        } else {
-            notifyDataSetChanged()
-        }
+        this.appearance = appearance
+        notifyDataSetChanged()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CategoryViewHolder {
@@ -62,16 +67,27 @@ class SettingsCategoryAdapter(
             itemView.isSelected = isSelected
 
             val resolvedAccent = accentColor ?: ContextCompat.getColor(itemView.context, R.color.living_focus)
-            val textColor = if (isSelected) {
+            val savedLeft = itemView.paddingLeft
+            val savedTop = itemView.paddingTop
+            val savedRight = itemView.paddingRight
+            val savedBottom = itemView.paddingBottom
+            itemView.background = FocusStyleHelper.createLivingControl(itemView.context, resolvedAccent, appearance)
+            itemView.setPadding(savedLeft, savedTop, savedRight, savedBottom)
+
+            val labelColor = ContextCompat.getColor(
+                itemView.context,
+                if (isSelected) R.color.htc_text_primary else R.color.htc_text_secondary
+            )
+            val iconColor = if (isSelected) {
                 resolvedAccent
             } else {
-                ContextCompat.getColor(itemView.context, R.color.htc_text_primary)
+                ContextCompat.getColor(itemView.context, R.color.htc_text_secondary)
             }
-            tvName.setTextColor(textColor)
+            tvName.setTextColor(labelColor)
             icon.setImageResource(category.iconRes)
-            icon.setColorFilter(textColor)
+            icon.setColorFilter(iconColor)
 
-            indicator.setBackgroundColor(resolvedAccent)
+            indicator.background = FocusStyleHelper.createSelectionIndicator(resolvedAccent)
             indicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 
             itemView.setOnClickListener {
@@ -80,6 +96,7 @@ class SettingsCategoryAdapter(
 
             itemView.setOnFocusChangeListener { v, hasFocus ->
                 animateFocus(v, hasFocus)
+                if (hasFocus) onCategoryFocused(category)
             }
         }
 

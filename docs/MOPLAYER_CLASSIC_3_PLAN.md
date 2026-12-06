@@ -28,54 +28,57 @@ like a complete entertainment system, not a list of settings:
 
 ## 2. Architecture map (where things live)
 
-| Area | Code | Notes |
-| --- | --- | --- |
-| Living Sky | `ui/living/sky/*` | Pure model (`SkyModel.kt`, unit tested), cached static layer + dynamic particles. `LivingSkyView` hosts it in XML. |
-| Compose design system | `ui/living/LivingDesign.kt` | `LivingTheme`, `LivingPanel`, `LivingOption`, `LivingButton`, `LivingSwitch`. |
-| View design system | `util/FocusStyleHelper.kt`, `ui/common/BaseThemedActivity.kt` | Tags `living_control`, `accent_button`, `appearance_panel`, `appearance_card` are repainted from the accent. |
-| First-run setup | `ui/setup/*` | Nine-step Compose for TV wizard with theme packs; writes the same stores as Settings. |
-| Appearance quick editor | `ui/appearance/*` | Compose screen reachable from Settings > Interface. |
-| Home | `ui/home/*`, `activity_home.xml` | Controllers own chrome, focus, spotlight, ambience. Sky decision in `HomeChromeController.applyLivingSky`. |
-| Login / activation | `ui/login/*`, `ui/activation/*` | Living Sky backdrop, brand lockup (`drawable-nodpi/moplayer_brand_mark.webp` + white wordmark). |
-| Player | `ui/player/*`, `ui/player/engine/*` | Media3 and LibVLC behind `PlayerEngine`; dock floats on a cinema fade; error card owns the screen. |
-| Settings | `ui/settings/*`, `activity_settings.xml` | Category rail previews its panel on focus; OK enters the panel. |
-| Weather icons | `scripts/design/classic_weather_icons.py` | Generates the eight gradient vector icons. |
+| Area                    | Code                                                          | Notes                                                                                                              |
+| ----------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Living Sky              | `ui/living/sky/*`                                             | Pure model (`SkyModel.kt`, unit tested), cached static layer + dynamic particles. `LivingSkyView` hosts it in XML. |
+| Compose design system   | `ui/living/LivingDesign.kt`                                   | `LivingTheme`, `LivingPanel`, `LivingOption`, `LivingButton`, `LivingSwitch`.                                      |
+| View design system      | `util/FocusStyleHelper.kt`, `ui/common/BaseThemedActivity.kt` | Tags `living_control`, `accent_button`, `appearance_panel`, `appearance_card` are repainted from the accent.       |
+| First-run setup         | `ui/setup/*`                                                  | Nine-step Compose for TV wizard with theme packs; writes the same stores as Settings.                              |
+| Appearance quick editor | `ui/appearance/*`                                             | Compose screen reachable from Settings > Interface.                                                                |
+| Home                    | `ui/home/*`, `activity_home.xml`                              | Controllers own chrome, focus, spotlight, ambience. Sky decision in `HomeChromeController.applyLivingSky`.         |
+| Login / activation      | `ui/login/*`, `ui/activation/*`                               | Living Sky backdrop, brand lockup (`drawable-nodpi/moplayer_brand_mark.webp` + white wordmark).                    |
+| Player                  | `ui/player/*`, `ui/player/engine/*`                           | Media3 and LibVLC behind `PlayerEngine`; dock floats on a cinema fade; error card owns the screen.                 |
+| Settings                | `ui/settings/*`, `activity_settings.xml`                      | Category rail previews its panel on focus; OK enters the panel.                                                    |
+| Weather icons           | `scripts/design/classic_weather_icons.py`                     | Generates the eight gradient vector icons.                                                                         |
 
 ## 3. Screen status (TV audit on TCL Android 11 + Android TV emulator)
 
 Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; Next = planned.
 
-| Screen | Status | Remaining work |
-| --- | --- | --- |
-| Home | Done | Consider a gentle animated sky on LOW tier when the user enables motion; football widget shows "loading" text when the feed is empty — show nothing or the next fixture instead. |
-| Login | Done | Large brand mark and wordmark, Living Sky. Optional: poster wall or city photo behind the sky when the provider is known. |
-| Activation (QR) | Done | — |
-| Living setup | Done | Add "Profiles" when multi-profile lands. |
-| Player | Done | Live chrome should show now/next EPG with a progress bar when guide data exists; add a pause info card (title, plot, ends at). |
-| Live TV | Polish | Plain backdrop differs from library screens; unify with the appearance panel surface. Arabic-Indic vs Latin digits are mixed — pick one per locale. |
-| EPG / Archive | Polish | Same backdrop note; Archive grammar fixed. |
-| Movies / Series grids | Polish | Provider posters missing for some series fall back to a placeholder — design a branded placeholder with the title. |
-| Movie / Series details | Polish | Long plots fill the panel; cap plot lines and add "More". |
-| Search | Done | Keyboard waits for OK on TV; recent searches as chips. Next: suggestions from popular/new content. |
-| Favorites | Done | Crash on open fixed; accent chips. |
-| Settings | Polish | Codex grouped Interface and Player into cards; rail previews panels on focus. Next: merge "current server" and "saved servers" (the active server is listed twice), larger type (≥15 sp body on TV), move rarely used options (buffer, hardware acceleration, external player) under an "Advanced" group. |
-| Weather / match overlays | Polish | Weather details open on OK only; add a remote hint. |
+| Screen                   | Status | Remaining work                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                     | Done   | Consider a gentle animated sky on LOW tier when the user enables motion; football widget shows "loading" text when the feed is empty — show nothing or the next fixture instead.                                                                                                                          |
+| Login                    | Done   | Large brand mark and wordmark, Living Sky. Optional: poster wall or city photo behind the sky when the provider is known.                                                                                                                                                                                 |
+| Activation (QR)          | Done   | —                                                                                                                                                                                                                                                                                                         |
+| Living setup             | Done   | Add "Profiles" when multi-profile lands.                                                                                                                                                                                                                                                                  |
+| Player                   | Done   | Live chrome should show now/next EPG with a progress bar when guide data exists; add a pause info card (title, plot, ends at).                                                                                                                                                                            |
+| Live TV                  | Polish | Plain backdrop differs from library screens; unify with the appearance panel surface. Arabic-Indic vs Latin digits are mixed — pick one per locale.                                                                                                                                                       |
+| EPG / Archive            | Polish | Same backdrop note; Archive grammar fixed.                                                                                                                                                                                                                                                                |
+| Movies / Series grids    | Polish | Provider posters missing for some series fall back to a placeholder — design a branded placeholder with the title.                                                                                                                                                                                        |
+| Movie / Series details   | Polish | Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                                                                                                 |
+| Search                   | Done   | Keyboard waits for OK on TV; recent searches as chips. Next: suggestions from popular/new content.                                                                                                                                                                                                        |
+| Favorites                | Done   | Crash on open fixed; accent chips.                                                                                                                                                                                                                                                                        |
+| Settings                 | Polish | Codex grouped Interface and Player into cards; rail previews panels on focus. Next: merge "current server" and "saved servers" (the active server is listed twice), larger type (≥15 sp body on TV), move rarely used options (buffer, hardware acceleration, external player) under an "Advanced" group. |
+| Weather / match overlays | Polish | Weather details open on OK only; add a remote hint.                                                                                                                                                                                                                                                       |
 
 ## 4. Backlog by priority
 
 P0 — correctness on real devices
+
 1. Keep the full instrumentation suite green on the TV emulator (51 tests) after every change.
 2. Re-measure Home navigation frames on the TCL TV after each visual change
    (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). Last: median 22 ms,
    p90 44 ms.
 
 P1 — the user-visible plan
+
 1. Settings simplification (see table). Use existing preference stores only.
 2. Live TV and EPG visual unification with library screens.
 3. Player: live now/next and pause info card.
 4. Details: plot length control and branded poster placeholders.
 
 P2 — platform
+
 1. Continue the Compose for TV migration screen by screen (Settings and Search are the
    best next candidates). Keep XML playback and navigation until each replacement passes
    the D-pad tests in Arabic and English.

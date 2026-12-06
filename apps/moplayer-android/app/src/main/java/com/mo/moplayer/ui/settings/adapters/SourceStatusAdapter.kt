@@ -9,7 +9,9 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.settings.SourceStatusItem
+import com.mo.moplayer.util.FocusStyleHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,6 +22,15 @@ class SourceStatusAdapter(
 ) : RecyclerView.Adapter<SourceStatusAdapter.SourceViewHolder>() {
 
     private val items = mutableListOf<SourceStatusItem>()
+    private var accentColor: Int? = null
+    private var appearance: ClassicAppearance = ClassicAppearance.LIVING
+
+    fun updateTheme(color: Int, appearance: ClassicAppearance) {
+        if (accentColor == color && this.appearance == appearance) return
+        accentColor = color
+        this.appearance = appearance
+        notifyDataSetChanged()
+    }
 
     fun submitList(nextItems: List<SourceStatusItem>) {
         items.clear()
@@ -51,6 +62,22 @@ class SourceStatusAdapter(
 
         fun bind(item: SourceStatusItem) {
             val context = itemView.context
+            val resolvedAccent = accentColor ?: ContextCompat.getColor(context, R.color.living_focus)
+            val density = context.resources.displayMetrics.density
+
+            val itemPad = intArrayOf(itemView.paddingLeft, itemView.paddingTop, itemView.paddingRight, itemView.paddingBottom)
+            itemView.background = FocusStyleHelper.createLivingControl(context, resolvedAccent, appearance)
+            itemView.setPadding(itemPad[0], itemPad[1], itemPad[2], itemPad[3])
+
+            type.background = FocusStyleHelper.createBadgePill(
+                accentColor = resolvedAccent,
+                fillAlpha = 46,
+                strokeAlpha = 140,
+                cornerRadiusDp = 8f,
+                density = density
+            )
+            type.setTextColor(resolvedAccent)
+
             title.text = item.name.ifBlank { context.getString(R.string.source_unnamed) }
             type.text = item.type.uppercase(Locale.US)
             endpoint.text = item.endpoint
@@ -73,7 +100,22 @@ class SourceStatusAdapter(
                 context.getString(R.string.source_switch)
             }
             switchButton.isEnabled = !item.isActive
-            switchButton.alpha = if (item.isActive) 0.65f else 1f
+            switchButton.alpha = if (item.isActive) 0.72f else 1f
+            val switchPad = intArrayOf(switchButton.paddingLeft, switchButton.paddingTop, switchButton.paddingRight, switchButton.paddingBottom)
+            if (item.isActive) {
+                switchButton.background = FocusStyleHelper.createLivingControl(context, resolvedAccent, appearance)
+                switchButton.setTextColor(ContextCompat.getColor(context, R.color.htc_text_secondary))
+            } else {
+                switchButton.background = FocusStyleHelper.createPrimaryPill(context, resolvedAccent)
+                switchButton.setTextColor(FocusStyleHelper.readableForegroundColor(resolvedAccent))
+            }
+            switchButton.backgroundTintList = null
+            switchButton.setPadding(switchPad[0], switchPad[1], switchPad[2], switchPad[3])
+
+            val removePad = intArrayOf(removeButton.paddingLeft, removeButton.paddingTop, removeButton.paddingRight, removeButton.paddingBottom)
+            removeButton.background = FocusStyleHelper.createLivingControl(context, resolvedAccent, appearance)
+            removeButton.backgroundTintList = null
+            removeButton.setPadding(removePad[0], removePad[1], removePad[2], removePad[3])
 
             itemView.isSelected = item.isActive
             itemView.setOnClickListener {

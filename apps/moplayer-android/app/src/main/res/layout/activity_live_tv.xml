@@ -28,10 +28,11 @@
         android:padding="48dp">
 
         <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:alpha="0.76"
-            android:src="@drawable/logo"
+            android:layout_width="124dp"
+            android:layout_height="124dp"
+            android:alpha="0.86"
+            android:scaleType="fitCenter"
+            android:src="@drawable/moplayer_brand_logo_new"
             tools:ignore="ContentDescription" />
 
         <TextView

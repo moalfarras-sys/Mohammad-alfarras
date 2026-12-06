@@ -1063,15 +1063,17 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_glass_panel_premium"
+            android:tag="appearance_panel"
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/spacing_32"
             android:paddingVertical="32dp">
 
             <ImageView
-                android:layout_width="120dp"
-                android:layout_height="60dp"
-                android:src="@drawable/logo"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/moplayer_brand_logo_new"
                 tools:ignore="ContentDescription" />
 
             <TextView

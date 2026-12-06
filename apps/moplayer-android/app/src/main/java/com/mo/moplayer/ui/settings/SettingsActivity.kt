@@ -43,7 +43,10 @@ import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.graphics.ColorUtils
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.common.utils.FocusMapRegistry
+import com.mo.moplayer.util.FocusStyleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -136,6 +139,7 @@ class SettingsActivity : BaseTvActivity() {
     }
 
     override fun onDestroy() {
+        panelPreviewHandler.removeCallbacksAndMessages(null)
         binding.root.viewTreeObserver.removeOnGlobalLayoutListener(panelLayoutVisibility)
         binding.root.viewTreeObserver.removeOnGlobalFocusChangeListener(panelFocusVisibility)
         super.onDestroy()
@@ -225,7 +229,8 @@ class SettingsActivity : BaseTvActivity() {
                     "update" -> showPanel(SettingsPanel.UPDATE)
                     "about" -> showPanel(SettingsPanel.ABOUT)
                 }
-            }
+            },
+            onCategoryFocused = { category -> previewCategoryPanel(category) }
         )
         categoryAdapter.submitList(categories)
 
@@ -287,11 +292,11 @@ class SettingsActivity : BaseTvActivity() {
         }
         binding.tvSetupStepBadge.text = getString(R.string.setup_step_format, stepNumber)
         val column = binding.setupHeading.parent as ViewGroup
-        for (index in 0 until column.childCount) {
-            val child = column.getChildAt(index)
-            child.visibility = if (child === binding.setupPresetBanner || child === binding.setupHeading || child === binding.setupIntro || child in controls)
-                View.VISIBLE else View.GONE
-        }
+        updateSetupVisibility(
+            container = column,
+            targets = controls.toSet(),
+            keepVisible = setOf(binding.setupPresetBanner, binding.setupHeading, binding.setupIntro)
+        )
         binding.btnSetupRecommendedPreset.setOnClickListener {
             applyRecommendedLivingPreset()
         }
@@ -300,6 +305,34 @@ class SettingsActivity : BaseTvActivity() {
         val first = if (setupSection == "accent") binding.colorChipBlue else controls.first()
         lastPanelFocusId[SettingsPanel.INTERFACE] = first.id
         if (focusControl) first.requestFocus()
+    }
+
+    private fun updateSetupVisibility(
+        container: ViewGroup,
+        targets: Set<View>,
+        keepVisible: Set<View>
+    ): Boolean {
+        var anyVisible = false
+        for (index in 0 until container.childCount) {
+            val child = container.getChildAt(index)
+            val childVisible = when {
+                child in targets || child in keepVisible -> {
+                    child.visibility = View.VISIBLE
+                    true
+                }
+                child is ViewGroup -> {
+                    val hasVisibleDescendant = updateSetupVisibility(child, targets, keepVisible)
+                    child.visibility = if (hasVisibleDescendant) View.VISIBLE else View.GONE
+                    hasVisibleDescendant
+                }
+                else -> {
+                    child.visibility = View.GONE
+                    false
+                }
+            }
+            if (childVisible) anyVisible = true
+        }
+        return anyVisible
     }
 
     private fun applyRecommendedLivingPreset() {
@@ -866,11 +899,7 @@ class SettingsActivity : BaseTvActivity() {
                 )
             }
         }
-        binding.btnUseCityWallpaperTop.setOnClickListener(useCityWallpaperClick)
         binding.btnUseCityWallpaper.setOnClickListener(useCityWallpaperClick)
-        binding.btnOpenWeatherLabTop.setOnClickListener {
-            showWeatherDebugDialog()
-        }
 
         binding.switchAutoCityWallpaper.setOnCheckedChangeListener { _, isChecked ->
             lifecycleScope.launch {
@@ -1889,6 +1918,32 @@ class SettingsActivity : BaseTvActivity() {
         }
     }
 
+    private val panelPreviewHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Resting on a rail category shows its panel without moving focus, so the remote reveals
+     * what each section contains. OK still enters the panel. Setup mode keeps its own flow.
+     */
+    private fun previewCategoryPanel(category: SettingsCategory) {
+        if (firstSetup) return
+        val panel = when (category.id) {
+            "server" -> SettingsPanel.SERVER
+            "player" -> SettingsPanel.PLAYER
+            "parental" -> SettingsPanel.PARENTAL
+            "interface" -> SettingsPanel.INTERFACE
+            "update" -> SettingsPanel.UPDATE
+            "about" -> SettingsPanel.ABOUT
+            else -> return
+        }
+        panelPreviewHandler.removeCallbacksAndMessages(null)
+        panelPreviewHandler.postDelayed({
+            if (!isFinishing && currentPanel != panel && binding.rvCategories.hasFocus()) {
+                showPanel(panel, focusPanel = false)
+                categoryAdapter.setSelectedCategory(category.id)
+            }
+        }, 180L)
+    }
+
     private fun showPanel(panel: SettingsPanel, focusPanel: Boolean = true) {
         val switchStartMs = System.currentTimeMillis()
 
@@ -1991,7 +2046,18 @@ class SettingsActivity : BaseTvActivity() {
             view.nextFocusLeftId = if (rtl) view.id else binding.rvCategories.id
             view.nextFocusRightId = if (rtl) binding.rvCategories.id else view.id
         }
-        if (panel == SettingsPanel.INTERFACE) {
+        if (panel == SettingsPanel.SERVER) {
+            val serverTopButtons = listOf(binding.btnRefreshServer, binding.btnDeleteServer).filter { it.isShown }
+            if (serverTopButtons.size == 2) {
+                FocusMapRegistry.mapHorizontalStrip(
+                    serverTopButtons,
+                    wrap = false,
+                    upTarget = binding.rvCategories,
+                    downTarget = binding.btnAddServer
+                )
+                binding.btnAddServer.nextFocusUpId = binding.btnRefreshServer.id
+            }
+        } else if (panel == SettingsPanel.INTERFACE) {
             if (firstSetup) {
                 focusables.first().nextFocusUpId = View.NO_ID
                 focusables.last().nextFocusDownId = View.NO_ID
@@ -2017,6 +2083,16 @@ class SettingsActivity : BaseTvActivity() {
                     binding.optionInterfaceSize.nextFocusUpId = binding.colorChipBlue.id
                 }
             } else {
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.btnAppearanceStyle,
+                        binding.btnLivingSetup
+                    ),
+                    wrap = false,
+                    downTarget = binding.optionBackground
+                )
+                binding.optionBackground.nextFocusUpId = binding.btnAppearanceStyle.id
+
                 // The vertical chain follows logical layout order; Arabic must still enter
                 // the first color at the logical start of the strip, rather than the left edge.
                 binding.optionPosterSize.nextFocusDownId = binding.optionLayoutStyle.id
@@ -2045,7 +2121,18 @@ class SettingsActivity : BaseTvActivity() {
                     upTarget = binding.colorChipGreen,
                     downTarget = binding.btnChooseLocalImage
                 )
-                binding.btnChooseLocalImage.nextFocusUpId = binding.etCustomImageUrl.id
+                FocusMapRegistry.mapHorizontalStrip(
+                    listOf(
+                        binding.btnChooseLocalImage,
+                        binding.btnClearImage
+                    ),
+                    wrap = false,
+                    upTarget = binding.etCustomImageUrl,
+                    downTarget = binding.optionAutoCityWallpaper
+                )
+                binding.etCustomImageUrl.nextFocusDownId = binding.btnChooseLocalImage.id
+                binding.btnApplyImage.nextFocusDownId = binding.btnChooseLocalImage.id
+                binding.optionAutoCityWallpaper.nextFocusUpId = binding.btnChooseLocalImage.id
             }
         } else if (panel == SettingsPanel.UPDATE) {
             FocusMapRegistry.mapHorizontalStrip(
@@ -2129,8 +2216,14 @@ class SettingsActivity : BaseTvActivity() {
             }
         }
         viewModel.sourceStatusItems.observe(this) { items ->
-            sourceStatusAdapter.submitList(items)
-            binding.rvServers.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+            // The active source already has the full card above; list only the others so the
+            // same server is never shown twice.
+            val others = items.filterNot { it.isActive }
+            sourceStatusAdapter.submitList(others)
+            val hasOthers = others.isNotEmpty()
+            binding.rvServers.visibility = if (hasOthers) View.VISIBLE else View.GONE
+            binding.tvSavedServersTitle.visibility = if (hasOthers) View.VISIBLE else View.GONE
+            binding.tvSavedServersDesc.visibility = if (hasOthers) View.VISIBLE else View.GONE
             renderActiveSourceStatus(items.firstOrNull { it.isActive })
         }
     }
@@ -2390,10 +2483,24 @@ class SettingsActivity : BaseTvActivity() {
         applyThemeToViews(themeManager.currentAccentColor.value)
     }
 
+    override fun onAppearanceChanged(appearance: ClassicAppearance) {
+        val color = themeManager.currentAccentColor.value
+        if (::categoryAdapter.isInitialized) {
+            categoryAdapter.updateTheme(color, appearance)
+        }
+        if (::sourceStatusAdapter.isInitialized) {
+            sourceStatusAdapter.updateTheme(color, appearance)
+        }
+    }
+
     override fun applyThemeToViews(color: Int) {
         super.applyThemeToViews(color)
+        val appearance = themeManager.appearance.value
         if (::categoryAdapter.isInitialized) {
-            categoryAdapter.updateAccentColor(color)
+            categoryAdapter.updateTheme(color, appearance)
+        }
+        if (::sourceStatusAdapter.isInitialized) {
+            sourceStatusAdapter.updateTheme(color, appearance)
         }
         val tint = ColorStateList.valueOf(color)
         val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf())
@@ -2404,11 +2511,28 @@ class SettingsActivity : BaseTvActivity() {
             withAlpha(Color.WHITE, 24), withAlpha(color, 90), withAlpha(Color.WHITE, 55)
         ))
 
+        val density = resources.displayMetrics.density
+        val brightAccent = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
+        listOf(binding.tvServerType, binding.tvSetupStepBadge, binding.tvAboutVersion).forEach { badge ->
+            val pL = badge.paddingLeft
+            val pT = badge.paddingTop
+            val pR = badge.paddingRight
+            val pB = badge.paddingBottom
+            badge.background = FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 44,
+                strokeAlpha = 140,
+                cornerRadiusDp = 8f,
+                density = density
+            )
+            badge.setPadding(pL, pT, pR, pB)
+            badge.setTextColor(brightAccent)
+        }
+
         listOf(
-            binding.tvServerType,
             binding.tvServerExpiry,
             binding.tvWeatherStatus
-        ).forEach { it.setTextColor(color) }
+        ).forEach { it.setTextColor(brightAccent) }
 
         listOf(
             binding.switchAnimationEnabled,

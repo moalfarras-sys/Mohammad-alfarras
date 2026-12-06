@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +31,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +44,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -52,6 +56,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +64,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -129,15 +135,10 @@ internal fun AppearanceScreen(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            animatedBg,
-                            animatedSurface.copy(alpha = 0.24f),
-                            animatedBg
-                        )
-                    )
-                )
+                .background(animatedBg)
+                .drawBehind {
+                    drawRect(animatedSurface.copy(alpha = 0.14f))
+                }
         ) {
             val wide = maxWidth >= 570.dp
             val sidePadding = if (wide) 32.dp else 18.dp
@@ -499,16 +500,16 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
         label = "spotlight_fraction"
     )
 
-    val shimmerPhase = if (motion && appearance == ClassicAppearance.LIVING) {
+    val shimmerState: State<Float>? = if (motion && appearance == ClassicAppearance.LIVING) {
         val transition = rememberInfiniteTransition(label = "living_shimmer")
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
             label = "rain_phase"
-        ).value
+        )
     } else {
-        0f
+        null
     }
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -605,6 +606,7 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
 
                         // Subtle diagonal raindrops in Living mode when motion is enabled
                         if (appearance == ClassicAppearance.LIVING && motion) {
+                            val shimmerPhase = shimmerState?.value ?: 0f
                             val dropColor = accent.copy(alpha = 0.22f)
                             for (i in 0..9) {
                                 val x = ((i * 0.11f + shimmerPhase * 0.15f) % 1f) * w
@@ -708,21 +710,23 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                MiniSplitFlapTile(hourText, surface, accent)
-                Text(":", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                MiniSplitFlapTile(minuteText, surface, accent)
-                if (amPmText.isNotEmpty()) {
-                    Text(
-                        text = amPmText,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 3.dp)
-                    )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    MiniSplitFlapTile(hourText, surface, accent)
+                    Text(":", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    MiniSplitFlapTile(minuteText, surface, accent)
+                    if (amPmText.isNotEmpty()) {
+                        Text(
+                            text = amPmText,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 3.dp)
+                        )
+                    }
                 }
             }
 
@@ -781,6 +785,7 @@ private fun MiniSplitFlapTile(digits: String, surface: Color, accent: Color) {
     val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 38.dp)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
@@ -792,6 +797,14 @@ private fun MiniSplitFlapTile(digits: String, surface: Color, accent: Color) {
                 )
             )
             .border(1.dp, accent.copy(alpha = 0.38f), shape)
+            .drawBehind {
+                drawLine(
+                    color = Color.Black.copy(alpha = 0.65f),
+                    start = Offset(0f, size.height * 0.5f),
+                    end = Offset(size.width, size.height * 0.5f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -799,15 +812,8 @@ private fun MiniSplitFlapTile(digits: String, surface: Color, accent: Color) {
             text = digits,
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
-        // Mechanical center hinge seam
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.Black.copy(alpha = 0.65f))
-                .align(Alignment.Center)
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
     }
 }

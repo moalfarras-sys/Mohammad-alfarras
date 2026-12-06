@@ -115,8 +115,17 @@ class SearchActivity : BaseTvActivity() {
             } else false
         }
 
-        // Initial focus on search input
+        // Initial focus on search input. On TV the keyboard waits for OK so it never covers the
+        // filters and recent searches; phones and tablets open it straight away.
         binding.etSearch.requestFocus()
+        val tv = (getSystemService(UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+        if (!tv) {
+            binding.etSearch.post {
+                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showSoftInput(binding.etSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
     }
 
     private fun setupSearchInput() {

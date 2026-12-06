@@ -38,8 +38,8 @@ object CinematicBackgroundController {
                 mode = mode,
                 showWallpaper = true,
                 wallpaperAlpha = 1f,
-                scrimAlpha = 0.58f,
-                weatherAlpha = 0.34f,
+                scrimAlpha = 0.36f,
+                weatherAlpha = 0.42f,
                 cinematicMode = true
             )
             BackgroundVisualMode.HOME_CITY_WALLPAPER -> BackgroundProfile(

@@ -23,11 +23,13 @@
             android:layout_width="@dimen/settings_rail_width"
             android:layout_height="match_parent"
             android:background="@drawable/bg_premium_clean_panel"
+            android:tag="appearance_panel"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/settings_panel_padding"
             android:paddingTop="@dimen/settings_panel_padding"
             android:paddingBottom="@dimen/settings_panel_padding"
-            android:clipChildren="false">
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
             <!-- Header -->
             <LinearLayout
@@ -39,7 +41,8 @@
                 <ImageView
                     android:layout_width="@dimen/settings_header_logo_size"
                     android:layout_height="@dimen/settings_header_logo_size"
-                    android:src="@drawable/logo"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/moplayer_brand_logo_new"
                     tools:ignore="ContentDescription" />
 
                 <TextView
@@ -74,7 +77,7 @@
                 android:id="@+id/tvVersion"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
-                android:layout_marginTop="@dimen/spacing_lg"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:tag="living_control"
                 android:background="@drawable/selector_card_focus"
                 android:focusable="true"
@@ -94,6 +97,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/bg_premium_clean_panel"
+            android:tag="appearance_panel"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:layout_margin="@dimen/settings_shell_margin"
@@ -127,6 +131,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_lg"
                         android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
                         android:orientation="vertical"
                         android:padding="@dimen/settings_card_padding">
 
@@ -278,8 +283,9 @@
 
                     </LinearLayout>
 
-                    <!-- Saved Servers Section -->
+                    <!-- Saved Servers Section: other sources only; the active one is the card above. -->
                     <TextView
+                        android:id="@+id/tvSavedServersTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_xl"
@@ -289,6 +295,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvSavedServersDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_8"
@@ -379,285 +386,325 @@
                         android:textSize="14sp"
                         android:lineSpacingExtra="2dp" />
 
-                    <!-- Player Selection -->
+                    <!-- Playback Engine & Buffering -->
                     <LinearLayout
-                        android:id="@+id/optionPlayerSelection"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_lg"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:clickable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/rvCategories"
-                        android:nextFocusDown="@id/optionExternalPlayer">
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/settings_card_padding">
 
+                        <!-- Player Selection -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionPlayerSelection"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:focusableInTouchMode="true"
+                            android:clickable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/rvCategories"
+                            android:nextFocusDown="@id/optionExternalPlayer">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_player_selection"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvPlayerValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="VLC (Internal)" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_player_selection"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvPlayerValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="VLC (Internal)" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
 
                         </LinearLayout>
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <!-- External Player Option -->
-                    <LinearLayout
-                        android:id="@+id/optionExternalPlayer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:clickable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionPlayerSelection"
-                        android:nextFocusDown="@id/optionBufferSize">
-
+                        <!-- External Player Option -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionExternalPlayer"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:focusableInTouchMode="true"
+                            android:clickable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionPlayerSelection"
+                            android:nextFocusDown="@id/optionBufferSize">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_player_external_player"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvExternalPlayerValue"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_player_external_player"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvExternalPlayerValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="MX Player, VLC..." />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <!-- Buffer Size -->
+                        <LinearLayout
+                            android:id="@+id/optionBufferSize"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:focusableInTouchMode="true"
+                            android:clickable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionExternalPlayer"
+                            android:nextFocusDown="@id/optionPlaybackProfile">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="MX Player, VLC..." />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_player_buffer"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvBufferValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Medium (2s)" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <!-- Playback Profile -->
+                        <LinearLayout
+                            android:id="@+id/optionPlaybackProfile"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionBufferSize"
+                            android:nextFocusDown="@id/optionHardwareAccel">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_player_playback_profile"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvPlaybackProfileValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Balanced" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
 
                         </LinearLayout>
 
                     </LinearLayout>
 
-                    <!-- Buffer Size -->
+                    <!-- Playback Experience Toggles -->
                     <LinearLayout
-                        android:id="@+id/optionBufferSize"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:clickable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionExternalPlayer"
-                        android:nextFocusDown="@id/optionPlaybackProfile">
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/settings_card_padding">
 
+                        <!-- Hardware Acceleration -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionHardwareAccel"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionPlaybackProfile"
+                            android:nextFocusDown="@id/optionLivePreview">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_player_buffer"
+                                android:layout_weight="1"
+                                android:text="@string/settings_player_hardware_accel"
                                 android:textColor="@color/htc_text_primary"
                                 android:textSize="16sp" />
 
-                            <TextView
-                                android:id="@+id/tvBufferValue"
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchHardwareAccel"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Medium (2s)" />
+                                android:checked="true"
+                                android:focusable="false" />
 
                         </LinearLayout>
 
-                    </LinearLayout>
-
-                    <!-- Playback Profile -->
-                    <LinearLayout
-                        android:id="@+id/optionPlaybackProfile"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionBufferSize"
-                        android:nextFocusDown="@id/optionHardwareAccel">
-
+                        <!-- Live Preview -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionLivePreview"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionHardwareAccel"
+                            android:nextFocusDown="@id/optionPipMode">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_player_playback_profile"
+                                android:layout_weight="1"
+                                android:text="@string/settings_player_live_preview"
                                 android:textColor="@color/htc_text_primary"
                                 android:textSize="16sp" />
 
-                            <TextView
-                                android:id="@+id/tvPlaybackProfileValue"
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchLivePreview"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Balanced" />
+                                android:checked="true"
+                                android:focusable="false" />
 
                         </LinearLayout>
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <!-- Hardware Acceleration -->
-                    <LinearLayout
-                        android:id="@+id/optionHardwareAccel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionPlaybackProfile"
-                        android:nextFocusDown="@id/optionLivePreview">
-
-                        <TextView
-                            android:layout_width="0dp"
+                        <!-- PIP Mode (Picture-in-Picture) -->
+                        <LinearLayout
+                            android:id="@+id/optionPipMode"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/settings_player_hardware_accel"
-                            android:textColor="@color/htc_text_primary"
-                            android:textSize="16sp" />
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionLivePreview">
 
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchHardwareAccel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:focusable="false" />
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/settings_player_pip_mode"
+                                android:textColor="@color/htc_text_primary"
+                                android:textSize="16sp" />
 
-                    </LinearLayout>
-                    
-                    <!-- Live Preview -->
-                    <LinearLayout
-                        android:id="@+id/optionLivePreview"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionHardwareAccel"
-                        android:nextFocusDown="@id/optionPipMode">
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchPipMode"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false"
+                                android:focusable="false" />
 
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/settings_player_live_preview"
-                            android:textColor="@color/htc_text_primary"
-                            android:textSize="16sp" />
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchLivePreview"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-                    
-                    <!-- PIP Mode (Picture-in-Picture) -->
-                    <LinearLayout
-                        android:id="@+id/optionPipMode"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionLivePreview">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/settings_player_pip_mode"
-                            android:textColor="@color/htc_text_primary"
-                            android:textSize="16sp" />
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchPipMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="false"
-                            android:focusable="false" />
+                        </LinearLayout>
 
                     </LinearLayout>
 
@@ -681,99 +728,119 @@
                     android:textSize="@dimen/settings_section_title_size"
                     android:textStyle="bold" />
 
-                <!-- Enable Parental Lock -->
                 <LinearLayout
-                    android:id="@+id/optionParentalEnabled"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_lg"
-                    android:tag="living_control"
-                    android:background="@drawable/selector_card_focus"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/settings_card_padding"
-                    android:focusable="true"
-                    android:nextFocusLeft="@id/rvCategories"
-                    android:nextFocusDown="@id/optionSetPin">
+                    android:background="@drawable/bg_cinematic_surface"
+                    android:tag="appearance_card"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:padding="@dimen/settings_card_padding">
 
-                    <TextView
-                        android:layout_width="0dp"
+                    <!-- Enable Parental Lock -->
+                    <LinearLayout
+                        android:id="@+id/optionParentalEnabled"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/settings_parental_enabled"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp" />
+                        android:tag="living_control"
+                        android:background="@drawable/selector_card_focus"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/settings_card_padding"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/rvCategories"
+                        android:nextFocusDown="@id/optionSetPin">
 
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchParentalEnabled"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/settings_parental_enabled"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchParentalEnabled"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:focusable="false" />
+
+                    </LinearLayout>
+
+                    <!-- Set PIN -->
+                    <LinearLayout
+                        android:id="@+id/optionSetPin"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:focusable="false" />
+                        android:layout_marginTop="@dimen/spacing_sm"
+                        android:tag="living_control"
+                        android:background="@drawable/selector_card_focus"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/settings_card_padding"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/rvCategories"
+                        android:nextFocusUp="@id/optionParentalEnabled"
+                        android:nextFocusDown="@id/optionLockAdult">
 
-                </LinearLayout>
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/settings_parental_pin"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp" />
 
-                <!-- Set PIN -->
-                <LinearLayout
-                    android:id="@+id/optionSetPin"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:tag="living_control"
-                    android:background="@drawable/selector_card_focus"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/settings_card_padding"
-                    android:focusable="true"
-                    android:nextFocusLeft="@id/rvCategories"
-                    android:nextFocusUp="@id/optionParentalEnabled"
-                    android:nextFocusDown="@id/optionLockAdult">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/spacing_sm"
+                            android:text="****"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="16sp" />
 
-                    <TextView
-                        android:layout_width="0dp"
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/htc_text_tertiary"
+                            tools:ignore="ContentDescription" />
+
+                    </LinearLayout>
+
+                    <!-- Lock Adult Content -->
+                    <LinearLayout
+                        android:id="@+id/optionLockAdult"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/settings_parental_pin"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp" />
+                        android:layout_marginTop="@dimen/spacing_sm"
+                        android:tag="living_control"
+                        android:background="@drawable/selector_card_focus"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/settings_card_padding"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/rvCategories"
+                        android:nextFocusUp="@id/optionSetPin">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="****"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="16sp" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/settings_parental_lock"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp" />
 
-                </LinearLayout>
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchLockAdult"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:focusable="false" />
 
-                <!-- Lock Adult Content -->
-                <LinearLayout
-                    android:id="@+id/optionLockAdult"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:tag="living_control"
-                    android:background="@drawable/selector_card_focus"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/settings_card_padding"
-                    android:focusable="true"
-                    android:nextFocusLeft="@id/rvCategories"
-                    android:nextFocusUp="@id/optionSetPin">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/settings_parental_lock"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp" />
-
-                    <androidx.appcompat.widget.SwitchCompat
-                        android:id="@+id/switchLockAdult"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:focusable="false" />
+                    </LinearLayout>
 
                 </LinearLayout>
 
@@ -783,6 +850,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_md"
                     android:background="@drawable/bg_settings_stat_tile"
+                    android:tag="appearance_card"
                     android:padding="@dimen/settings_card_padding"
                     android:text="@string/parental_blocked_count"
                     android:textColor="@color/htc_text_secondary"
@@ -796,13 +864,18 @@
                 android:id="@+id/panelInterface"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:visibility="gone"
                 android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/spacing_sm">
 
                     <LinearLayout
                         android:id="@+id/setupPresetBanner"
@@ -851,1128 +924,1256 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/setupHeading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:id="@+id/setupHeading"
                         android:text="@string/settings_ui"
                         android:textColor="@color/htc_text_primary"
                         android:textSize="@dimen/settings_section_title_size"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/setupIntro"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_8"
-                        android:id="@+id/setupIntro"
+                        android:layout_marginTop="4dp"
                         android:text="@string/settings_ui_intro"
                         android:textColor="@color/htc_text_secondary"
-                        android:textSize="14sp"
+                        android:textSize="13sp"
                         android:lineSpacingExtra="2dp" />
 
-                    <Button
-                        android:id="@+id/btnAppearanceStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/living_list_surface"
-                        app:backgroundTint="@null"
-                        android:stateListAnimator="@null"
-                        android:tag="living_control"
-                        android:text="@string/appearance_title"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary" />
-
-                    <Button
-                        android:id="@+id/btnLivingSetup"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/living_list_surface"
-                        app:backgroundTint="@null"
-                        android:stateListAnimator="@null"
-                        android:tag="living_control"
-                        android:text="@string/living_setup_entry"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary" />
-
-                    <!-- Background Theme -->
+                    <!-- Featured Quick Appearance & Guided Setup Row -->
                     <LinearLayout
-                        android:id="@+id/optionBackground"
+                        android:id="@+id/interfaceStyleActionRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusDown="@id/btnUseCityWallpaperTop">
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnAppearanceStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/settings_button_height"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_primary"
+                            app:backgroundTint="@null"
+                            android:drawableStart="@drawable/ic_visibility"
+                            android:drawablePadding="8dp"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusRight="@id/btnLivingSetup"
+                            android:nextFocusDown="@id/optionBackground"
+                            android:paddingHorizontal="@dimen/spacing_md"
+                            android:stateListAnimator="@null"
+                            android:tag="accent_button"
+                            android:text="@string/appearance_title"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnLivingSetup"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/settings_button_height"
+                            android:layout_marginStart="@dimen/spacing_sm"
+                            android:layout_weight="1"
+                            android:background="@drawable/living_list_surface"
+                            app:backgroundTint="@null"
+                            android:drawableStart="@drawable/ic_settings"
+                            android:drawablePadding="8dp"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/btnAppearanceStyle"
+                            android:nextFocusDown="@id/optionBackground"
+                            android:paddingHorizontal="@dimen/spacing_md"
+                            android:stateListAnimator="@null"
+                            android:tag="living_control"
+                            android:text="@string/living_setup_entry"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Background & Motion Section Card -->
+                    <LinearLayout
+                        android:id="@+id/cardInterfaceBackground"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
+
+                        <!-- Background Theme -->
+                        <LinearLayout
+                            android:id="@+id/optionBackground"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/btnAppearanceStyle"
+                            android:nextFocusDown="@id/optionAnimationToggle">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_ui_background"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvBackgroundValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="HTC Particles" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <!-- Animation Enable/Disable Toggle -->
+                        <LinearLayout
+                            android:id="@+id/optionAnimationToggle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionBackground"
+                            android:nextFocusDown="@id/optionClockFormat">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_animation_enabled"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_background_animation_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp" />
+
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchAnimationEnabled"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:focusable="false" />
+
+                        </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionBackgroundBehavior"
+                            android:visibility="gone"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionAnimationToggle"
+                            android:nextFocusDown="@id/optionClockFormat"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_ui_background"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvBackgroundValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="HTC Particles" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_background_behavior_title"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
 
+                                <TextView
+                                    android:id="@+id/tvBackgroundBehaviorValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Follow poster preview" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
                         </LinearLayout>
 
                     </LinearLayout>
 
-                    <Button
-                        android:id="@+id/btnUseCityWallpaperTop"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:background="@drawable/bg_button_primary"
-                        app:backgroundTint="@null"
-                        android:tag="accent_button"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionBackground"
-                        android:nextFocusDown="@id/btnOpenWeatherLabTop"
-                        android:text="@string/settings_use_city_wallpaper"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <Button
-                        android:id="@+id/btnOpenWeatherLabTop"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:background="@drawable/bg_button_secondary"
-                        app:backgroundTint="@null"
-                        android:tag="living_control"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/btnUseCityWallpaperTop"
-                        android:nextFocusDown="@id/optionAnimationToggle"
-                        android:text="@string/settings_weather_lab_title"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <!-- Animation Enable/Disable Toggle -->
+                    <!-- Clock & Library Layout Card -->
                     <LinearLayout
-                        android:id="@+id/optionAnimationToggle"
+                        android:id="@+id/cardInterfaceDisplay"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/btnOpenWeatherLabTop"
-                        android:nextFocusDown="@id/optionClockFormat">
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionClockFormat"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionAnimationToggle"
+                            android:nextFocusDown="@id/optionPosterSize">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_animation_enabled"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_background_animation_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_ui_clock_format"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvClockFormatValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="24-hour (14:30)" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
 
                         </LinearLayout>
 
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchAnimationEnabled"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/optionBackgroundBehavior"
-                        android:visibility="gone"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionAnimationToggle"
-                        android:nextFocusDown="@id/optionPosterSize"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding">
-
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionPosterSize"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionClockFormat"
+                            android:nextFocusDown="@id/optionLayoutStyle">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_background_behavior_title"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvBackgroundBehaviorValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Follow poster preview" />
-                        </LinearLayout>
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_poster_size"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-                    </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tvPosterSizeValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Small" />
 
-                    <LinearLayout
-                        android:id="@+id/optionClockFormat"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionAnimationToggle"
-                        android:nextFocusDown="@id/optionPosterSize">
+                            </LinearLayout>
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_ui_clock_format"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:id="@+id/tvClockFormatValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="24-hour (14:30)" />
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
 
                         </LinearLayout>
 
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/optionPosterSize"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionClockFormat"
-                        android:nextFocusDown="@id/optionLayoutStyle">
-
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:id="@+id/optionLayoutStyle"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionPosterSize"
+                            android:nextFocusDown="@id/colorChipGreen">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="@string/settings_poster_size"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvPosterSizeValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Small" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_layout_style"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
 
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tvLayoutStyleValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Rows" />
 
-                    </LinearLayout>
+                            </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/optionLayoutStyle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionPosterSize"
-                        android:nextFocusDown="@id/colorChipGreen">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_layout_style"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:id="@+id/tvLayoutStyleValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Rows" />
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
 
                         </LinearLayout>
 
                     </LinearLayout>
 
                     <!-- App Accent Color Section -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
-                        android:background="@drawable/bg_settings_stat_tile"
-                        android:paddingHorizontal="@dimen/spacing_md"
-                        android:paddingVertical="@dimen/spacing_sm"
-                        android:text="@string/settings_accent_color"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
-                        android:text="@string/settings_accent_color_desc"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="13sp" />
-
-                    <HorizontalScrollView
-                        android:id="@+id/accentStrip"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fillViewport="true"
-                        android:focusable="false"
-                        android:scrollbars="none">
-                    <!-- Color Chips Container -->
                     <LinearLayout
-                        android:id="@+id/colorChipsContainer"
+                        android:id="@+id/cardInterfaceAccent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
-                        android:gravity="start"
-                        android:orientation="horizontal">
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
 
-                        <!-- Color chips will be added programmatically -->
-                        <View
-                            android:id="@+id/colorChipGreen"
-                            android:contentDescription="@string/setup_green"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/rvCategories"
-                            android:nextFocusRight="@id/colorChipCyan"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_accent_color"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
 
-                        <View
-                            android:id="@+id/colorChipCyan"
-                            android:contentDescription="@string/setup_cyan"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_cyan"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipGreen"
-                            android:nextFocusRight="@id/colorChipPurple"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/settings_accent_color_desc"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="13sp" />
 
-                        <View
-                            android:id="@+id/colorChipPurple"
-                            android:contentDescription="@string/setup_purple"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_purple"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipCyan"
-                            android:nextFocusRight="@id/colorChipOrange"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                        <HorizontalScrollView
+                            android:id="@+id/accentStrip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:paddingVertical="8dp"
+                            android:fillViewport="true"
+                            android:focusable="false"
+                            android:scrollbars="none">
+                        <!-- Color Chips Container -->
+                        <LinearLayout
+                            android:id="@+id/colorChipsContainer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="4dp"
+                            android:gravity="start|center_vertical"
+                            android:orientation="horizontal">
 
-                        <View
-                            android:id="@+id/colorChipOrange"
-                            android:contentDescription="@string/setup_orange"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_orange"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipPurple"
-                            android:nextFocusRight="@id/colorChipGold"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                            <!-- Color chips -->
+                            <View
+                                android:id="@+id/colorChipGreen"
+                                android:contentDescription="@string/setup_green"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/rvCategories"
+                                android:nextFocusRight="@id/colorChipCyan"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
 
-                        <View
-                            android:id="@+id/colorChipGold"
-                            android:contentDescription="@string/setup_gold"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_gold"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipOrange"
-                            android:nextFocusRight="@id/colorChipPink"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                            <View
+                                android:id="@+id/colorChipCyan"
+                                android:contentDescription="@string/setup_cyan"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_cyan"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipGreen"
+                                android:nextFocusRight="@id/colorChipPurple"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
 
-                        <View
-                            android:id="@+id/colorChipPink"
-                            android:contentDescription="@string/setup_pink"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_pink"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipGold"
-                            android:nextFocusRight="@id/colorChipBlue"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                            <View
+                                android:id="@+id/colorChipPurple"
+                                android:contentDescription="@string/setup_purple"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_purple"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipCyan"
+                                android:nextFocusRight="@id/colorChipOrange"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
 
-                        <View
-                            android:id="@+id/colorChipBlue"
-                            android:contentDescription="@string/setup_blue"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="@dimen/spacing_sm"
-                            android:background="@drawable/bg_color_chip_blue"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipPink"
-                            android:nextFocusRight="@id/colorChipWhite"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                            <View
+                                android:id="@+id/colorChipOrange"
+                                android:contentDescription="@string/setup_orange"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_orange"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipPurple"
+                                android:nextFocusRight="@id/colorChipGold"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
 
-                        <View
-                            android:id="@+id/colorChipWhite"
-                            android:contentDescription="@string/setup_white"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_color_chip_white"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/colorChipBlue"
-                            android:nextFocusRight="@id/colorChipWhite"
-                            android:nextFocusUp="@id/optionPosterSize"
-                            android:nextFocusDown="@id/etCustomImageUrl" />
+                            <View
+                                android:id="@+id/colorChipGold"
+                                android:contentDescription="@string/setup_gold"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_gold"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipOrange"
+                                android:nextFocusRight="@id/colorChipPink"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
+
+                            <View
+                                android:id="@+id/colorChipPink"
+                                android:contentDescription="@string/setup_pink"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_pink"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipGold"
+                                android:nextFocusRight="@id/colorChipBlue"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
+
+                            <View
+                                android:id="@+id/colorChipBlue"
+                                android:contentDescription="@string/setup_blue"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="@dimen/spacing_sm"
+                                android:background="@drawable/bg_color_chip_blue"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipPink"
+                                android:nextFocusRight="@id/colorChipWhite"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
+
+                            <View
+                                android:id="@+id/colorChipWhite"
+                                android:contentDescription="@string/setup_white"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_color_chip_white"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/colorChipBlue"
+                                android:nextFocusRight="@id/colorChipWhite"
+                                android:nextFocusUp="@id/optionLayoutStyle"
+                                android:nextFocusDown="@id/etCustomImageUrl" />
+
+                        </LinearLayout>
+                        </HorizontalScrollView>
 
                     </LinearLayout>
-                    </HorizontalScrollView>
 
-                    <!-- Custom Background Image Section -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
-                        android:background="@drawable/bg_settings_stat_tile"
-                        android:paddingHorizontal="@dimen/spacing_md"
-                        android:paddingVertical="@dimen/spacing_sm"
-                        android:text="@string/settings_custom_background"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
-                        android:text="@string/settings_custom_background_desc"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="13sp" />
-
+                    <!-- Custom Background Image & City Wallpaper Card -->
                     <LinearLayout
+                        android:id="@+id/cardInterfaceWallpaper"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
 
-                        <EditText
-                            android:id="@+id/etCustomImageUrl"
-                            android:layout_width="0dp"
-                            android:layout_height="@dimen/settings_button_height"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_edittext_compact"
-                            android:hint="https://example.com/image.jpg"
-                            android:inputType="textUri"
-                            android:paddingHorizontal="@dimen/login_input_padding"
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_custom_background"
                             android:textColor="@color/htc_text_primary"
-                            android:textColorHint="@color/htc_text_tertiary"
-                            android:textSize="13sp"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/rvCategories"
-                            android:nextFocusRight="@id/btnApplyImage"
-                            android:nextFocusUp="@id/colorChipGreen"
-                            android:nextFocusDown="@id/btnChooseLocalImage"
-                            tools:ignore="Autofill,LabelFor" />
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/settings_custom_background_desc"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_md"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:id="@+id/etCustomImageUrl"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_edittext_compact"
+                                android:hint="https://example.com/image.jpg"
+                                android:inputType="textUri"
+                                android:paddingHorizontal="@dimen/login_input_padding"
+                                android:textColor="@color/htc_text_primary"
+                                android:textColorHint="@color/htc_text_tertiary"
+                                android:textSize="13sp"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/rvCategories"
+                                android:nextFocusRight="@id/btnApplyImage"
+                                android:nextFocusUp="@id/colorChipGreen"
+                                android:nextFocusDown="@id/btnChooseLocalImage"
+                                tools:ignore="Autofill,LabelFor" />
+
+                            <Button
+                                android:id="@+id/btnApplyImage"
+                                android:layout_width="wrap_content"
+                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_marginStart="@dimen/spacing_sm"
+                                android:background="@drawable/bg_button_primary"
+                                app:backgroundTint="@null"
+                                android:tag="accent_button"
+                                android:paddingHorizontal="@dimen/settings_panel_padding"
+                                android:text="@string/action_apply"
+                                android:textAllCaps="false"
+                                android:textColor="@color/cinematic_text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/etCustomImageUrl"
+                                android:nextFocusDown="@id/btnChooseLocalImage" />
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/wallpaperActionsRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="horizontal">
+
+                            <!-- Choose from Device Button -->
+                            <Button
+                                android:id="@+id/btnChooseLocalImage"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_button_primary"
+                                app:backgroundTint="@null"
+                                android:tag="accent_button"
+                                android:paddingHorizontal="@dimen/settings_panel_padding"
+                                android:text="@string/settings_choose_from_device"
+                                android:textAllCaps="false"
+                                android:textColor="@color/cinematic_text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/rvCategories"
+                                android:nextFocusRight="@id/btnClearImage"
+                                android:nextFocusUp="@id/etCustomImageUrl"
+                                android:nextFocusDown="@id/optionAutoCityWallpaper" />
+
+                            <!-- Clear Custom Image Button -->
+                            <Button
+                                android:id="@+id/btnClearImage"
+                                android:layout_width="0dp"
+                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_marginStart="@dimen/spacing_sm"
+                                android:layout_weight="1"
+                                android:background="@drawable/selector_glass_button"
+                                app:backgroundTint="@null"
+                                android:tag="living_control"
+                                android:paddingHorizontal="@dimen/settings_panel_padding"
+                                android:text="@string/settings_clear_image"
+                                android:textAllCaps="false"
+                                android:textColor="@color/htc_text_primary"
+                                android:textSize="13sp"
+                                android:focusable="true"
+                                android:nextFocusLeft="@id/btnChooseLocalImage"
+                                android:nextFocusUp="@id/etCustomImageUrl"
+                                android:nextFocusDown="@id/optionAutoCityWallpaper" />
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/optionAutoCityWallpaper"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_md"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_auto_city_wallpaper_title"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_auto_city_wallpaper_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchAutoCityWallpaper"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:focusable="false" />
+
+                        </LinearLayout>
 
                         <Button
-                            android:id="@+id/btnApplyImage"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/btnUseCityWallpaper"
+                            android:layout_width="match_parent"
                             android:layout_height="@dimen/settings_button_height"
-                            android:layout_marginStart="@dimen/spacing_sm"
+                            android:layout_marginTop="@dimen/spacing_sm"
                             android:background="@drawable/bg_button_primary"
                             app:backgroundTint="@null"
                             android:tag="accent_button"
-                            android:paddingHorizontal="@dimen/settings_panel_padding"
-                            android:text="@string/action_apply"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionAutoCityWallpaper"
+                            android:nextFocusDown="@id/optionLanguage"
+                            android:text="@string/settings_use_city_wallpaper"
+                            android:textAllCaps="false"
+                            android:textColor="@color/cinematic_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCityWallpaperStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="13sp"
+                            tools:text="Login wallpaper ready for Damascus from Wikimedia" />
+
+                    </LinearLayout>
+
+                    <!-- Language & Interface Scale Card -->
+                    <LinearLayout
+                        android:id="@+id/cardInterfaceLocale"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_language"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/optionLanguage"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_language"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvLanguageValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="English" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <!-- Interface size: one grid on every TV, adjustable by the viewer -->
+                        <LinearLayout
+                            android:id="@+id/optionInterfaceSize"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_interface_size"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvInterfaceSizeValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="Standard" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- Football Widget Card -->
+                    <LinearLayout
+                        android:id="@+id/cardInterfaceWidgets"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_football_widget_title"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/settings_football_widget_desc"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:id="@+id/optionFootballWidget"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusDown="@id/optionWeatherLab">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/settings_football_widget_enable"
+                                android:textColor="@color/htc_text_primary"
+                                android:textSize="16sp" />
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchFootballWidgetEnabled"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:clickable="false"
+                                android:focusable="false" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <!-- Weather & Sky Control Card -->
+                    <LinearLayout
+                        android:id="@+id/cardInterfaceWeather"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_md">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_weather_management_title"
+                            android:textColor="@color/htc_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/settings_weather_management_desc"
+                            android:textColor="@color/htc_text_tertiary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:id="@+id/optionWeatherLab"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionFootballWidget"
+                            android:nextFocusDown="@id/optionWeatherEnabled"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_weather_lab_title"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_weather_lab_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+                        </LinearLayout>
+
+                        <!-- Weather Enable/Disable Switch -->
+                        <LinearLayout
+                            android:id="@+id/optionWeatherEnabled"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/optionWeatherLab"
+                            android:nextFocusDown="@id/optionWeatherEffectsQuality">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/settings_weather_enable_widget"
+                                android:textColor="@color/htc_text_primary"
+                                android:textSize="16sp" />
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchWeatherEnabled"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:clickable="false"
+                                android:focusable="false" />
+
+                        </LinearLayout>
+
+                        <!-- Weather Effects Quality -->
+                        <LinearLayout
+                            android:id="@+id/optionWeatherEffectsQuality"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/optionWeatherEnabled"
+                            android:nextFocusDown="@id/optionWeatherReduceMotion">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_weather_effects_quality"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_weather_effects_quality_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.AppCompatSpinner
+                                android:id="@+id/spinnerWeatherEffectsQuality"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="120dp"
+                                android:focusable="true"
+                                android:background="@drawable/bg_spinner_compact_glass"
+                                android:popupBackground="@drawable/bg_spinner_dropdown_popup" />
+
+                        </LinearLayout>
+
+                        <!-- Reduce Motion -->
+                        <LinearLayout
+                            android:id="@+id/optionWeatherReduceMotion"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/optionWeatherEffectsQuality"
+                            android:nextFocusDown="@id/optionWeatherDisableLightning">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_weather_reduce_motion"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_weather_reduce_motion_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchWeatherReduceMotion"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:focusable="false" />
+
+                        </LinearLayout>
+
+                        <!-- Disable Lightning Flash -->
+                        <LinearLayout
+                            android:id="@+id/optionWeatherDisableLightning"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/optionWeatherReduceMotion"
+                            android:nextFocusDown="@id/optionDetectedLocation">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_weather_disable_lightning"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_weather_disable_lightning_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchWeatherDisableLightning"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:focusable="false" />
+
+                        </LinearLayout>
+
+                        <!-- Current Location Display -->
+                        <LinearLayout
+                            android:id="@+id/optionDetectedLocation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/optionWeatherDisableLightning"
+                            android:nextFocusDown="@id/btnRefreshWeatherLocation">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_weather_detected_location"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvDetectedLocation"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/spacing_xs"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="13sp"
+                                    tools:text="Auto (IP): Damascus, Syria" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/settings_weather_change_city_desc"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="12sp" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:src="@drawable/ic_location"
+                                app:tint="@color/htc_accent_green"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <!-- Refresh Location Button -->
+                        <Button
+                            android:id="@+id/btnRefreshWeatherLocation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/settings_button_height"
+                            android:layout_marginTop="@dimen/spacing_md"
+                            android:background="@drawable/bg_button_primary"
+                            app:backgroundTint="@null"
+                            android:tag="accent_button"
+                            android:paddingHorizontal="@dimen/spacing_xl"
+                            android:text="@string/settings_weather_refresh_location"
                             android:textAllCaps="false"
                             android:textColor="@color/cinematic_text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold"
-                            android:focusable="true"
-                            android:nextFocusLeft="@id/etCustomImageUrl"
-                            android:nextFocusDown="@id/btnChooseLocalImage" />
+                            android:focusable="true" />
 
-                    </LinearLayout>
-
-                    <!-- Choose from Device Button -->
-                    <Button
-                        android:id="@+id/btnChooseLocalImage"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:background="@drawable/bg_button_primary"
-                        app:backgroundTint="@null"
-                        android:tag="accent_button"
-                        android:paddingHorizontal="@dimen/settings_panel_padding"
-                        android:text="@string/settings_choose_from_device"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:focusable="true" />
-
-                    <!-- Clear Custom Image Button -->
-                    <Button
-                        android:id="@+id/btnClearImage"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:background="@drawable/selector_glass_button"
-                        app:backgroundTint="@null"
-                        android:tag="living_control"
-                        android:paddingHorizontal="@dimen/settings_panel_padding"
-                        android:text="@string/settings_clear_image"
-                        android:textAllCaps="false"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="13sp"
-                        android:focusable="true" />
-
-                    <LinearLayout
-                        android:id="@+id/optionAutoCityWallpaper"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_auto_city_wallpaper_title"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_auto_city_wallpaper_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp" />
-
-                        </LinearLayout>
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchAutoCityWallpaper"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-
-                    <Button
-                        android:id="@+id/btnUseCityWallpaper"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:background="@drawable/bg_button_primary"
-                        app:backgroundTint="@null"
-                        android:tag="accent_button"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionAutoCityWallpaper"
-                        android:nextFocusDown="@id/optionLanguage"
-                        android:text="@string/settings_use_city_wallpaper"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCityWallpaperStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="13sp"
-                        tools:text="Login wallpaper ready for Damascus from Wikimedia" />
-
-                    <!-- Language Section -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
-                        android:text="@string/settings_language"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/optionLanguage"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_language"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:id="@+id/tvLanguageValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="English" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <!-- Interface size: one grid on every TV, adjustable by the viewer -->
-                    <LinearLayout
-                        android:id="@+id/optionInterfaceSize"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_interface_size"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:id="@+id/tvInterfaceSizeValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="14sp"
-                                tools:text="Standard" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <!-- Football Widget Section -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
-                        android:text="@string/settings_football_widget_title"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/settings_football_widget_desc"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:id="@+id/optionFootballWidget"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusDown="@id/optionWeatherLab">
-
+                        <!-- Weather Status -->
                         <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/settings_football_widget_enable"
-                            android:textColor="@color/htc_text_primary"
-                            android:textSize="16sp" />
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchFootballWidgetEnabled"
+                            android:id="@+id/tvWeatherStatus"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:clickable="false"
-                            android:focusable="false" />
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:textColor="@color/htc_accent_green"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            tools:text="Weather updated successfully" />
 
                     </LinearLayout>
-
-                    <!-- Weather Settings Section -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
-                        android:text="@string/settings_weather_management_title"
-                        android:textColor="@color/htc_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/settings_weather_management_desc"
-                        android:textColor="@color/htc_text_tertiary"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:id="@+id/optionWeatherLab"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:nextFocusLeft="@id/rvCategories"
-                        android:nextFocusUp="@id/optionFootballWidget"
-                        android:nextFocusDown="@id/optionWeatherEnabled"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_weather_lab_title"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_weather_lab_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/htc_text_tertiary"
-                            tools:ignore="ContentDescription" />
-                    </LinearLayout>
-
-                    <!-- Weather Enable/Disable Switch -->
-                    <LinearLayout
-                        android:id="@+id/optionWeatherEnabled"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/optionWeatherLab"
-                        android:nextFocusDown="@id/optionWeatherEffectsQuality">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/settings_weather_enable_widget"
-                            android:textColor="@color/htc_text_primary"
-                            android:textSize="16sp" />
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchWeatherEnabled"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:clickable="false"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-
-                    <!-- Weather Effects Quality -->
-                    <LinearLayout
-                        android:id="@+id/optionWeatherEffectsQuality"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/optionWeatherEnabled"
-                        android:nextFocusDown="@id/optionWeatherReduceMotion">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_weather_effects_quality"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_weather_effects_quality_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp" />
-
-                        </LinearLayout>
-
-                        <androidx.appcompat.widget.AppCompatSpinner
-                            android:id="@+id/spinnerWeatherEffectsQuality"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="120dp"
-                            android:focusable="true"
-                            android:background="@drawable/bg_spinner_compact_glass"
-                            android:popupBackground="@drawable/bg_spinner_dropdown_popup" />
-
-                    </LinearLayout>
-
-                    <!-- Reduce Motion -->
-                    <LinearLayout
-                        android:id="@+id/optionWeatherReduceMotion"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/optionWeatherEffectsQuality"
-                        android:nextFocusDown="@id/optionWeatherDisableLightning">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_weather_reduce_motion"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_weather_reduce_motion_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp" />
-
-                        </LinearLayout>
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchWeatherReduceMotion"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-
-                    <!-- Disable Lightning Flash -->
-                    <LinearLayout
-                        android:id="@+id/optionWeatherDisableLightning"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/optionWeatherReduceMotion"
-                        android:nextFocusDown="@id/optionDetectedLocation">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_weather_disable_lightning"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_weather_disable_lightning_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp" />
-
-                        </LinearLayout>
-
-                        <androidx.appcompat.widget.SwitchCompat
-                            android:id="@+id/switchWeatherDisableLightning"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:focusable="false" />
-
-                    </LinearLayout>
-
-                    <!-- Current Location Display -->
-                    <LinearLayout
-                        android:id="@+id/optionDetectedLocation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:tag="living_control"
-                        android:background="@drawable/selector_card_focus"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/settings_card_padding"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/optionWeatherDisableLightning"
-                        android:nextFocusDown="@id/btnRefreshWeatherLocation">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/settings_weather_detected_location"
-                                android:textColor="@color/htc_text_primary"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:id="@+id/tvDetectedLocation"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/spacing_xs"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="13sp"
-                                tools:text="Auto (IP): Damascus, Syria" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/settings_weather_change_city_desc"
-                                android:textColor="@color/htc_text_tertiary"
-                                android:textSize="12sp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_location"
-                            app:tint="@color/htc_accent_green"
-                            tools:ignore="ContentDescription" />
-
-                    </LinearLayout>
-
-                    <!-- Refresh Location Button -->
-                    <Button
-                        android:id="@+id/btnRefreshWeatherLocation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/settings_button_height"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:background="@drawable/bg_button_primary"
-                        app:backgroundTint="@null"
-                        android:tag="accent_button"
-                        android:paddingHorizontal="@dimen/spacing_xl"
-                        android:text="@string/settings_weather_refresh_location"
-                        android:textAllCaps="false"
-                        android:textColor="@color/cinematic_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:focusable="true" />
-
-                    <!-- Weather Status -->
-                    <TextView
-                        android:id="@+id/tvWeatherStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_md"
-                        android:textColor="@color/htc_accent_green"
-                        android:textSize="13sp"
-                        android:visibility="gone"
-                        tools:text="Weather updated successfully" />
 
                 </LinearLayout>
 
@@ -1994,7 +2195,7 @@
                     android:layout_height="wrap_content"
                     android:clipChildren="false"
                     android:orientation="vertical"
-                    android:paddingTop="@dimen/spacing_sm"
+                    android:paddingTop="@dimen/spacing_xs"
                     android:paddingBottom="@dimen/spacing_sm">
 
                     <TextView
@@ -2008,19 +2209,20 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_8"
+                        android:layout_marginTop="4dp"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/settings_update_center_subtitle"
                         android:textColor="@color/cinematic_text_secondary"
-                        android:textSize="14sp" />
+                        android:textSize="13sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_lg"
+                        android:layout_marginTop="@dimen/spacing_md"
                         android:background="@drawable/bg_settings_update_hero"
+                        android:tag="appearance_card"
                         android:orientation="vertical"
-                        android:padding="@dimen/spacing_lg">
+                        android:padding="@dimen/spacing_md">
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -2028,7 +2230,7 @@
                             android:background="@drawable/bg_quality_badge_premium"
                             android:letterSpacing="0.08"
                             android:paddingHorizontal="12dp"
-                            android:paddingVertical="5dp"
+                            android:paddingVertical="4dp"
                             android:text="@string/settings_update_status_label"
                             android:textColor="@color/cinematic_cyan"
                             android:textSize="11sp"
@@ -2038,20 +2240,20 @@
                             android:id="@+id/tvUpdateHeroStatus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_md"
+                            android:layout_marginTop="@dimen/spacing_sm"
                             android:lineSpacingExtra="2dp"
                             android:text="@string/settings_app_update_checking"
                             android:textColor="@color/cinematic_cyan"
-                            android:textSize="24sp"
+                            android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:layout_marginTop="4dp"
                             android:text="@string/settings_update_verified_source"
                             android:textColor="@color/cinematic_text_secondary"
-                            android:textSize="13sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -2066,6 +2268,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:background="@drawable/bg_settings_stat_tile"
+                            android:tag="appearance_card"
                             android:orientation="vertical"
                             android:padding="@dimen/settings_card_padding">
 
@@ -2080,9 +2283,9 @@
                                 android:id="@+id/tvInstalledVersion"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
+                                android:layout_marginTop="4dp"
                                 android:textColor="@color/cinematic_text_primary"
-                                android:textSize="17sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold"
                                 tools:text="2.3.0 (23)" />
                         </LinearLayout>
@@ -2093,6 +2296,7 @@
                             android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="1"
                             android:background="@drawable/bg_settings_stat_tile"
+                            android:tag="appearance_card"
                             android:orientation="vertical"
                             android:padding="@dimen/settings_card_padding">
 
@@ -2107,10 +2311,10 @@
                                 android:id="@+id/tvAvailableVersion"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
+                                android:layout_marginTop="4dp"
                                 android:text="@string/settings_update_available_unknown"
                                 android:textColor="@color/cinematic_cyan"
-                                android:textSize="17sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -2120,6 +2324,7 @@
                             android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="0.72"
                             android:background="@drawable/bg_settings_stat_tile"
+                            android:tag="appearance_card"
                             android:orientation="vertical"
                             android:padding="@dimen/settings_card_padding">
 
@@ -2134,10 +2339,10 @@
                                 android:id="@+id/tvUpdateSize"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
+                                android:layout_marginTop="4dp"
                                 android:text="@string/settings_update_size_unknown"
                                 android:textColor="@color/cinematic_text_primary"
-                                android:textSize="17sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -2147,6 +2352,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_md"
                         android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
                         android:orientation="vertical"
                         android:padding="@dimen/settings_card_padding">
 
@@ -2162,7 +2368,7 @@
                             android:id="@+id/tvAppUpdateNotes"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:layout_marginTop="6dp"
                             android:lineSpacingExtra="3dp"
                             android:maxLines="5"
                             android:text="@string/settings_app_update_desc"
@@ -2200,13 +2406,15 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_lg"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="horizontal">
 
                         <Button
                             android:id="@+id/btnCheckAppUpdate"
                             android:layout_width="0dp"
-                            android:layout_height="54dp"
+                            android:layout_height="50dp"
                             android:layout_weight="1"
                             android:background="@drawable/selector_cinematic_button"
                             app:backgroundTint="@null"
@@ -2225,7 +2433,7 @@
                         <Button
                             android:id="@+id/btnInstallAppUpdate"
                             android:layout_width="0dp"
-                            android:layout_height="54dp"
+                            android:layout_height="50dp"
                             android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="1.15"
                             android:background="@drawable/bg_button_play"
@@ -2243,7 +2451,7 @@
                         <Button
                             android:id="@+id/btnOpenAppDownload"
                             android:layout_width="0dp"
-                            android:layout_height="54dp"
+                            android:layout_height="50dp"
                             android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="1"
                             android:background="@drawable/selector_cinematic_button"
@@ -2278,13 +2486,17 @@
                 android:id="@+id/panelAbout"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:scrollbars="none"
                 android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:clipChildren="false"
+                    android:orientation="vertical"
+                    android:paddingBottom="@dimen/spacing_sm">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -2294,37 +2506,52 @@
                         android:textSize="@dimen/settings_section_title_size"
                         android:textStyle="bold" />
 
-                    <!-- App Logo and Name -->
+                    <!-- App Logo and Name Hero Card -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
                         android:gravity="center"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_lg">
 
-                        <ImageView
-                            android:layout_width="160dp"
-                            android:layout_height="@dimen/settings_source_min_height"
-                            android:src="@drawable/logo"
-                            tools:ignore="ContentDescription" />
+                        <FrameLayout
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:background="@drawable/bg_login_logo_glass"
+                            android:padding="10dp">
+
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/moplayer_brand_logo_new"
+                                tools:ignore="ContentDescription" />
+                        </FrameLayout>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_md"
+                            android:tag="accent_text"
                             android:text="@string/app_name"
                             android:textColor="@color/htc_accent_green"
-                            android:textSize="32sp"
+                            android:textSize="28sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvAboutVersion"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:background="@drawable/bg_settings_stat_tile"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="4dp"
                             android:text="@string/about_version"
                             android:textColor="@color/htc_text_secondary"
-                            android:textSize="16sp" />
+                            android:textSize="13sp" />
 
                     </LinearLayout>
 
@@ -2332,8 +2559,9 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
+                        android:layout_marginTop="@dimen/spacing_md"
                         android:background="@drawable/bg_glass_panel"
+                        android:tag="appearance_card"
                         android:orientation="vertical"
                         android:padding="@dimen/settings_card_padding">
 
@@ -2352,8 +2580,11 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_lg"
-                        android:orientation="vertical">
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:background="@drawable/bg_cinematic_surface"
+                        android:tag="appearance_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/settings_card_padding">
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -2378,7 +2609,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
+                        android:layout_marginTop="@dimen/spacing_lg"
                         android:text="@string/about_contact_title"
                         android:textColor="@color/htc_text_primary"
                         android:textSize="16sp"
@@ -2403,14 +2634,14 @@
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingHorizontal="@dimen/settings_panel_padding"
-                            android:paddingVertical="@dimen/spacing_lg"
+                            android:paddingVertical="@dimen/spacing_md"
                             android:focusable="true"
                             android:nextFocusLeft="@id/rvCategories"
                             android:nextFocusRight="@id/btnWebsite">
 
                             <ImageView
-                                android:layout_width="48dp"
-                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
                                 android:src="@drawable/ic_whatsapp"
                                 tools:ignore="ContentDescription" />
 
@@ -2430,21 +2661,21 @@
                             android:id="@+id/btnWebsite"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_lg"
+                            android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="1"
                             android:tag="living_control"
                             android:background="@drawable/selector_card_focus"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingHorizontal="@dimen/settings_panel_padding"
-                            android:paddingVertical="@dimen/spacing_lg"
+                            android:paddingVertical="@dimen/spacing_md"
                             android:focusable="true"
                             android:nextFocusLeft="@id/btnWhatsApp"
                             android:nextFocusRight="@id/btnEmail">
 
                             <ImageView
-                                android:layout_width="48dp"
-                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
                                 android:src="@drawable/ic_website"
                                 tools:ignore="ContentDescription" />
 
@@ -2464,20 +2695,20 @@
                             android:id="@+id/btnEmail"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_lg"
+                            android:layout_marginStart="@dimen/spacing_md"
                             android:layout_weight="1"
                             android:tag="living_control"
                             android:background="@drawable/selector_card_focus"
                             android:gravity="center"
                             android:orientation="vertical"
                             android:paddingHorizontal="@dimen/settings_panel_padding"
-                            android:paddingVertical="@dimen/spacing_lg"
+                            android:paddingVertical="@dimen/spacing_md"
                             android:focusable="true"
                             android:nextFocusLeft="@id/btnWebsite">
 
                             <ImageView
-                                android:layout_width="48dp"
-                                android:layout_height="@dimen/settings_button_height"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
                                 android:src="@drawable/ic_email"
                                 tools:ignore="ContentDescription" />
 
@@ -2515,7 +2746,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xl"
+                        android:layout_marginTop="@dimen/spacing_lg"
                         android:gravity="center"
                         android:text="@string/about_copyright"
                         android:textColor="@color/htc_text_tertiary"
@@ -2538,10 +2769,11 @@
         android:visibility="gone">
 
         <LinearLayout
-            android:layout_width="320dp"
+            android:layout_width="340dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="@drawable/bg_glass_panel_premium"
+            android:tag="appearance_panel"
             android:orientation="vertical"
             android:padding="@dimen/spacing_xl">
 
@@ -2596,7 +2828,7 @@
                     android:layout_height="@dimen/settings_button_height"
                     android:layout_marginStart="@dimen/spacing_md"
                     android:layout_weight="1"
-                    android:tag="living_control"
+                    android:tag="accent_button"
                     android:background="@drawable/selector_tv_button"
                     app:backgroundTint="@null"
                     android:text="@string/ok"

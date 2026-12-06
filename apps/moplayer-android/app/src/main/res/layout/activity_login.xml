@@ -97,30 +97,53 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="40dp"
         android:layout_marginEnd="24dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/loginSplit"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent">
 
+        <!-- Brand lockup: the luminous mark from the original logo, large and unboxed, with a
+             real white wordmark (the PNG's navy wordmark disappears on dark backgrounds). -->
         <FrameLayout
             android:id="@+id/logoHaloContainer"
-            android:layout_width="@dimen/login_clean_logo_halo_size"
-            android:layout_height="@dimen/login_clean_logo_halo_size"
-            android:background="@android:color/transparent"
+            android:layout_width="@dimen/login_brand_mark_width"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_login_brand_glow"
             android:clipChildren="false"
             android:clipToPadding="false"
+            android:paddingVertical="8dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:id="@+id/imgLogoClean"
-                android:layout_width="@dimen/login_clean_logo_size"
-                android:layout_height="@dimen/login_clean_logo_size"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/login_brand_mark_height"
                 android:layout_gravity="center"
+                android:adjustViewBounds="true"
                 android:contentDescription="@string/cd_logo"
                 android:scaleType="fitCenter"
-                android:src="@drawable/moplayer_brand_logo_new" />
+                android:src="@drawable/moplayer_brand_mark" />
         </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvLoginBrandBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="@font/ui_body_bold"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.02"
+            android:shadowColor="#AA000000"
+            android:shadowDy="2"
+            android:shadowRadius="10"
+            android:text="@string/login_hero_title"
+            android:textColor="@color/login_white"
+            android:textSize="@dimen/login_brand_wordmark_size"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/logoHaloContainer" />
 
         <TextView
             android:id="@+id/tvLoginTitle"
@@ -128,25 +151,36 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_title_margin_top"
+            android:fontFamily="@font/ui_body_medium"
             android:gravity="start"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
             android:text="@string/login_clean_title"
             android:textColor="@color/login_white"
-            android:textSize="30sp"
+            android:textSize="@dimen/login_clean_title_text_size"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/logoHaloContainer" />
+            app:layout_constraintTop_toBottomOf="@id/tvLoginBrandBadge" />
 
         <TextView
             android:id="@+id/tvLoginSubtitle"
+            android:textAlignment="viewStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_subtitle_margin_top"
+            android:fontFamily="@font/ui_body_regular"
             android:gravity="start"
-            android:lineSpacingExtra="2dp"
+            android:lineSpacingExtra="3dp"
+            android:shadowColor="#88000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="6"
             android:text="@string/login_form_subtitle"
             android:textColor="@color/color_text_primary_80"
-            android:textSize="15sp"
+            android:textSize="@dimen/login_clean_subtitle_text_size"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvLoginTitle" />
@@ -159,10 +193,12 @@
         android:layout_marginEnd="32dp"
         android:layout_marginTop="12dp"
         android:layout_marginBottom="12dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:scrollbars="none"
         android:focusable="false"
         app:layout_constrainedHeight="true"
-        app:layout_constraintWidth_max="440dp"
+        app:layout_constraintWidth_max="456dp"
         app:layout_constraintStart_toEndOf="@id/loginSplit"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -172,13 +208,18 @@
         android:id="@+id/loginCardClean"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="10dp">
+        android:background="@drawable/bg_premium_clean_panel"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:padding="18dp">
 
         <LinearLayout
             android:id="@+id/setupChoicePanel"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_choice_panel_margin_top"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -204,9 +245,10 @@
                 android:paddingBottom="@dimen/login_clean_choice_padding_vertical">
 
                 <FrameLayout
+                    android:id="@+id/badgeActivationIcon"
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@android:color/transparent">
+                    android:background="@drawable/bg_login_qr_chip">
 
                     <ImageView
                         android:id="@+id/ivActivationIcon"
@@ -242,6 +284,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvQrBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/login_clean_action_chip_height"
                     android:background="@drawable/bg_login_qr_chip"
@@ -282,9 +325,10 @@
                 android:paddingBottom="@dimen/login_clean_choice_padding_vertical">
 
                 <FrameLayout
+                    android:id="@+id/badgeXtreamIcon"
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@android:color/transparent">
+                    android:background="@drawable/bg_login_qr_chip">
 
                     <ImageView
                         android:id="@+id/ivXtreamIcon"
@@ -345,9 +389,10 @@
                 android:paddingBottom="@dimen/login_clean_choice_padding_vertical">
 
                 <FrameLayout
+                    android:id="@+id/badgeM3uIcon"
                     android:layout_width="@dimen/login_clean_action_icon_badge_size"
                     android:layout_height="@dimen/login_clean_action_icon_badge_size"
-                    android:background="@android:color/transparent">
+                    android:background="@drawable/bg_login_qr_chip">
 
                     <ImageView
                         android:id="@+id/ivM3uIcon"

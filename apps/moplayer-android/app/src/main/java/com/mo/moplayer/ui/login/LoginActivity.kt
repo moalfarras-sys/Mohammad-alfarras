@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
@@ -28,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -42,13 +46,15 @@ import com.mo.moplayer.databinding.ActivityLoginBinding
 import com.mo.moplayer.ui.activation.DeviceActivationActivity
 import com.mo.moplayer.ui.common.background.BackgroundVisualMode
 import com.mo.moplayer.ui.common.background.CinematicBackgroundController
-import com.mo.moplayer.ui.widgets.weather.FullScreenWeatherOverlay
+import com.mo.moplayer.ui.common.design.ClassicAppearance
 import com.mo.moplayer.ui.home.HomeActivity
 import com.mo.moplayer.ui.common.ExitHelper
 import com.mo.moplayer.ui.common.design.TvCinematicTokens
 import com.mo.moplayer.util.BackgroundManager
+import com.mo.moplayer.util.ButtonStyleHelper
 import com.mo.moplayer.util.CrashGuard
 import com.mo.moplayer.util.DevicePerformance
+import com.mo.moplayer.util.FocusStyleHelper
 import com.mo.moplayer.util.ThemeManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +96,9 @@ class LoginActivity : AppCompatActivity() {
 
     @Inject
     lateinit var themeManager: ThemeManager
+
+    @Inject
+    lateinit var buttonStyleHelper: ButtonStyleHelper
 
     @Inject
     lateinit var weatherService: com.mo.moplayer.data.weather.WeatherService
@@ -251,7 +260,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun applyRemoteConfigState(config: AppRemoteConfig) {
-        remoteWeatherEnabled = config.weatherEnabled && !shouldUseReducedLoginVisuals()
+        remoteWeatherEnabled = config.weatherEnabled
         binding.weatherWidget.visibility = if (remoteWeatherEnabled) View.VISIBLE else View.GONE
         val blockedMessage = when {
             !config.enabled -> config.message.ifBlank { getString(R.string.remote_config_unavailable_retry_later) }
@@ -284,11 +293,7 @@ class LoginActivity : AppCompatActivity() {
         val reducedVisuals = shouldUseReducedLoginVisuals()
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
-                binding.htcAnimatedBackground.setAppearance(appearance)
-                binding.htcAnimatedBackground.setParticleColor(color)
-                listOf(binding.btnChooseActivation, binding.btnChooseXtream, binding.btnChooseM3u).forEach {
-                    it.background = com.mo.moplayer.util.FocusStyleHelper.createLivingControl(this@LoginActivity, color, appearance)
-                }
+                applyLoginTheme(color, appearance)
                 CinematicBackgroundController.bindWeatherOverlay(
                     mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
                     weatherOverlay = binding.weatherOverlay,
@@ -327,18 +332,13 @@ class LoginActivity : AppCompatActivity() {
         }
         observeLoginWallpaper()
 
-        // Initialize Weather Widget only on capable devices; the old TV emulator shows
-        // continuous render jank when this compact widget keeps repainting.
-        if (reducedVisuals) {
-            binding.weatherWidget.visibility = View.GONE
-        } else {
-            binding.weatherWidget.initialize(weatherService)
-            binding.weatherWidget.isFocusable = false
-            binding.weatherWidget.isFocusableInTouchMode = false
-            binding.weatherWidget.isClickable = false
-        }
-        
-        // Setup Full Screen Weather Effects
+        binding.weatherWidget.initialize(weatherService)
+        binding.weatherWidget.setLowPowerMode(reducedVisuals)
+        binding.weatherWidget.isFocusable = false
+        binding.weatherWidget.isFocusableInTouchMode = false
+        binding.weatherWidget.isClickable = false
+        binding.weatherWidget.visibility = if (remoteWeatherEnabled) View.VISIBLE else View.GONE
+
         setupWeatherOverlay()
     }
 
@@ -355,7 +355,9 @@ class LoginActivity : AppCompatActivity() {
                 val usableImagePath = imagePath?.takeIf { shouldShowWallpaper }
                 if (usableImagePath != null) {
                     binding.ivLoginCityWallpaper.visibility = View.VISIBLE
+                    binding.ivLoginCityWallpaper.alpha = 1f
                     binding.viewLoginWallpaperScrim.visibility = View.VISIBLE
+                    binding.viewLoginWallpaperScrim.alpha = 0.36f
                     val revision = usableImagePath to state?.lastUpdatedEpochMs
                     if (binding.ivLoginCityWallpaper.tag != revision) {
                         binding.ivLoginCityWallpaper.tag = revision
@@ -388,32 +390,57 @@ class LoginActivity : AppCompatActivity() {
                 weatherService.weatherEffectsQuality,
                 weatherService.weatherReduceMotion,
                 weatherService.weatherDisableLightning,
-                weatherService.cachedWeather
-            ) { enabled, quality, reduceMotion, disableLightning, weatherData ->
-                WeatherOverlayState(enabled, quality, reduceMotion, disableLightning, weatherData)
-            }.collect { (enabled, quality, reduceMotion, disableLightning, weatherData) ->
+                weatherService.cachedWeather,
+                themeManager.appearance,
+                backgroundManager.wallpaperSelection
+            ) { values ->
+                WeatherOverlayState(
+                    enabled = values[0] as Boolean,
+                    quality = values[1] as Int,
+                    reduceMotion = values[2] as Boolean,
+                    disableLightning = values[3] as Boolean,
+                    weatherData = values[4] as WeatherService.WeatherData?,
+                    appearance = values[5] as ClassicAppearance,
+                    wallpaperTheme = (values[6] as BackgroundManager.WallpaperSelection).theme
+                )
+            }.collect { (enabled, quality, reduceMotion, disableLightning, weatherData, appearance, wallpaperTheme) ->
                 val reducedVisuals = shouldUseReducedLoginVisuals()
                 lastWeatherEnabled = enabled
                 lastWeatherQuality = quality
-                val weatherVisible = enabled && remoteWeatherEnabled && !reducedVisuals
+                val weatherVisible = enabled && remoteWeatherEnabled
                 binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
-                val showSky = !reducedVisuals && weatherVisible && quality != WeatherService.EFFECT_QUALITY_OFF
+                val effective = weatherService.resolveEffectiveQuality(quality)
+                val showSky = !crashSafeMode &&
+                    appearance != ClassicAppearance.PURE &&
+                    weatherVisible &&
+                    effective != WeatherService.EFFECT_QUALITY_OFF
                 binding.weatherOverlay.visibility = android.view.View.GONE
                 binding.loginSky.visibility = if (showSky) android.view.View.VISIBLE else android.view.View.GONE
-                val photo = backgroundManager.currentTheme.first() == BackgroundManager.THEME_CITY_WALLPAPER &&
-                    backgroundManager.hasCityWallpaper()
-                val effective = weatherService.resolveEffectiveQuality(quality)
+                val photo = when (wallpaperTheme) {
+                    BackgroundManager.THEME_CITY_WALLPAPER -> backgroundManager.hasCityWallpaper()
+                    BackgroundManager.THEME_CUSTOM_IMAGE -> backgroundManager.hasCustomImage()
+                    else -> false
+                }
+                val layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL
+                val animated = !reducedVisuals && !reduceMotion &&
+                    (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS)
                 binding.loginSky.setRendering(
-                    layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL,
+                    layer = layer,
                     quality = when {
-                        reduceMotion -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
+                        !animated -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
                         effective == WeatherService.EFFECT_QUALITY_HIGH -> com.mo.moplayer.ui.living.sky.SkyQuality.HIGH
                         effective == WeatherService.EFFECT_QUALITY_LOW -> com.mo.moplayer.ui.living.sky.SkyQuality.LOW
                         else -> com.mo.moplayer.ui.living.sky.SkyQuality.MEDIUM
                     },
                     lightning = !disableLightning
                 )
-                binding.loginSky.setBaseColor(themeManager.appearance.value.background)
+                binding.loginSky.setBaseColor(appearance.background)
+                binding.loginSky.setHostRunning(showSky && animated)
+                binding.htcAnimatedBackground.visibility = if (showSky && layer == com.mo.moplayer.ui.living.sky.SkyLayer.FULL) {
+                    View.INVISIBLE
+                } else {
+                    View.VISIBLE
+                }
                 binding.loginSky.setConditions(
                     weatherData?.let { data ->
                         com.mo.moplayer.ui.living.sky.SkyConditions(
@@ -441,7 +468,9 @@ class LoginActivity : AppCompatActivity() {
         val quality: Int,
         val reduceMotion: Boolean,
         val disableLightning: Boolean,
-        val weatherData: WeatherService.WeatherData?
+        val weatherData: WeatherService.WeatherData?,
+        val appearance: ClassicAppearance,
+        val wallpaperTheme: Int
     )
 
     private fun setupUI() {
@@ -1572,12 +1601,14 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setCinematicMode(true)
             binding.htcAnimatedBackground.setAnimationEnabled(true)
             binding.htcAnimatedBackground.resumeAnimation()
-            val showWeatherOverlay = lastWeatherEnabled &&
+            val appearance = themeManager.appearance.value
+            val animatedSky = (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS) &&
+                lastWeatherEnabled &&
                 remoteWeatherEnabled &&
                 lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF
             binding.weatherOverlay.visibility = View.GONE
             binding.weatherOverlay.pauseAnimation()
-            binding.loginSky.setHostRunning(showWeatherOverlay)
+            binding.loginSky.setHostRunning(animatedSky && binding.loginSky.visibility == View.VISIBLE)
         }
         
         // Check clipboard for auto-login credentials
@@ -1717,5 +1748,118 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyLoginTheme(color: Int, appearance: ClassicAppearance) {
+        val density = resources.displayMetrics.density
+        binding.htcAnimatedBackground.setAppearance(appearance)
+        binding.htcAnimatedBackground.setParticleColor(color)
+        binding.htcAnimatedBackground.photoDim = appearance.photoShade
+
+        // Hero brand light: a soft radial accent aura behind the unboxed mark.
+        val auraRadius = (resources.getDimension(R.dimen.login_brand_mark_width) * 0.5f).coerceAtLeast(48f * density)
+        val haloAura = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            gradientRadius = auraRadius
+            colors = intArrayOf(
+                ColorUtils.setAlphaComponent(color, 76),
+                ColorUtils.setAlphaComponent(color, 26),
+                Color.TRANSPARENT
+            )
+            setGradientCenter(0.5f, 0.5f)
+        }
+        // The brand lockup is unboxed: only a soft accent light behind the large mark, and a
+        // plain white wordmark. A glass tile and pill made the logo look small and boxed in.
+        haloAura.gradientRadius = auraRadius * 1.6f
+        binding.logoHaloContainer.background = haloAura
+        binding.tvLoginBrandBadge.background = null
+        binding.tvLoginBrandBadge.setTextColor(Color.WHITE)
+
+        // Main right-side panel surface & method cards
+        setBackgroundPreservingPadding(
+            binding.loginCardClean,
+            FocusStyleHelper.createPanelSurface(this, color, appearance, cornerRadiusDp = 20f)
+        )
+        listOf(binding.btnChooseActivation, binding.btnChooseXtream, binding.btnChooseM3u).forEach { row ->
+            setBackgroundPreservingPadding(row, FocusStyleHelper.createLivingControl(this, color, appearance))
+        }
+        listOf(binding.badgeActivationIcon, binding.badgeXtreamIcon, binding.badgeM3uIcon).forEach { badge ->
+            badge.background = FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 50,
+                strokeAlpha = 120,
+                cornerRadiusDp = 12f,
+                density = density
+            )
+        }
+        setBackgroundPreservingPadding(
+            binding.tvQrBadge,
+            FocusStyleHelper.createBadgePill(
+                accentColor = color,
+                fillAlpha = 58,
+                strokeAlpha = 165,
+                cornerRadiusDp = 999f,
+                density = density
+            )
+        )
+
+        // Primary & secondary CTA buttons synchronized with ThemeManager + ButtonStyleHelper
+        val primaryForeground = buttonStyleHelper.createThemedButtonTextColors()
+        listOf(binding.btnConnectClean, binding.btnImportM3uClean).forEach { cta ->
+            cta.backgroundTintList = null
+            setBackgroundPreservingPadding(cta, buttonStyleHelper.createThemedButtonBackground(this))
+            cta.setTextColor(primaryForeground)
+        }
+        listOf(binding.btnImportM3uLocalClean, binding.btnBackToMethodsClean, binding.btnOpenActivationClean).forEach { secondary ->
+            secondary.backgroundTintList = null
+            setBackgroundPreservingPadding(secondary, buttonStyleHelper.createSecondaryButtonBackground(this))
+            secondary.setTextColor(ContextCompat.getColor(this, R.color.login_white))
+        }
+
+        // Input fields & activation fallback card
+        listOf(
+            binding.etServerUrlClean,
+            binding.etUsernameClean,
+            binding.etPasswordClean,
+            binding.etM3uUrlClean
+        ).forEach { field ->
+            setBackgroundPreservingPadding(field, createLoginInputBackground(color, appearance, density))
+        }
+        setBackgroundPreservingPadding(
+            binding.activationEntryCard,
+            FocusStyleHelper.createCardSurface(this, color, appearance, cornerRadiusDp = 14f)
+        )
+    }
+
+    private fun createLoginInputBackground(
+        accentColor: Int,
+        appearance: ClassicAppearance,
+        density: Float
+    ): StateListDrawable {
+        val corner = 12f * density
+        val baseFill = ColorUtils.setAlphaComponent(appearance.background, 168)
+        val focusedFill = ColorUtils.blendARGB(baseFill, accentColor, 0.16f)
+        val focusedStroke = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.25f)
+        val normalStroke = ColorUtils.setAlphaComponent(Color.WHITE, 54)
+
+        fun box(fill: Int, strokeColor: Int, strokeDp: Float) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = corner
+            setColor(fill)
+            setStroke((strokeDp * density).toInt().coerceAtLeast(1), strokeColor)
+        }
+        return StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), box(focusedFill, focusedStroke, 2f))
+            addState(intArrayOf(), box(baseFill, normalStroke, 1f))
+        }
+    }
+
+    private fun setBackgroundPreservingPadding(view: View, drawable: android.graphics.drawable.Drawable) {
+        val left = view.paddingLeft
+        val top = view.paddingTop
+        val right = view.paddingRight
+        val bottom = view.paddingBottom
+        view.background = drawable
+        view.setPadding(left, top, right, bottom)
+    }
 
 }

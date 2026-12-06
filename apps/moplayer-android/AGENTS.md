@@ -1,5 +1,9 @@
 # Agent Guide: MoPlayer Classic Android
 
+Start with `../../docs/MOPLAYER_CLASSIC_3_PLAN.md`: the 3.0 product plan, screen status,
+prioritized backlog, real-TV verification steps and the rules for working alongside other
+agents in this checkout.
+
 This folder is the classic Android TV app. It is not an independent product. It is connected to the public website, admin control center, Supabase-backed release/config data, and the separate MoPlayer Pro app.
 
 ## Ecosystem Context

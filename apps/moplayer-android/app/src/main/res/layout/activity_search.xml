@@ -112,12 +112,14 @@
 
             <Button
                 android:id="@+id/chipAll"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
                 app:backgroundTint="@null"
-                android:paddingVertical="6dp"
+                android:paddingVertical="0dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
@@ -132,12 +134,14 @@
 
             <Button
                 android:id="@+id/chipChannels"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
                 app:backgroundTint="@null"
-                android:paddingVertical="6dp"
+                android:paddingVertical="0dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
@@ -153,12 +157,14 @@
 
             <Button
                 android:id="@+id/chipMovies"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="@dimen/spacing_xs"
                 android:background="@drawable/selector_filter_chip"
                 app:backgroundTint="@null"
-                android:paddingVertical="6dp"
+                android:paddingVertical="0dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"
@@ -174,11 +180,13 @@
 
             <Button
                 android:id="@+id/chipSeries"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:background="@drawable/selector_filter_chip"
                 app:backgroundTint="@null"
-                android:paddingVertical="6dp"
+                android:paddingVertical="0dp"
                 android:minHeight="40dp"
                 android:fontFamily="@font/ui_body_medium"
                 android:paddingHorizontal="@dimen/spacing_md"

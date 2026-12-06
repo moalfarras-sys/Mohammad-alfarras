@@ -353,11 +353,13 @@ class HomeSpotlightController(
         }
 
         if (!GlideHelper.isValidContextForGlide(activity)) return
-        clearActiveGlideTarget()
+        // Only the request still in flight is dropped; the art on screen keeps its owner.
+        releaseGlideTarget(activeGlideTarget)
+        activeGlideTarget = null
 
         if (url == null) {
             val fallback = ContextCompat.getDrawable(activity, R.drawable.living_spotlight_landscape)
-            applyArtWithTransition(fallback, item.type, null)
+            applyArtWithTransition(fallback, item.type, null, owner = null)
             return
         }
 
@@ -369,17 +371,36 @@ class HomeSpotlightController(
             targetHeight.coerceIn(420, 900)
         ) {
             override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
-                if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) return
-                applyArtWithTransition(resource, item.type, url)
+                if (activeGlideTarget === this) activeGlideTarget = null
+                if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) {
+                    releaseGlideTarget(this)
+                    return
+                }
+                applyArtWithTransition(resource, item.type, url, owner = this)
             }
 
             override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (activeGlideTarget === this) activeGlideTarget = null
+                releaseGlideTarget(this)
                 if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) return
                 val fallback = ContextCompat.getDrawable(activity, R.drawable.living_spotlight_landscape)
-                applyArtWithTransition(fallback, item.type, null)
+                applyArtWithTransition(fallback, item.type, null, owner = null)
             }
 
-            override fun onLoadCleared(placeholder: Drawable?) = Unit
+            // Glide cleared this target itself (for example when the activity is destroyed):
+            // stop drawing its bitmap before it can be recycled.
+            override fun onLoadCleared(placeholder: Drawable?) {
+                if (shownGlideTarget === this) {
+                    shownGlideTarget = null
+                    binding.spotlightArt.setImageDrawable(null)
+                    lastLoadedPosterUrl = null
+                }
+                if (fadingGlideTarget === this) {
+                    fadingGlideTarget = null
+                    binding.spotlightArtBack.animate().cancel()
+                    binding.spotlightArtBack.setImageDrawable(null)
+                }
+            }
         }
         activeGlideTarget = target
 

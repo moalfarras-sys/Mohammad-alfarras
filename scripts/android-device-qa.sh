@@ -31,7 +31,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 "$sdk/cmdline-tools/latest/bin/sdkmanager" emulator "$image"
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force --name "$name" --package "$image" --device "$device" --path "$ANDROID_AVD_HOME/$name.avd"
 "$sdk/platform-tools/adb" start-server
-"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2048 > "$log" 2>&1 &
+"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2048 > "$log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   if [[ -n "$logcat_pid" ]]; then kill "$logcat_pid" >/dev/null 2>&1 || true; fi

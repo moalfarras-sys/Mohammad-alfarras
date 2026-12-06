@@ -31,43 +31,43 @@ const copy = {
     eyebrow: "MoPlayer Classic",
     title: ["Your channels.", "Clear on every TV."],
     lead:
-      "A light, remote-first player for your own Xtream or M3U source. Live TV with a guide, Movies and Series — at the same comfortable size on a 720p box, a 4K TV or a phone in landscape.",
+      "A light, remote-first player for your own Xtream or M3U source. Living Sky with real weather, four visual modes, Live TV with a guide, Movies and Series — at the same comfortable size on a 720p box, a 4K TV or a phone in landscape.",
     activate: "Activate with QR",
-    heroChip: "New in 2.5.0",
-    heroChipBody: "Same size on every TV",
+    heroChip: (v: string) => `New in ${v}`,
+    heroChipBody: "Living Sky · Guided setup",
     stripTitle: "What's in the box",
     strip: ["Android TV · Google TV · Fire TV", "Phones and tablets in landscape", "Xtream Codes · M3U · XMLTV", "English · العربية"],
-    featuresEyebrow: "Inside 2.5.0",
-    featuresTitle: "Built around the remote, tested on real lines.",
+    featuresEyebrow: (v: string) => `Inside ${v}`,
+    featuresTitle: "A living environment, built around the remote.",
     live: {
       eyebrow: "Live TV",
       title: "A channel browser that stays open while you choose.",
-      body: "Categories, numbered channels and a 16:9 preview sit side by side. Move with the D-pad, mark favorites, press OK to watch.",
+      body: "Categories, numbered channels and a 16:9 preview sit side by side. Move with the D-pad, mark favorites, press OK to watch — and see clearer track labels and an Ends at time during playback.",
       bullets: [
         "Every category shows how many channels it holds",
         "The preview never opens a second stream on one-connection lines",
-        "Favorites with one press, correct Arabic channel names",
+        "Favorites with one press, readable audio tracks like English · 5.1",
       ],
     },
     home: {
-      eyebrow: "Home",
-      title: "Home starts on the first title, with a Live TV row.",
-      body: "Jump straight into live channels from Home. Real source names, ratings out of 10 and clean descriptions — and no more flicker when the account is re-checked.",
+      eyebrow: "Living Sky & Themes",
+      title: "A living sky behind Home, and one design on every screen.",
+      body: "Home tracks real sunrise, sunset, lunar phase and your city’s weather (or switches cleanly to Cinema, Living, Glass or Pure mode with your chosen accent). Content stays front and center with a Live TV row right below.",
     },
     size: {
-      eyebrow: "Interface size",
-      title: "The same interface size on every TV.",
-      body: "TVs and boxes report different screen densities, which used to make the interface huge on one and tiny on another. 2.5.0 draws one consistent layout everywhere, and you can still choose Compact, Standard or Large.",
+      eyebrow: "Guided setup & sizing",
+      title: "Guided setup with live preview — and the same size on every TV.",
+      body: "A nine-step setup lets you pick language, look, sky, clock, layout, player and parental lock with a live preview. Every TV gets one consistent grid (Compact, Standard or Large), whether it is a 720p box or a 4K screen.",
     },
     lang: {
       eyebrow: "Arabic & English",
-      title: "Fully translated, with a real right-to-left layout.",
-      body: "Pick the device language, English or Arabic in Settings. In Arabic the whole interface mirrors, and the app now ships its real DM Sans and Outfit fonts.",
+      title: "Fully translated, crisp Latin digits, real right-to-left layout.",
+      body: "Pick the device language, English or Arabic in Settings. In Arabic the whole interface mirrors, clocks and channel numbers keep clean Latin digits, and the app ships its DM Sans and Outfit fonts.",
     },
     qr: {
       eyebrow: "QR activation",
       title: "Add your source from your phone, not the remote.",
-      body: "The TV shows a QR code and a short device code. Scan it, enter your Xtream or M3U details at moalfarras.de/activate, and the TV continues on its own.",
+      body: "The refreshed sign-in screen shows a larger brand lockup, a QR code and a short device code. Scan it, enter your Xtream or M3U details at moalfarras.de/activate, and the TV continues on its own.",
       bullets: [
         "The code expires after 15 minutes; no MAC address is used",
         "Your source reaches the TV once and is not kept on the website",
@@ -78,11 +78,11 @@ const copy = {
     real: [
       {
         title: "A guide for M3U too",
-        body: "The XMLTV link from activation, or the playlist’s own url-tvg link, now fills the programme guide for M3U sources.",
+        body: "The XMLTV link from activation, or the playlist’s own url-tvg link, fills the programme guide for M3U sources.",
       },
       {
         title: "Android 7 boxes at 720p",
-        body: "Checked on Android TV 7.0 at 720p as well as 1080p TVs. One universal APK covers 64-bit and 32-bit ARM boxes.",
+        body: "Low-power 2 GB boxes automatically use calm, cached visuals so navigation stays fluid. One universal APK covers 64-bit and 32-bit ARM devices.",
       },
       {
         title: "Clear answers on one-connection lines",
@@ -108,43 +108,43 @@ const copy = {
     eyebrow: "MoPlayer Classic",
     title: ["قنواتك،", "بوضوح على كل تلفزيون."],
     lead:
-      "مشغّل خفيف مصمم للريموت، يشغّل مصدر Xtream أو M3U الخاص بك. بث مباشر مع دليل البرامج، أفلام ومسلسلات، بالحجم المريح نفسه على صندوق 720p أو تلفزيون 4K أو هاتف بالوضع الأفقي.",
+      "مشغّل خفيف مصمم للريموت، يشغّل مصدر Xtream أو M3U الخاص بك. سماء حيّة بطقس مدينتك، أربعة أوضاع للمظهر، بث مباشر مع دليل البرامج، أفلام ومسلسلات — بالحجم المريح نفسه على صندوق 720p أو تلفزيون 4K أو هاتف بالوضع الأفقي.",
     activate: "فعّل عبر QR",
-    heroChip: "جديد في 2.5.0",
-    heroChipBody: "الحجم نفسه على كل تلفزيون",
+    heroChip: (v: string) => `جديد في ${v}`,
+    heroChipBody: "سماء حيّة · إعداد موجّه",
     stripTitle: "ماذا ستجد",
     strip: ["Android TV · Google TV · Fire TV", "الهواتف والأجهزة اللوحية بالوضع الأفقي", "Xtream Codes · M3U · XMLTV", "العربية · English"],
-    featuresEyebrow: "داخل الإصدار 2.5.0",
-    featuresTitle: "مصمم حول الريموت، ومجرَّب على اشتراكات حقيقية.",
+    featuresEyebrow: (v: string) => `داخل الإصدار ${v}`,
+    featuresTitle: "تجربة حيّة، مصممة حول الريموت.",
     live: {
       eyebrow: "البث المباشر",
       title: "متصفح قنوات يبقى مفتوحاً وأنت تختار.",
-      body: "الفئات والقنوات المرقّمة ومعاينة 16:9 جنباً إلى جنب. تنقّل بأزرار الاتجاه، وأضف إلى المفضلة، واضغط OK للمشاهدة.",
+      body: "الفئات والقنوات المرقّمة ومعاينة 16:9 جنباً إلى جنب. تنقّل بأزرار الاتجاه، وأضف إلى المفضلة، واضغط OK للمشاهدة — مع أسماء مسارات صوت واضحة ووقت الانتهاء أثناء العرض.",
       bullets: [
         "كل فئة تعرض عدد القنوات التي تضمها",
         "المعاينة لا تفتح بثاً ثانياً على الاشتراكات ذات الاتصال الواحد",
-        "مفضلة بضغطة واحدة، وأسماء القنوات العربية تظهر صحيحة",
+        "مفضلة بضغطة واحدة، ومسارات صوت مقروءة مثل English · 5.1",
       ],
     },
     home: {
-      eyebrow: "الرئيسية",
-      title: "الرئيسية تبدأ من أول عنوان، مع صف للبث المباشر.",
-      body: "انتقل إلى القنوات المباشرة من الرئيسية فوراً. أسماء المصادر الحقيقية، وتقييمات من 10، وأوصاف نظيفة، ولا وميض بعد اليوم عند إعادة فحص الحساب.",
+      eyebrow: "السماء الحيّة والمظهر",
+      title: "سماء حيّة خلف الرئيسية، وتصميم واحد في كل الشاشات.",
+      body: "تتبع الشاشة الرئيسية شروق الشمس وغروبها وطور القمر وطقس مدينتك الحقيقي، أو تتبدل بين أوضاع Cinema و Living و Glass و Pure مع اللون المخصص الذي تختاره، مع صف البث المباشر في المقدمة.",
     },
     size: {
-      eyebrow: "حجم الواجهة",
-      title: "حجم الواجهة نفسه على كل تلفزيون.",
-      body: "تعلن أجهزة التلفزيون والصناديق كثافات شاشة مختلفة، فكانت الواجهة تظهر ضخمة على جهاز وصغيرة على آخر. الإصدار 2.5.0 يرسم تخطيطاً واحداً ثابتاً على كل الأجهزة، ويبقى لك اختيار: مضغوط أو قياسي أو كبير.",
+      eyebrow: "الإعداد الموجّه والحجم",
+      title: "إعداد من 9 خطوات بمعاينة مباشرة — والحجم نفسه على كل تلفزيون.",
+      body: "إعداد واضح بعد تسجيل الدخول لاختيار اللغة والمظهر والسماء والساعة والتخطيط والمشغّل والقفل العائلي مع معاينة فورية. كما يرسم التطبيق تخطيطاً ثابتاً (مضغوط أو قياسي أو كبير) على صناديق 720p وشاشات 4K.",
     },
     lang: {
       eyebrow: "العربية والإنجليزية",
-      title: "ترجمة كاملة، وواجهة من اليمين إلى اليسار فعلاً.",
-      body: "اختر لغة الجهاز أو الإنجليزية أو العربية من الإعدادات. مع العربية تنعكس الواجهة بالكامل، ويأتي التطبيق الآن بخطَّيه الحقيقيين DM Sans و Outfit.",
+      title: "ترجمة كاملة، أرقام لاتينية واضحة، وتخطيط عربي فعلي.",
+      body: "اختر لغة الجهاز أو الإنجليزية أو العربية من الإعدادات. مع العربية تنعكس الواجهة بالكامل، وتبقى أرقام الساعة والقنوات والتواريخ واضحة بالأرقام اللاتينية مع خطَّي DM Sans و Outfit.",
     },
     qr: {
       eyebrow: "التفعيل عبر QR",
       title: "أضف مصدرك من هاتفك، لا بالريموت.",
-      body: "يعرض التلفزيون رمز QR ورمز جهاز قصيراً. امسحه، وأدخل بيانات Xtream أو M3U عبر moalfarras.de/activate، ويكمل التلفزيون وحده.",
+      body: "شاشة الدخول المحدّثة تعرض الشعار بشكل أوضح مع رمز QR ورمز جهاز قصير. امسحه وأدخل بيانات Xtream أو M3U عبر moalfarras.de/activate، ويكمل التلفزيون وحده.",
       bullets: [
         "تنتهي صلاحية الرمز بعد 15 دقيقة، ولا يُستخدم عنوان MAC",
         "يصل مصدرك إلى التلفزيون مرة واحدة ولا يُحفظ على الموقع",
@@ -155,11 +155,11 @@ const copy = {
     real: [
       {
         title: "دليل برامج لقوائم M3U أيضاً",
-        body: "رابط XMLTV من التفعيل، أو رابط url-tvg داخل القائمة نفسها، يملأ الآن دليل البرامج لمصادر M3U.",
+        body: "رابط XMLTV من التفعيل، أو رابط url-tvg داخل القائمة نفسها، يملأ دليل البرامج لمصادر M3U.",
       },
       {
         title: "صناديق أندرويد 7 بدقة 720p",
-        body: "جُرِّب على Android TV 7.0 بدقة 720p وعلى تلفزيونات 1080p. ملف APK واحد يدعم صناديق ARM بنظامي 64 و32 بت.",
+        body: "الأجهزة الضعيفة بسعة 2 غيغابايت تستخدم تلقائياً مؤثرات هادئة ومخبأة ليبقى التنقل سلساً. وملف APK واحد يدعم معماريتي ARM 64 و32 بت.",
       },
       {
         title: "إجابات واضحة على الاشتراكات ذات الاتصال الواحد",
@@ -232,7 +232,7 @@ export function MoPlayerClassicPage({
             <div className={cx(styles.floatChip, "end-[2%] top-[-4%] hidden sm:inline-flex")}>
               <span className={styles.statusDot} aria-hidden />
               <span>
-                <span className="block text-[11px] uppercase tracking-[0.12em] text-white/50">{t.heroChip}</span>
+                <span className="block text-[11px] uppercase tracking-[0.12em] text-white/50">{t.heroChip(facts.version)}</span>
                 {t.heroChipBody}
               </span>
             </div>
@@ -258,7 +258,7 @@ export function MoPlayerClassicPage({
 
       {/* ── Feature showcase ── */}
       <Section id="features" labelledBy="features-title">
-        <SectionHead id="features-title" eyebrow={t.featuresEyebrow} title={t.featuresTitle} />
+        <SectionHead id="features-title" eyebrow={t.featuresEyebrow(facts.version)} title={t.featuresTitle} />
         <div className="grid gap-24 md:gap-32">
           <FeatureRow
             titleId="f-live"

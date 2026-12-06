@@ -35,7 +35,9 @@ export function CompareClassicPro({
     { label: isAr ? "حجم الملف" : "APK size", classic: formatSizeOrDash(classic, locale), pro: formatSizeOrDash(pro, locale) },
     {
       label: isAr ? "الواجهة" : "Interface",
-      classic: isAr ? "زجاج أزرق مع تركيز سماوي واضح" : "Blue glass with a clear cyan focus",
+      classic: isAr
+        ? "أربعة أوضاع (Cinema و Living و Glass و Pure) مع سماء حيّة وألوان مخصصة"
+        : "Four modes (Cinema, Living, Glass, Pure) with Living Sky and custom accents",
       pro: isAr ? "أُعيد بناؤها بـ Jetpack Compose بزجاج كهرماني دافئ" : "Rebuilt in Jetpack Compose, warm amber glass",
     },
     {

@@ -7,6 +7,16 @@ Production **Android / Android TV** client shipped as `com.mo.moplayer`. Gradle 
 - Releases: see repo [README.md](../../README.md) (`npm run release:moplayer`, `scripts/publish-android-release.mjs`).
 - Build outputs go to `build-output/` (see `app/build.gradle.kts`).
 
+## 3.0.0 Living Experience (2026-12-06)
+
+Version `3.0.0` / code `34` is the public sideload release (`moplayer-android-3.0.0` on GitHub Releases, universal APK `60,763,812` bytes, SHA-256 `d3a453f5a3a09af6091599c6cfd690116dbe5232bb484260c071680b2ce8ce87`).
+
+- **Living Sky (`ui/living/sky/*`)**: real-time sun arc from sunrise/sunset, real lunar phase, clouds, rain on glass with wiper, snow, fog, and gentle lightning, with automatic low-tier calm caching on 2 GB TVs.
+- **Unified Design & Visual Modes (`ui/living/LivingDesign.kt`, `ui/appearance/*`)**: Cinema, Living, Glass, and Pure appearance modes plus user-chosen accent colors across Views and Compose surfaces.
+- **Guided Setup (`ui/setup/*`)**: nine-step TV wizard (`LivingSetupActivity`) for language, look, sky, clock, layout, player, motion, and parental lock with live preview.
+- **Player & Localization Polish**: cleaner player dock with "Ends at" time and human-readable track names (`English · 5.1`), larger login brand mark, category-preview Settings, Latin digits in Arabic (`ar-u-nu-latn`), recent search chips, and branded placeholders.
+- **TCL Smart TV Pro & Emulator QA**: verified on TCL Android 11 TV (`AppearanceScreen` RTL mini-clock preview rendering fix included), 99/99 unit tests, 0 lint errors, and `ClassicComposeAppearanceTest`.
+
 ## 2.5.3 / code 28 candidate
 
 Compact Home, premium cards/Rows, Arabic/native font loading, pinned detail actions,

@@ -187,8 +187,8 @@ const fallbackProduct: AppProduct = {
   privacy_path: "/privacy",
   play_store_url: null,
   package_name: "com.mo.moplayer",
-  android_min_sdk: 24,
-  android_target_sdk: 35,
+  android_min_sdk: classicRelease.minSdk,
+  android_target_sdk: classicRelease.targetSdk,
   android_tv_ready: true,
   default_download_label: "Download APK",
   feature_highlights: [

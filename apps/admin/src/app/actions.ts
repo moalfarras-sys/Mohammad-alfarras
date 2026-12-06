@@ -266,7 +266,7 @@ export async function saveProductAction(formData: FormData) {
     play_store_url: String(formData.get("play_store_url") ?? "").trim() || null,
     package_name: String(formData.get("package_name") ?? ""),
     android_min_sdk: Number(formData.get("android_min_sdk") ?? 24),
-    android_target_sdk: Number(formData.get("android_target_sdk") ?? 35),
+    android_target_sdk: Number(formData.get("android_target_sdk") ?? 36),
     android_tv_ready: formData.get("android_tv_ready") === "on",
     default_download_label: String(formData.get("default_download_label") ?? "Download APK"),
     changelog_intro: String(formData.get("changelog_intro") ?? ""),

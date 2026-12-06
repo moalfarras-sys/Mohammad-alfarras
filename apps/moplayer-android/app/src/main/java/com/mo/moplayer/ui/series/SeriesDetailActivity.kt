@@ -373,11 +373,13 @@ class SeriesDetailActivity : BaseTvActivity() {
                             tvCast.visibility = View.GONE
                         }
 
-                        // Load poster
-                        if (!it.cover.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                        // Load poster; without artwork Glide shows the branded cover.
+                        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                            val cover = PosterPlaceholderDrawable(it.name)
                             Glide.with(this@SeriesDetailActivity)
-                                    .load(it.cover)
-                                    .placeholder(R.drawable.ic_content_placeholder)
+                                    .load(it.cover?.takeIf { url -> url.isNotEmpty() })
+                                    .placeholder(cover)
+                                    .error(cover)
                                     .into(ivPoster)
                         }
 

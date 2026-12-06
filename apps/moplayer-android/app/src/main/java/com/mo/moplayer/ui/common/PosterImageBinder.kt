@@ -32,7 +32,7 @@ internal class PosterImageBinder(private val image: ImageView) {
         itemId = id
         url = posterUrl
         requestedWidth = 0; requestedHeight = 0
-        placeholder = PosterPlaceholderDrawable(title, image.resources.displayMetrics.density, showTitle = false)
+        placeholder = PosterPlaceholderDrawable(title)
         image.setImageDrawable(placeholder)
         loadAtCurrentSize()
     }

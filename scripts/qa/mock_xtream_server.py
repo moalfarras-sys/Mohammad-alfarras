@@ -683,6 +683,8 @@ def main() -> None:
     p.add_argument("--logos", type=int, default=160)
     p.add_argument("--formats", default="m3u8,ts,rtmp", help="allowed_output_formats, comma separated")
     p.add_argument("--dead-every", type=int, default=37, help="every Nth live channel answers 404")
+    p.add_argument("--hls-jump-every", type=int, default=0,
+                   help="every N segments the live HLS window jumps ahead, like a late refresh (0 = off)")
     p.add_argument("--latency-ms", type=int, default=150, help="added before every API response")
     p.add_argument("--bandwidth-kbps", type=int, default=0, help="limit API/image throughput, 0 = unlimited")
     p.add_argument("--seed", type=int, default=2026)

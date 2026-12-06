@@ -20,7 +20,7 @@ object LiveStreamRouting {
 
     // http(s)://host[:port][/prefix]/live/<user>/<pass>/<streamId>.m3u8[?query]
     private val XTREAM_LIVE_HLS = Regex("""^(https?://[^?#]+/live/[^/?#]+/[^/?#]+/\d+)\.m3u8([?#].*)?$""", RegexOption.IGNORE_CASE)
-    private val HLS_PATH = Regex("""^[a-z][a-z0-9+.-]*://[^?#]*\.m3u8?([?#].*)?$""", RegexOption.IGNORE_CASE)
+    private val HLS_PATH = Regex("""^[a-z][a-z0-9+.-]*://[^?#]*\.m3u8([?#].*)?$""", RegexOption.IGNORE_CASE)
 
     /** Live output formats the provider allows, from the stored server metadata; null when unknown. */
     fun allowedFormats(serverInfoJson: String?): Set<String>? {

@@ -57,8 +57,8 @@ android {
         applicationId = "com.mo.moplayer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 33
-        versionName = "3.0.0-rc5"
+        versionCode = 34
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         

@@ -11,6 +11,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.PosterPlaceholderDrawable
 import com.mo.moplayer.data.local.entity.MovieEntity
 import com.mo.moplayer.databinding.ActivityMovieDetailBinding
 import com.mo.moplayer.ui.player.PlayerActivity

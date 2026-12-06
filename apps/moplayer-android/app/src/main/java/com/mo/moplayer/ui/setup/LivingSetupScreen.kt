@@ -158,7 +158,7 @@ internal fun LivingSetupScreen(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(LivingTokens.gap)
                         ) {
-                            StepContent(current, vm, accentColors, tier, preview, { preview = it }, first, onLanguage, onChangeCity, onFinish)
+                            StepContent(current, vm, accentColors, tier, preview, { preview = it }, first, onLanguage, onChangeCity)
                         }
                         LaunchedEffect(current) {
                             withFrameNanos { }
@@ -255,8 +255,7 @@ private fun StepContent(
     onPreview: (SkyPreview) -> Unit,
     first: FocusRequester,
     onLanguage: (String) -> Unit,
-    onChangeCity: () -> Unit,
-    onFinish: (SetupDraft) -> Unit
+    onChangeCity: () -> Unit
 ) {
     val d = vm.draft
     fun set(update: SetupDraft.() -> SetupDraft) { vm.draft = vm.draft.update() }

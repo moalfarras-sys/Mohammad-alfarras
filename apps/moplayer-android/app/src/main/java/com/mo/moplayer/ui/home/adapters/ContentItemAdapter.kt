@@ -100,8 +100,8 @@ class ContentItemAdapter(
                     Glide.with(binding.ivPoster).load(item.posterUrl)
                         .override(width, width * 3 / 2).centerCrop().dontAnimate()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-                        .placeholder(PosterPlaceholderDrawable(item.title, density, showTitle = false))
-                        .error(PosterPlaceholderDrawable(item.title, density, showTitle = false))
+                        .placeholder(PosterPlaceholderDrawable(item.title))
+                        .error(PosterPlaceholderDrawable(item.title))
                         .into(binding.ivPoster)
                 }
             }

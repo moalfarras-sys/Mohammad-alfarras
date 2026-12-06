@@ -423,6 +423,11 @@ class HomeChromeController(
                 }
             }
         }
+        // On a cold start Home builds its chrome after the first onResume, so the resume hook
+        // did not load the widget and it stayed on "Loading" until the user left Home.
+        if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            binding.footballWidget.onActivityResumed()
+        }
     }
 
     private fun showMatchDetailsOverlay(match: LiveMatchData) {

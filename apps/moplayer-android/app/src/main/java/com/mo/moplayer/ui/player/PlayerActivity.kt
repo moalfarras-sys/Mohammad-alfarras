@@ -1227,17 +1227,18 @@ class PlayerActivity : BaseTvActivity() {
         return scheme in setOf("http", "https", "rtmp", "rtsp", "udp", "rtp", "file", "content")
     }
 
-    private fun livePlaybackUrl(url: String, attempt: Int): String {
-        val cleanUrl = url.trim()
-        if (attempt == 0) return cleanUrl
-        return when {
-            hasLiveExtension(cleanUrl, "m3u8") ->
-                if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "ts") else cleanUrl
-            hasLiveExtension(cleanUrl, "ts") ->
-                if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "m3u8") else cleanUrl
-            else -> cleanUrl
-        }
-    }
+    /**
+     * URL for the legacy LibVLC path. LibVLC gets live channels as MPEG-TS and never switches back
+     * to HLS on a retry: its HLS module aborts the app on playlist refresh gaps (LiveStreamRouting).
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun livePlaybackUrl(url: String, attempt: Int): String =
+        LiveStreamRouting.forLibVlc(url, liveAllowedFormats)
+
+    /** Live HLS that cannot become MPEG-TS plays on Media3 (Android 8+, where Media3 is used). */
+    private fun liveNeedsMedia3(): Boolean =
+        isLiveStream && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            LiveStreamRouting.needsMedia3(streamUrl, liveAllowedFormats)
 
     private fun hasLiveExtension(url: String, extension: String): Boolean = when (extension) {
         "m3u8" -> M3U8_EXT_REGEX.containsMatchIn(url)

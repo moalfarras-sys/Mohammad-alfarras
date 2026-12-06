@@ -410,7 +410,13 @@ class HomeSpotlightController(
             .into(target)
     }
 
-    private fun applyArtWithTransition(drawable: Drawable?, type: ContentType, loadedUrl: String?) {
+    /** [owner] is the Glide target behind [drawable], or null for app resources. */
+    private fun applyArtWithTransition(
+        drawable: Drawable?,
+        type: ContentType,
+        loadedUrl: String?,
+        owner: CustomTarget<Drawable>?
+    ) {
         lastLoadedPosterUrl = loadedUrl
         lastLoadedType = type
 
@@ -419,6 +425,9 @@ class HomeSpotlightController(
         val padPx = if (isChannel) (24f * density).roundToInt() else 0
 
         val previousDrawable = binding.spotlightArt.drawable
+        val previousOwner = shownGlideTarget
+        // The back view stops drawing its old art here, so that art's owner can go.
+        val oldFading = fadingGlideTarget
         if (canAnimate() && previousDrawable != null && previousDrawable !== drawable) {
             binding.spotlightArtBack.scaleType = binding.spotlightArt.scaleType
             binding.spotlightArtBack.setPadding(
@@ -427,25 +436,35 @@ class HomeSpotlightController(
                 binding.spotlightArt.paddingRight,
                 binding.spotlightArt.paddingBottom
             )
-            binding.spotlightArtBack.setImageDrawable(previousDrawable)
             binding.spotlightArtBack.animate().cancel()
+            binding.spotlightArtBack.setImageDrawable(previousDrawable)
+            fadingGlideTarget = previousOwner
             binding.spotlightArtBack.alpha = 1f
             binding.spotlightArtBack.animate()
                 .alpha(0f)
                 .setDuration(260L)
-                .withEndAction { binding.spotlightArtBack.setImageDrawable(null) }
+                .withEndAction {
+                    binding.spotlightArtBack.setImageDrawable(null)
+                    val faded = fadingGlideTarget
+                    fadingGlideTarget = null
+                    releaseGlideTarget(faded)
+                }
                 .start()
         } else {
             binding.spotlightArtBack.animate().cancel()
             binding.spotlightArtBack.alpha = 0f
             binding.spotlightArtBack.setImageDrawable(null)
+            fadingGlideTarget = null
+            if (previousOwner !== owner) releaseGlideTarget(previousOwner)
         }
+        if (oldFading !== fadingGlideTarget && oldFading !== owner) releaseGlideTarget(oldFading)
 
         stopDrift()
         binding.spotlightArt.animate().cancel()
         binding.spotlightArt.scaleType = if (isChannel) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         binding.spotlightArt.setPadding(padPx, padPx, padPx, padPx)
         binding.spotlightArt.setImageDrawable(drawable)
+        shownGlideTarget = owner
 
         if (canAnimate()) {
             val startScale = if (isChannel) 0.94f else 1.07f

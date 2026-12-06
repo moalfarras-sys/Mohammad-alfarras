@@ -41,6 +41,7 @@ import com.mo.moplayer.databinding.ActivityPlayerBinding
 import com.mo.moplayer.service.PlaybackService
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.design.ClassicAppearance
+import com.mo.moplayer.ui.player.engine.LiveStreamRouting
 import com.mo.moplayer.ui.player.engine.PlayerEngine
 import com.mo.moplayer.ui.player.engine.PlayerEngineManager
 import com.mo.moplayer.util.DevicePerformance
@@ -81,9 +82,6 @@ class PlayerActivity : BaseTvActivity() {
         const val EXTRA_EPISODE_NUMBER = "episode_number"
         
         private const val PROGRESS_SAVE_INTERVAL = 10000L // Save every 10 seconds
-        private val M3U8_TS_REGEX = Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))")
-        private val M3U8_EXT_REGEX = Regex("(?i)\\.m3u8(?=([?#]|$))")
-        private val TS_EXT_REGEX = Regex("(?i)\\.ts(?=([?#]|$))")
     }
 
     @Inject
@@ -175,6 +173,8 @@ class PlayerActivity : BaseTvActivity() {
             contentType.equals("LIVE", ignoreCase = true)
 
     private var liveRetryCount = 0
+    /** Live output formats the active provider allows; see LiveStreamRouting. */
+    private var liveAllowedFormats: Set<String>? = null
     private val LIVE_MAX_RETRIES = 3
     private var lastRetryTime = 0L
     private val RETRY_BACKOFF_MS = LivePlaybackRetryPolicy.DEFAULT_BASE_DELAY_MS
@@ -1111,6 +1111,12 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun playStream() {
+        if (liveNeedsMedia3()) {
+            // Zapped from a TS channel to live HLS that LibVLC must not play: hand over to Media3.
+            stopLegacyVlcPlayerAsync()
+            initPlaybackEngine()
+            return
+        }
         try {
             val requestToken = ++activePlaybackToken
             playbackRequested = true
@@ -1240,14 +1246,6 @@ class PlayerActivity : BaseTvActivity() {
         isLiveStream && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             LiveStreamRouting.needsMedia3(streamUrl, liveAllowedFormats)
 
-    private fun hasLiveExtension(url: String, extension: String): Boolean = when (extension) {
-        "m3u8" -> M3U8_EXT_REGEX.containsMatchIn(url)
-        "ts" -> TS_EXT_REGEX.containsMatchIn(url)
-        else -> Regex("(?i)\\.${Regex.escape(extension)}(?=([?#]|$))").containsMatchIn(url)
-    }
-
-    private fun replaceLiveExtension(url: String, extension: String): String =
-        url.replace(M3U8_TS_REGEX, ".$extension")
 
     private fun showStreamDiagnostics() {
         val network = getString(if (isNetworkAvailable()) R.string.stream_network_connected else R.string.stream_network_offline)

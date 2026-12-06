@@ -1095,7 +1095,8 @@ class PlayerActivity : BaseTvActivity() {
             }
 
             val playbackUrl = if (isLiveStream) livePlaybackUrl(streamUrl, liveRetryCount) else streamUrl
-            val media = Media(libVLC, Uri.parse(playbackUrl))
+            val uri = Uri.parse(playbackUrl)
+            val media = Media(libVLC, uri)
             val hardwareEnabledForThisDevice = vlcHardwareAccelerationEnabled
             media.setHWDecoderEnabled(hardwareEnabledForThisDevice, false)
             
@@ -1106,7 +1107,7 @@ class PlayerActivity : BaseTvActivity() {
             // Use adaptive buffering based on network type
             val adaptiveBuffer = getAdaptiveBufferMs()
             // Increased minimum buffer for 4K/8K streams
-            val cachingMs = stableVlcCachingMs(adaptiveBuffer)
+            val cachingMs = if (uri.scheme == "file" || uri.scheme == "content") 300 else stableVlcCachingMs(adaptiveBuffer)
             media.addOption(":network-caching=$cachingMs")
             media.addOption(":aout=android_audiotrack")
             media.addOption(":no-spdif")

@@ -900,7 +900,7 @@ class SettingsActivity : BaseTvActivity() {
             lifecycleScope.launch {
                 backgroundManager.setAutoCityWallpaperEnabled(true)
                 backgroundManager.setTheme(BackgroundManager.THEME_CITY_WALLPAPER)
-                binding.switchAutoCityWallpaper.isChecked = true
+                setCityWallpaperSwitch(true)
                 binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
                 binding.tvCityWallpaperStatus.setText(R.string.settings_weather_status_updating)
                 val result = backgroundManager.refreshCityWallpaper(force = true)

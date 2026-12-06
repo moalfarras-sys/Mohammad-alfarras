@@ -69,6 +69,9 @@ object DisplayScale {
      * digits, so counts, dates and channel numbers match the clock and times everywhere instead
      * of mixing Arabic-Indic and Latin numerals on one screen.
      */
+    internal fun withLatinDigits(locale: Locale): Locale =
+        Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", "latn").build()
+
     internal fun appLocale(language: String): Locale =
         if (language == LANGUAGE_ARABIC) Locale.forLanguageTag("ar-u-nu-latn") else Locale.forLanguageTag(language)
 
@@ -100,8 +103,12 @@ object DisplayScale {
         }
 
         val language = runCatching { language(app) }.getOrDefault(LANGUAGE_SYSTEM)
-        if (language == LANGUAGE_ENGLISH || language == LANGUAGE_ARABIC) {
-            val locale = appLocale(language)
+        val locale = when (language) {
+            LANGUAGE_ENGLISH, LANGUAGE_ARABIC -> appLocale(language)
+            // "Device language" on an Arabic system still gets Latin digits, like the explicit choice.
+            else -> source.locales[0]?.takeIf { it.language == LANGUAGE_ARABIC }?.let(::withLatinDigits)
+        }
+        if (locale != null) {
             Locale.setDefault(locale)
             config.setLocale(locale)
             config.setLayoutDirection(locale)
@@ -118,10 +125,12 @@ object DisplayScale {
     fun localized(context: Context): Context {
         val app = context.applicationContext ?: context
         val language = runCatching { language(app) }.getOrDefault(LANGUAGE_SYSTEM)
-        if (language != LANGUAGE_ENGLISH && language != LANGUAGE_ARABIC) return context
-        val locale = appLocale(language)
         val current = context.resources.configuration
-        if (current.locales.size() > 0 && current.locales[0].language == locale.language) return context
+        val locale = when (language) {
+            LANGUAGE_ENGLISH, LANGUAGE_ARABIC -> appLocale(language)
+            else -> current.locales[0]?.takeIf { it.language == LANGUAGE_ARABIC }?.let(::withLatinDigits) ?: return context
+        }
+        if (current.locales.size() > 0 && current.locales[0] == locale) return context
         val config = Configuration(current)
         config.setLocale(locale)
         config.setLayoutDirection(locale)

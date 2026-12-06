@@ -552,6 +552,10 @@ class Handler(BaseHTTPRequestHandler):
         if ext == "m3u8":
             now_seq = int(time.time()) // SEGMENT_SECONDS
             first = now_seq - LIVE_WINDOW
+            if self.args.hls_jump_every > 0:
+                # What a late playlist refresh looks like to a player: the window has moved past
+                # the last segment it knew. LibVLC 3.6+ asserts on this gap and aborts the app.
+                first += (now_seq // self.args.hls_jump_every) * (LIVE_WINDOW + 2)
             lines = ["#EXTM3U", "#EXT-X-VERSION:3", f"#EXT-X-TARGETDURATION:{SEGMENT_SECONDS}",
                      f"#EXT-X-MEDIA-SEQUENCE:{first}", f"#EXT-X-DISCONTINUITY-SEQUENCE:{first // n}"]
             for i in range(LIVE_WINDOW):

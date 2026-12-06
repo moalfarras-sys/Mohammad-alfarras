@@ -859,10 +859,24 @@ class SettingsActivity : BaseTvActivity() {
         setupWeatherSettings()
     }
 
+    /**
+     * True while code, not the viewer, sets the city wallpaper switch. Turning the setting on
+     * also selects the City Wallpaper theme, so a stored "on" mirrored into the switch must not
+     * run that again: it replaced a backdrop chosen later (for example "Living sky" in setup)
+     * every time Settings opened.
+     */
+    private var syncingCityWallpaperSwitch = false
+
+    private fun setCityWallpaperSwitch(checked: Boolean) {
+        syncingCityWallpaperSwitch = true
+        binding.switchAutoCityWallpaper.isChecked = checked
+        syncingCityWallpaperSwitch = false
+    }
+
     private fun setupAutoCityWallpaperControls() {
         lifecycleScope.launch {
             backgroundManager.autoCityWallpaperEnabled.collect { enabled ->
-                binding.switchAutoCityWallpaper.isChecked = enabled
+                setCityWallpaperSwitch(enabled)
             }
         }
 

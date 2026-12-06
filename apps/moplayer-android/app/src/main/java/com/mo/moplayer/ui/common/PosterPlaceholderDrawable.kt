@@ -23,7 +23,12 @@ import kotlin.math.abs
  * from the title (stable per title, varied across a shelf) with the title set in white. It
  * replaces a generic clapperboard icon so sparse libraries still read as a designed poster wall.
  */
-class PosterPlaceholderDrawable(private val title: String?, private val density: Float) : Drawable() {
+class PosterPlaceholderDrawable(
+    private val title: String?,
+    private val density: Float,
+    /** Off where the card already prints the title beside a small thumbnail. */
+    private val showTitle: Boolean = true
+) : Drawable() {
 
     private val palette = PALETTES[abs((title ?: "").hashCode()) % PALETTES.size]
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -51,6 +56,7 @@ class PosterPlaceholderDrawable(private val title: String?, private val density:
         if (b.isEmpty) return
         canvas.drawRect(b, fill)
         canvas.drawRect(b, glow)
+        if (!showTitle) return
         val label = title?.trim()?.takeIf { it.isNotEmpty() } ?: return
         val padding = (b.width() * 0.1f).toInt()
         val width = b.width() - padding * 2

@@ -60,6 +60,9 @@ import org.videolan.libvlc.MediaPlayer
 
 @AndroidEntryPoint
 class LiveTvActivity : BaseTvActivity() {
+    override fun getAnimatedBackground(): com.mo.moplayer.ui.widgets.AnimatedBackground? =
+        if (::binding.isInitialized) binding.animatedBackground else null
+
 
     override val screenId: String = "livetv"
 

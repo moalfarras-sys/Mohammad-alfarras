@@ -93,7 +93,7 @@ class MovieAdapter(
             binding.tvTitle.text = movie?.name?.takeIf { it.isNotBlank() } ?: binding.root.context.getString(R.string.unknown_title)
             binding.ratingBadge.visibility = View.GONE
 
-            poster.bind(movie?.movieId, movie?.streamIcon)
+            poster.bind(movie?.movieId, movie?.streamIcon, movie?.name)
             if (movie?.rating != null && movie.rating > 0) {
                 binding.tvRating.text = String.format("%.1f", movie.rating)
                 binding.ratingBadge.visibility = View.VISIBLE

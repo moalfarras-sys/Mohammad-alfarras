@@ -3,7 +3,6 @@ package com.mo.moplayer.ui.common
 import android.widget.ImageView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.mo.moplayer.R
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.GlideHelper
 import kotlin.math.roundToInt
@@ -23,14 +22,18 @@ internal class PosterImageBinder(private val image: ImageView) {
         }
     }
 
-    fun bind(id: String?, posterUrl: String?) {
+    private var placeholder: android.graphics.drawable.Drawable? = null
+
+    /** [title] paints a branded cover while loading and when the provider has no artwork. */
+    fun bind(id: String?, posterUrl: String?, title: String? = null) {
         if (hasBinding && itemId == id && url == posterUrl) return
         clearRequest()
         hasBinding = true
         itemId = id
         url = posterUrl
         requestedWidth = 0; requestedHeight = 0
-        image.setImageResource(R.drawable.ic_content_placeholder)
+        placeholder = PosterPlaceholderDrawable(title, image.resources.displayMetrics.density)
+        image.setImageDrawable(placeholder)
         loadAtCurrentSize()
     }
 
@@ -47,7 +50,7 @@ internal class PosterImageBinder(private val image: ImageView) {
         Glide.with(image).asBitmap().load(source)
             .override(width, height).centerCrop().dontAnimate()
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-            .placeholder(R.drawable.ic_content_placeholder).error(R.drawable.ic_content_placeholder)
+            .placeholder(placeholder).error(placeholder)
             .into(image)
     }
 

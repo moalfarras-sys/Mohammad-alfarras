@@ -93,7 +93,7 @@ class SeriesAdapter(
             binding.tvTitle.text = series?.name?.takeIf { it.isNotBlank() } ?: binding.root.context.getString(R.string.unknown_title)
             binding.ratingBadge.visibility = View.GONE
 
-            poster.bind(series?.seriesId, series?.cover)
+            poster.bind(series?.seriesId, series?.cover, series?.name)
             if (series?.rating != null && series.rating > 0) {
                 binding.tvRating.text = String.format("%.1f", series.rating)
                 binding.ratingBadge.visibility = View.VISIBLE

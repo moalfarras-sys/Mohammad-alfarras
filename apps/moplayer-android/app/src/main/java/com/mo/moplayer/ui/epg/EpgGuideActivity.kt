@@ -34,6 +34,9 @@ import java.util.Locale
  */
 @AndroidEntryPoint
 class EpgGuideActivity : BaseTvActivity() {
+    override fun getAnimatedBackground(): com.mo.moplayer.ui.widgets.AnimatedBackground? =
+        if (::binding.isInitialized) binding.animatedBackground else null
+
 
     override val screenId: String = "epg_guide"
     override val enableFocusTracking: Boolean = false

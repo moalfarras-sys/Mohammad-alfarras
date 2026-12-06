@@ -1,5 +1,6 @@
 package com.mo.moplayer.ui.home.adapters
 
+import com.mo.moplayer.ui.common.PosterPlaceholderDrawable
 import android.content.res.ColorStateList
 import android.util.TypedValue
 import android.view.Gravity
@@ -99,7 +100,9 @@ class ContentItemAdapter(
                     Glide.with(binding.ivPoster).load(item.posterUrl)
                         .override(width, width * 3 / 2).centerCrop().dontAnimate()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-                        .placeholder(R.drawable.ic_content_placeholder).error(R.drawable.ic_content_placeholder).into(binding.ivPoster)
+                        .placeholder(PosterPlaceholderDrawable(item.title, density, showTitle = false))
+                        .error(PosterPlaceholderDrawable(item.title, density, showTitle = false))
+                        .into(binding.ivPoster)
                 }
             }
             shortcut?.reset()

@@ -190,7 +190,7 @@ class FavoriteAdapter(
             binding.tvTitle.text = favorite.name.ifBlank { binding.root.context.getString(R.string.unknown_title) }
             binding.ratingBadge.visibility = View.GONE
 
-            poster.bind(favorite.contentType + ":" + favorite.contentId, favorite.iconUrl)
+            poster.bind(favorite.contentType + ":" + favorite.contentId, favorite.iconUrl, favorite.name)
 
             // Setup long press for this item
             setupLongPress(favorite)

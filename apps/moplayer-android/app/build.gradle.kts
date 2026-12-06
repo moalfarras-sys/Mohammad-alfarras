@@ -57,8 +57,8 @@ android {
         applicationId = "com.mo.moplayer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 30
-        versionName = "3.0.0-rc2"
+        versionCode = 31
+        versionName = "3.0.0-rc3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
@@ -241,7 +241,6 @@ dependencies {
     implementation(libs.media3.exoplayer.smoothstreaming)
     implementation(libs.media3.exoplayer.rtsp)
     implementation(libs.media3.datasource.okhttp)
-    implementation(libs.media3.cast)
 
     // Android TV Provider (Watch Next / Recommendations)
     implementation(libs.androidx.tvprovider)

@@ -324,14 +324,16 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginBottom="14dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
         android:background="@null"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:layoutDirection="ltr"
         android:orientation="vertical"
-        android:paddingStart="48dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="48dp"
+        android:paddingStart="24dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="24dp"
         android:paddingBottom="18dp"
         android:visibility="gone"
         tools:visibility="visible">
@@ -369,7 +371,7 @@
                 android:paddingBottom="14dp"
                 android:progress="0"
                 android:progressDrawable="@drawable/bg_player_seekbar"
-                android:secondaryProgress="55"
+                android:secondaryProgress="0"
                 android:thumb="@drawable/bg_player_scrubber_thumb"
                 android:thumbOffset="0dp" />
 
@@ -414,7 +416,7 @@
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 android:background="@drawable/bg_player_icon_btn"
-                android:contentDescription="@string/nav_live"
+                android:contentDescription="@string/transport_prev_channel"
                 android:nextFocusUp="@id/seekBar"
                 android:padding="12dp"
                 android:src="@drawable/ic_skip_previous"
@@ -466,18 +468,26 @@
                 android:layout_height="46dp"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/bg_player_icon_btn"
-                android:contentDescription="@string/nav_live"
+                android:contentDescription="@string/transport_next_channel"
                 android:nextFocusUp="@id/seekBar"
                 android:padding="12dp"
                 android:src="@drawable/ic_skip_next"
                 android:stateListAnimator="@animator/player_focus_pop"
                 app:tint="@color/cinematic_text_primary" />
 
-            <!-- pushes the utility cluster to the right edge -->
-            <Space
+            <!-- Remote focus names the current action in the space between clusters. -->
+            <TextView
+                android:id="@+id/tvTransportAction"
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingHorizontal="6dp"
+                android:gravity="center"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:importantForAccessibility="no"
+                android:textColor="@color/cinematic_text_primary"
+                android:textSize="12sp" />
 
             <ImageButton
                 android:id="@+id/btnGuide"

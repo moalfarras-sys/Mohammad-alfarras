@@ -401,7 +401,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:gravity="end"
+                android:gravity="start"
                 android:textColor="@color/cinematic_text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold"

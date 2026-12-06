@@ -1091,4 +1091,8 @@
     <string name="pack_mono">أحادي</string>
     <string name="search_recent_title">عمليات البحث الأخيرة</string>
     <string name="source_import_summary">%1$s · %2$d مباشر · %3$d فيلم · %4$d مسلسل</string>
+    <string name="transport_play">تشغيل</string>
+    <string name="transport_pause">إيقاف مؤقت</string>
+    <string name="transport_prev_channel">القناة السابقة</string>
+    <string name="transport_next_channel">القناة التالية</string>
 </resources>

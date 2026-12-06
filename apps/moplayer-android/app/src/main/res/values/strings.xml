@@ -1117,4 +1117,8 @@
     <string name="pack_mono">Mono</string>
     <string name="search_recent_title">Recent searches</string>
     <string name="source_import_summary">%1$s · %2$d live · %3$d movies · %4$d series</string>
+    <string name="transport_play">Play</string>
+    <string name="transport_pause">Pause</string>
+    <string name="transport_prev_channel">Previous channel</string>
+    <string name="transport_next_channel">Next channel</string>
 </resources>

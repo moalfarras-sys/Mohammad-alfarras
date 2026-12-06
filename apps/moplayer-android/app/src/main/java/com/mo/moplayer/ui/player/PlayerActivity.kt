@@ -576,7 +576,7 @@ class PlayerActivity : BaseTvActivity() {
                 }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                binding.btnPlayPause.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+                renderPlayPause(isPlaying)
                 if (isPlaying) startProgressUpdate()
             }
             override fun onPlaybackError(error: PlayerEngine.PlaybackError) {
@@ -746,7 +746,7 @@ class PlayerActivity : BaseTvActivity() {
                                 handler.removeCallbacks(rebufferShowRunnable)
                                 setLoadingOverlayVisible(false)
                                 binding.errorOverlay.visibility = View.GONE
-                                binding.btnPlayPause.setImageResource(R.drawable.ic_pause)
+                                renderPlayPause(true)
                                 startProgressUpdate()
                                 liveRetryCount = 0
                                 liveRetryScheduled = false
@@ -758,7 +758,7 @@ class PlayerActivity : BaseTvActivity() {
                             }
                             MediaPlayer.Event.Paused -> {
                                 if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC paused requested=$playbackRequested lifecycle=$pausedForLifecycle")
-                                binding.btnPlayPause.setImageResource(R.drawable.ic_play)
+                                renderPlayPause(false)
                             }
                             MediaPlayer.Event.Buffering -> {
                                 setRebufferingState(event.buffering < 100f)
@@ -928,7 +928,10 @@ class PlayerActivity : BaseTvActivity() {
             binding.seekBar
         ).forEach { view ->
             view.setOnFocusChangeListener { _, hasFocus ->
-                if (hasFocus) resetControlsTimeout()
+                if (hasFocus) {
+                    binding.tvTransportAction.text = view.contentDescription ?: ""
+                    resetControlsTimeout()
+                }
             }
         }
     }
@@ -957,8 +960,17 @@ class PlayerActivity : BaseTvActivity() {
 
     private fun applyPlayerTheme(accentColor: Int, appearance: ClassicAppearance) {
         val panelCorner22 = 22f
-        // The dock floats on the cinema fade; a boxed panel hid a third of the picture.
-        setBackgroundPreservingPadding(binding.bottomControlsBar, android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        val dock = FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
+        if (appearance != ClassicAppearance.PURE) {
+            val highlight = androidx.core.graphics.ColorUtils.blendARGB(appearance.surface, accentColor, 0.18f)
+            dock.orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+            dock.colors = intArrayOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(highlight, 214),
+                appearance.panelBackground,
+                androidx.core.graphics.ColorUtils.setAlphaComponent(appearance.background, 230)
+            )
+        }
+        setBackgroundPreservingPadding(binding.bottomControlsBar, dock)
         setBackgroundPreservingPadding(
             binding.errorOverlay,
             FocusStyleHelper.createPanelSurface(this, accentColor, appearance, cornerRadiusDp = panelCorner22)
@@ -2310,6 +2322,13 @@ class PlayerActivity : BaseTvActivity() {
         }
     }
 
+    private fun renderPlayPause(playing: Boolean) {
+        binding.btnPlayPause.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        val action = getString(if (playing) R.string.transport_pause else R.string.transport_play)
+        binding.btnPlayPause.contentDescription = action
+        if (binding.btnPlayPause.hasFocus()) binding.tvTransportAction.text = action
+    }
+
     private fun updateProgress() {
         val currentTime = currentPlaybackPositionMs()
         val duration = currentPlaybackDurationMs()
@@ -2319,6 +2338,8 @@ class PlayerActivity : BaseTvActivity() {
         if (duration > 0) {
             val progress = ((currentTime.toFloat() / duration) * 100).toInt()
             binding.seekBar.progress = progress
+            binding.seekBar.secondaryProgress = binding.exoPlayerView.player?.bufferedPercentage
+                ?.takeUnless { isCurrentlyUsingVlc() }?.coerceIn(0, 100) ?: 0
         }
         updateEndsAt(currentTime, duration)
     }

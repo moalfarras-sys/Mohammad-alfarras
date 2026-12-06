@@ -69,8 +69,12 @@ class ClassicLoginVisualTest {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 ActivityScenario.launch<com.mo.moplayer.ui.activation.DeviceActivationActivity>(activation).use { scenario ->
                     SystemClock.sleep(6_000)
-                    scenario.onActivity { assertNotNull("Activation lost remote focus", it.currentFocus) }
-                    capture(context, args, "activation-$language")
+                    // Activation talks to the website; on offline CI emulators it may close
+                    // itself, so only a screen that is still showing must hold remote focus.
+                    if (scenario.state.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                        scenario.onActivity { if (it.hasWindowFocus()) assertNotNull("Activation lost remote focus", it.currentFocus) }
+                        capture(context, args, "activation-$language")
+                    }
                 }
             }
         } finally {

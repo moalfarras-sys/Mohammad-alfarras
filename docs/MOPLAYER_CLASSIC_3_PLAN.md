@@ -52,7 +52,7 @@ Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; N
 | Activation (QR)          | Done   | —                                                                                                                                                                                                                                                                                                         |
 | Living setup             | Done   | Add "Profiles" when multi-profile lands.                                                                                                                                                                                                                                                                  |
 | Player                   | Done   | Live chrome should show now/next EPG with a progress bar when guide data exists; add a pause info card (title, plot, ends at).                                                                                                                                                                            |
-| Live TV                  | Polish | Shares the library backdrop under its cinematic gradient. Arabic-Indic vs Latin digits are mixed — pick one per locale. |
+| Live TV                  | Done   | Shares the library backdrop; the Arabic UI uses Latin digits everywhere (`DisplayScale.appLocale`, `ar-u-nu-latn`). |
 | EPG / Archive            | Done   | Guide shares the library backdrop; Archive grammar fixed. |
 | Movies / Series grids    | Done   | Titles without artwork get a branded gradient poster (`PosterPlaceholderDrawable`), not a clapperboard icon. |
 | Movie / Series details   | Polish | Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                                                                                                 |
@@ -73,7 +73,7 @@ P0 — correctness on real devices
 P1 — the user-visible plan
 
 1. Settings simplification (see table). Use existing preference stores only.
-2. Live TV: localized digit policy (Arabic-Indic or Latin) across counts and times.
+2. Settings: move rarely used options under an "Advanced" group.
 3. Player: live now/next and pause info card.
 4. Details: plot length control and branded poster placeholders.
 

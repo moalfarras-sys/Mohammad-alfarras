@@ -57,7 +57,7 @@ Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; N
 | Live TV                  | Done   | Shares the library backdrop; the Arabic UI uses Latin digits everywhere (`DisplayScale.appLocale`, `ar-u-nu-latn`).                                                                                                                                                                                       |
 | EPG / Archive            | Done   | Guide shares the library backdrop; Archive grammar fixed.                                                                                                                                                                                                                                                 |
 | Movies / Series grids    | Done   | Titles without artwork get a branded gradient poster (`PosterPlaceholderDrawable`), not a clapperboard icon.                                                                                                                                                                                              |
-| Movie / Series details   | Polish | Branded cover instead of the clapperboard and no "0.0" rating badge are done. Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                  |
+| Movie / Series details   | Polish | Branded cover instead of the clapperboard and no "0.0" rating badge are done. Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                   |
 | Search                   | Done   | Keyboard waits for OK on TV; recent searches as chips. Next: suggestions from popular/new content.                                                                                                                                                                                                        |
 | Favorites                | Done   | Crash on open fixed; accent chips.                                                                                                                                                                                                                                                                        |
 | Settings                 | Polish | Codex grouped Interface and Player into cards; rail previews panels on focus. Next: merge "current server" and "saved servers" (the active server is listed twice), larger type (≥15 sp body on TV), move rarely used options (buffer, hardware acceleration, external player) under an "Advanced" group. |
@@ -77,7 +77,7 @@ P1 — the user-visible plan
 1. Settings simplification (see table). Use existing preference stores only.
 2. Settings: move rarely used options under an "Advanced" group.
 3. Player: live now/next and pause info card.
-4. Details: plot length control and branded poster placeholders.
+4. Details: plot length control.
 
 P2 — platform
 

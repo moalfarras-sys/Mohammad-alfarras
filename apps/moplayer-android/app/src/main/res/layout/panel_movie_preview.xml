@@ -1,31 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Library preview (Movies and Series share it). A cinematic card: the title's backdrop, its
+  poster overlapping the backdrop with the title beside it, metadata chips (rating, year,
+  duration), genre, plot, credits and the actions. Every view id below is bound by
+  MoviesActivity and SeriesActivity.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/previewPanel"
-    android:layout_width="204dp"
+    android:layout_width="@dimen/browse_preview_width"
     android:layout_height="match_parent"
+    android:layout_marginTop="@dimen/spacing_12"
+    android:layout_marginEnd="@dimen/spacing_12"
+    android:layout_marginBottom="@dimen/spacing_12"
     android:background="@drawable/bg_cinematic_surface"
+    android:clipToOutline="true"
     android:tag="appearance_panel"
     android:visibility="gone"
     tools:visibility="visible">
 
-    <!-- Backdrop Image with Blur Effect -->
-    <ImageView
-        android:id="@+id/ivPreviewBackdrop"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:alpha="0.12"
-        android:scaleType="centerCrop"
-        tools:ignore="ContentDescription" />
-
-    <!-- Gradient Overlay -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/bg_movie_detail_gradient" />
-
-    <!-- Content ScrollView -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -35,28 +29,40 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="10dp">
+            android:orientation="vertical">
 
-            <!-- Large Poster with Glow -->
+            <!-- Backdrop -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal">
+                android:layout_height="@dimen/browse_hero_height">
 
-                <!-- Glow Effect -->
+                <ImageView
+                    android:id="@+id/ivPreviewBackdrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    tools:ignore="ContentDescription" />
+
                 <View
-                    android:layout_width="142dp"
-                    android:layout_height="210dp"
-                    android:layout_gravity="center"
-                    android:alpha="0.6"
-                    android:background="@drawable/bg_poster_glow" />
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_browse_hero_scrim" />
 
-                <!-- Poster Card -->
+            </FrameLayout>
+
+            <!-- Poster overlapping the backdrop, title beside it -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/browse_preview_overlap"
+                android:gravity="bottom"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
                 <androidx.cardview.widget.CardView
-                    android:layout_width="128dp"
-                    android:layout_height="192dp"
-                    android:layout_gravity="center"
+                    android:layout_width="@dimen/browse_preview_poster_width"
+                    android:layout_height="@dimen/browse_preview_poster_height"
+                    app:cardBackgroundColor="#14FFFFFF"
                     app:cardCornerRadius="10dp"
                     app:cardElevation="10dp">
 
@@ -65,17 +71,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/ic_content_placeholder"
                         tools:ignore="ContentDescription" />
 
-                    <!-- Continue Watching Progress -->
+                    <!-- Continue watching -->
                     <FrameLayout
                         android:id="@+id/progressOverlay"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="bottom"
-                        android:background="#CC000000"
-                        android:padding="8dp"
+                        android:background="#B3000000"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="5dp"
                         android:visibility="gone"
                         tools:visibility="visible">
 
@@ -92,45 +98,51 @@
 
                 </androidx.cardview.widget.CardView>
 
-            </FrameLayout>
+                <TextView
+                    android:id="@+id/tvPreviewTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/ui_body_medium"
+                    android:lineSpacingMultiplier="1.05"
+                    android:maxLines="3"
+                    android:shadowColor="#CC000000"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/htc_text_primary"
+                    android:textSize="@dimen/browse_title_size"
+                    android:textStyle="bold"
+                    tools:text="The Dark Knight" />
 
-            <!-- Title -->
-            <TextView
-                android:id="@+id/tvPreviewTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="2"
-                android:textColor="@color/htc_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                tools:text="The Dark Knight" />
+            </LinearLayout>
 
-            <!-- Meta Row -->
+            <!-- Rating, year, duration -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:orientation="horizontal">
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
 
-                <!-- Rating Badge -->
                 <LinearLayout
                     android:id="@+id/ratingBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_rating_badge_premium"
-                    android:gravity="center"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
                     android:visibility="gone"
                     tools:visibility="visible">
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
                         android:src="@drawable/ic_star"
                         app:tint="@color/htc_accent_gold"
                         tools:ignore="ContentDescription" />
@@ -141,198 +153,206 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:textColor="@color/htc_text_primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/browse_meta_size"
                         android:textStyle="bold"
                         tools:text="8.5" />
 
                 </LinearLayout>
 
-                <!-- Year -->
                 <TextView
                     android:id="@+id/tvPreviewYear"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:tag="accent_text"
-                    android:textColor="@color/cinematic_cyan"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_browse_chip"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/htc_text_primary"
+                    android:textSize="@dimen/browse_meta_size"
                     android:visibility="gone"
                     tools:text="2008"
                     tools:visibility="visible" />
 
-                <!-- Duration -->
                 <TextView
                     android:id="@+id/tvPreviewDuration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:textColor="@color/htc_text_secondary"
-                    android:textSize="9sp"
+                    android:background="@drawable/bg_browse_chip"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/htc_text_primary"
+                    android:textSize="@dimen/browse_meta_size"
                     android:visibility="gone"
-                    tools:text="2h 32min"
+                    tools:text="2h 32m"
                     tools:visibility="visible" />
 
             </LinearLayout>
 
-            <!-- Genre -->
             <TextView
                 android:id="@+id/tvPreviewGenre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="10dp"
                 android:ellipsize="end"
-                android:gravity="center"
                 android:maxLines="1"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="9sp"
+                android:paddingHorizontal="14dp"
+                android:tag="accent_text"
+                android:textAlignment="viewStart"
+                android:textColor="@color/cinematic_cyan"
+                android:textSize="@dimen/browse_meta_size"
                 android:visibility="gone"
-                tools:text="Action, Crime, Drama"
+                tools:text="Action · Crime · Drama"
                 tools:visibility="visible" />
 
-            <!-- Plot/Description -->
             <TextView
                 android:id="@+id/tvPreviewPlot"
-                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
-                android:lineSpacingMultiplier="1.15"
-                android:maxLines="3"
+                android:lineSpacingMultiplier="1.22"
+                android:maxLines="6"
+                android:paddingHorizontal="14dp"
+                android:textAlignment="viewStart"
                 android:textColor="@color/htc_text_secondary"
-                android:textSize="9sp"
+                android:textSize="@dimen/browse_plot_size"
                 android:visibility="gone"
                 tools:text="When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice."
                 tools:visibility="visible" />
 
-            <!-- Director -->
             <TextView
                 android:id="@+id/tvPreviewDirector"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:textAlignment="viewStart"
                 android:textColor="@color/htc_text_tertiary"
-                android:textSize="9sp"
+                android:textSize="@dimen/browse_credit_size"
                 android:visibility="gone"
                 tools:text="Director: Christopher Nolan"
                 tools:visibility="visible" />
 
-            <!-- Cast -->
             <TextView
                 android:id="@+id/tvPreviewCast"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="2"
+                android:paddingHorizontal="14dp"
+                android:textAlignment="viewStart"
                 android:textColor="@color/htc_text_tertiary"
-                android:textSize="9sp"
+                android:textSize="@dimen/browse_credit_size"
                 android:visibility="gone"
-                tools:text="Cast: Christian Bale, Heath Ledger, Aaron Eckhart, Michael Caine"
+                tools:text="Cast: Christian Bale, Heath Ledger, Aaron Eckhart"
                 tools:visibility="visible" />
 
-            <!-- Release Date -->
             <TextView
                 android:id="@+id/tvPreviewReleaseDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
+                android:paddingHorizontal="14dp"
+                android:textAlignment="viewStart"
                 android:textColor="@color/htc_text_tertiary"
-                android:textSize="8sp"
+                android:textSize="@dimen/browse_credit_size"
                 android:visibility="gone"
-                tools:text="Release Date: July 18, 2008"
-                tools:visibility="visible" />
+                tools:text="Release date: 2008-07-18" />
 
-            <!-- Spacer -->
+            <!-- Pushes the actions to the bottom of the panel when the text is short -->
             <View
                 android:layout_width="match_parent"
-                android:layout_height="8dp" />
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="12dp" />
 
-            <!-- Action Buttons -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingBottom="14dp">
 
-                <!-- Play Button -->
                 <Button
                     android:id="@+id/btnPreviewPlay"
                     android:layout_width="match_parent"
-                    android:layout_height="38dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_button_play"
-                    app:backgroundTint="@null"
-                    android:drawablePadding="8dp"
                     android:drawableStart="@drawable/ic_play"
+                    android:drawablePadding="8dp"
                     android:drawableTint="@color/htc_pure_black"
                     android:focusable="true"
+                    android:paddingHorizontal="16dp"
                     android:tag="dynamic_button"
                     android:text="@string/preview_play"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_pure_black"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
 
-                <!-- Resume Button -->
                 <Button
                     android:id="@+id/btnPreviewResume"
                     android:layout_width="match_parent"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
                     android:background="@drawable/bg_button_secondary"
-                    app:backgroundTint="@null"
-                    android:drawablePadding="6dp"
                     android:drawableStart="@drawable/ic_play"
+                    android:drawablePadding="6dp"
                     android:drawableTint="@color/htc_text_primary"
                     android:focusable="true"
+                    android:paddingHorizontal="14dp"
                     android:tag="secondary_button"
                     android:text="@string/preview_resume"
                     android:textAllCaps="false"
                     android:textColor="@color/htc_text_primary"
-                    android:textSize="11sp"
+                    android:textSize="13sp"
                     android:visibility="gone"
+                    app:backgroundTint="@null"
                     tools:visibility="visible" />
 
-                <!-- Action Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <!-- Favorite Button -->
                     <ImageButton
                         android:id="@+id/btnPreviewFavorite"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
                         android:background="@drawable/bg_button_icon"
                         android:contentDescription="@string/movie_add_favorite"
                         android:focusable="true"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_favorite_border"
                         android:tag="living_control"
                         app:tint="@color/htc_text_primary" />
 
-                    <!-- Trailer Button -->
                     <Button
                         android:id="@+id/btnPreviewTrailer"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_secondary"
-                        app:backgroundTint="@null"
-                        android:drawablePadding="5dp"
                         android:drawableStart="@drawable/ic_play"
+                        android:drawablePadding="5dp"
                         android:drawableTint="@color/htc_text_primary"
                         android:focusable="true"
+                        android:paddingHorizontal="12dp"
                         android:tag="secondary_button"
                         android:text="@string/preview_trailer"
                         android:textAllCaps="false"
                         android:textColor="@color/htc_text_primary"
-                        android:textSize="10sp"
+                        android:textSize="12sp"
                         android:visibility="gone"
+                        app:backgroundTint="@null"
                         tools:visibility="visible" />
 
                 </LinearLayout>

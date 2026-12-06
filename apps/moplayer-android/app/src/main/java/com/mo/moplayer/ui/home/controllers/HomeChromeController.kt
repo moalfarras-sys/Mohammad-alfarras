@@ -3,6 +3,7 @@ package com.mo.moplayer.ui.home.controllers
 import com.mo.moplayer.ui.living.sky.SkyConditions
 import com.mo.moplayer.ui.living.sky.SkyLayer
 import com.mo.moplayer.ui.living.sky.SkyQuality
+import com.mo.moplayer.ui.living.sky.SkyQualityPolicy
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Handler
@@ -344,14 +345,12 @@ class HomeChromeController(
             else -> false
         }
         val layer = if (photo) SkyLayer.WEATHER_ONLY else SkyLayer.FULL
-        val animated = !state.reduceMotion &&
-            (state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS)
-        val quality = when {
-            !animated -> SkyQuality.STATIC
-            effectiveQuality == WeatherService.EFFECT_QUALITY_HIGH -> SkyQuality.HIGH
-            effectiveQuality == WeatherService.EFFECT_QUALITY_LOW -> SkyQuality.LOW
-            else -> SkyQuality.MEDIUM
-        }
+        val quality = SkyQualityPolicy.resolve(
+            configuredQuality = state.quality,
+            tier = DevicePerformance.tier(activity),
+            motionAllowed = !state.reduceMotion,
+            livingMode = state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS
+        )
         sky.setRendering(layer, quality, lightning = !state.disableLightning)
         sky.setBaseColor(state.mode.background)
         sky.visibility = if (showSky) View.VISIBLE else View.GONE

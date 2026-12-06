@@ -423,16 +423,16 @@ class LoginActivity : AppCompatActivity() {
                     else -> false
                 }
                 val layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL
-                val animated = !reducedVisuals && !reduceMotion &&
-                    (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS)
+                val skyQuality = com.mo.moplayer.ui.living.sky.SkyQualityPolicy.resolve(
+                    configuredQuality = quality,
+                    tier = com.mo.moplayer.util.DevicePerformance.tier(this@LoginActivity),
+                    motionAllowed = !reducedVisuals && !reduceMotion,
+                    livingMode = appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS
+                )
+                val animated = skyQuality != com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
                 binding.loginSky.setRendering(
                     layer = layer,
-                    quality = when {
-                        !animated -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
-                        effective == WeatherService.EFFECT_QUALITY_HIGH -> com.mo.moplayer.ui.living.sky.SkyQuality.HIGH
-                        effective == WeatherService.EFFECT_QUALITY_LOW -> com.mo.moplayer.ui.living.sky.SkyQuality.LOW
-                        else -> com.mo.moplayer.ui.living.sky.SkyQuality.MEDIUM
-                    },
+                    quality = skyQuality,
                     lightning = !disableLightning
                 )
                 binding.loginSky.setBaseColor(appearance.background)

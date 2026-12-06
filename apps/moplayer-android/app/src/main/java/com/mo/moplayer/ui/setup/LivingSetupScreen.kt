@@ -70,6 +70,7 @@ import com.mo.moplayer.ui.living.sky.LivingSkyState
 import com.mo.moplayer.ui.living.sky.SkyConditions
 import com.mo.moplayer.ui.living.sky.SkyLayer
 import com.mo.moplayer.ui.living.sky.SkyQuality
+import com.mo.moplayer.ui.living.sky.SkyQualityPolicy
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.DisplayScale
 import com.mo.moplayer.util.PlayerPreferences
@@ -116,14 +117,14 @@ internal fun LivingSetupScreen(
     sky.layer = SkyLayer.FULL
     sky.lightning = draft.lightning
     sky.baseColor = draft.mode.background
-    sky.quality = when {
-        calm || !draft.weatherEnabled -> SkyQuality.STATIC
-        draft.effects == WeatherService.EFFECT_QUALITY_LOW -> SkyQuality.LOW
-        draft.effects == WeatherService.EFFECT_QUALITY_HIGH -> SkyQuality.HIGH
-        draft.effects == WeatherService.EFFECT_QUALITY_AUTO && tier == DevicePerformance.Tier.HIGH -> SkyQuality.HIGH
-        draft.effects == WeatherService.EFFECT_QUALITY_AUTO && tier == DevicePerformance.Tier.LOW -> SkyQuality.LOW
-        else -> SkyQuality.MEDIUM
-    }
+    // The preview moves exactly as Home will (SkyQualityPolicy), so setup never promises motion
+    // that a low-tier TV will not show.
+    sky.quality = if (!draft.weatherEnabled) SkyQuality.STATIC else SkyQualityPolicy.resolve(
+        configuredQuality = draft.effects,
+        tier = tier,
+        motionAllowed = !calm,
+        livingMode = true
+    )
     LaunchedEffect(preview) { if (preview == SkyPreview.RAIN || preview == SkyPreview.STORM) sky.triggerWiper() }
 
     LivingTheme(accent, draft.mode, draft.motion) {

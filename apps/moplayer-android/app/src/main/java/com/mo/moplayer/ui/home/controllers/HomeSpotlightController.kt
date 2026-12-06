@@ -488,6 +488,8 @@ class HomeSpotlightController(
 
     private fun startDriftIfAppropriate(type: ContentType?) {
         if (!canAnimate() || type == ContentType.CHANNEL || type == null) return
+        // The endless zoom redraws the artwork every frame; low-tier TVs need an idle screen.
+        if (com.mo.moplayer.util.DevicePerformance.isLow(activity)) return
         stopDrift()
         driftAnimator = ValueAnimator.ofFloat(1.0f, 1.055f).apply {
             duration = 14_000L

@@ -361,7 +361,7 @@ class SeriesDetailActivity : BaseTvActivity() {
                 } else {
                     normalBinding?.apply {
                         tvSeriesTitle.text = it.name
-                        tvRating.text = String.format(Locale.ROOT, "%.1f", it.rating ?: 0.0)
+                        bindRating(tvRating, it.rating)
                         tvYear.text = it.releaseDate ?: ""
                         tvGenre.text = it.genre ?: ""
                         tvPlot.text = it.plot ?: ""

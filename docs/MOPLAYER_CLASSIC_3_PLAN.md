@@ -7,7 +7,7 @@ binding engineering rules. This file is the product plan: where 3.0 stands, what
 and how to verify it.
 
 Last updated: 2026-12-06. Branch: `feat/classic-compose-design` (local, not pushed).
-Version in source: `3.0.0-rc4` / code 32 (installed on the TCL TV). Public release is still 2.5.1 / code 26; nothing
+Version in source: `3.0.0-rc5` / code 33 (installed on the TCL TV). Public release is still 2.5.1 / code 26; nothing
 in this plan has been published to the website, Play or Supabase release rows.
 
 ## 1. Product direction

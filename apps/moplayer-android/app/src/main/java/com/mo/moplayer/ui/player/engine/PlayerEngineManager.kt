@@ -39,6 +39,9 @@ class PlayerEngineManager internal constructor(
             return primaryEngine ?: preferredEngine().also { primaryEngine = it }
         }
 
+    /** Live output formats of the active provider (`ts`, `m3u8`); null when unknown. */
+    var liveAllowedFormats: Set<String>? = null
+
     val isFallbackActive: Boolean get() = fallbackActive
     val isUsingVlc: Boolean
         get() = vlcDelegate.isInitialized() && primaryEngine === vlcDelegate.value

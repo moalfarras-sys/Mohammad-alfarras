@@ -193,6 +193,7 @@
             <!-- Plot/Description -->
             <TextView
                 android:id="@+id/tvPreviewPlot"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

@@ -182,7 +182,6 @@ class LoginActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
         lifecycleScope.launch {
             val (safeMode, hasSavedSession) = withContext(Dispatchers.IO) {
@@ -202,6 +201,7 @@ class LoginActivity : AppCompatActivity() {
 
             binding = ActivityLoginBinding.inflate(layoutInflater)
             setContentView(binding.root)
+            window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
             setupHtcBackground()
             setupUI()

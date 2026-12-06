@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.MoPlayer.Splash" parent="Theme.MoPlayer.LaunchBase">
+        <item name="android:windowSplashScreenBackground">#F1E9EA</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/classic_launcher_mark</item>
+    </style>
+</resources>

@@ -124,6 +124,7 @@
 
         <TextView
             android:id="@+id/tvLoginTitle"
+            android:textAlignment="viewStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/login_clean_title_margin_top"
@@ -766,7 +767,7 @@
         android:id="@+id/loadingOverlayClean"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/bg_loading_clean"
+        android:background="@drawable/classic_cinema_plate"
         android:clickable="true"
         android:elevation="10dp"
         android:focusable="true"
@@ -787,15 +788,15 @@
                 android:id="@+id/loadingLogoClean"
                 android:layout_width="@dimen/login_clean_loading_logo_size"
                 android:layout_height="@dimen/login_clean_loading_logo_size"
-                android:background="@drawable/bg_login_logo_ring">
+                android:background="@android:color/transparent">
 
                 <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:layout_gravity="center"
                     android:contentDescription="@string/cd_logo"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/moplayer_brand_logo_new" />
+                    android:src="@drawable/classic_launch_logo" />
             </FrameLayout>
 
             <ProgressBar
@@ -804,7 +805,7 @@
                 android:layout_width="72dp"
                 android:layout_height="72dp"
                 android:layout_marginTop="26dp"
-                android:indeterminateTint="@color/login_white" />
+                android:indeterminateTint="#28358D" />
 
             <TextView
                 android:id="@+id/tvMarketingTextClean"
@@ -817,7 +818,7 @@
                 android:shadowRadius="10"
                 android:text="@string/marketing_connecting"
                 android:textAlignment="center"
-                android:textColor="@color/login_white"
+                android:textColor="#192656"
                 android:textSize="@dimen/login_marketing_text_size" />
         </LinearLayout>
     </FrameLayout>

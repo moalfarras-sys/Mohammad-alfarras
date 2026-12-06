@@ -85,6 +85,7 @@
             <!-- Title -->
             <TextView
                 android:id="@+id/tvSeriesTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -159,6 +160,7 @@
             <!-- Plot -->
             <TextView
                 android:id="@+id/tvPlot"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"

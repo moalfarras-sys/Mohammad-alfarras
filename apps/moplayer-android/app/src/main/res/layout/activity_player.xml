@@ -90,6 +90,7 @@
 
             <TextView
                 android:id="@+id/tvTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -594,6 +595,7 @@
 
                 <TextView
                     android:id="@+id/tvNextEpisodeEyebrow"
+                    android:textAlignment="viewStart"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
@@ -604,6 +606,7 @@
 
                 <TextView
                     android:id="@+id/tvNextEpisodeTitle"
+                    android:textAlignment="viewStart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -686,6 +689,7 @@
 
             <TextView
                 android:id="@+id/tvOptionSheetTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/cinematic_text_primary"
@@ -733,6 +737,7 @@
 
             <TextView
                 android:id="@+id/tvCurrentProgram"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -742,6 +747,7 @@
 
             <TextView
                 android:id="@+id/tvNextProgram"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

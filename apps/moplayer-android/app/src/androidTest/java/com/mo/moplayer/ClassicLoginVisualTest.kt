@@ -62,6 +62,17 @@ class ClassicLoginVisualTest {
                     }
                 }
             }
+            // QR activation shares the entry design; capture it in both languages.
+            for (language in listOf("en", "ar")) {
+                DisplayScale.setLanguage(context, language)
+                val activation = Intent(context, com.mo.moplayer.ui.activation.DeviceActivationActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                ActivityScenario.launch<com.mo.moplayer.ui.activation.DeviceActivationActivity>(activation).use { scenario ->
+                    SystemClock.sleep(6_000)
+                    scenario.onActivity { assertNotNull("Activation lost remote focus", it.currentFocus) }
+                    capture(context, args, "activation-$language")
+                }
+            }
         } finally {
             DisplayScale.setLanguage(context, previousLanguage)
         }

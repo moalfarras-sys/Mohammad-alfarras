@@ -539,7 +539,7 @@
     
     
     <string name="archive_title">TV Archive</string>
-    <string name="archive_days_available">%d days archive available</string>
+    <string name="archive_days_available">Catch-up available for %d days</string>
     <string name="archive_no_programs">No programs available for this day</string>
     <string name="today">Today</string>
     <string name="duration_minutes">%d min</string>
@@ -1116,4 +1116,5 @@
     <string name="pack_iris">Royal iris</string>
     <string name="pack_mono">Mono</string>
     <string name="search_recent_title">Recent searches</string>
+    <string name="source_import_summary">%1$s · %2$d live · %3$d movies · %4$d series</string>
 </resources>

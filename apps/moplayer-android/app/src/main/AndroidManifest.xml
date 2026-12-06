@@ -47,7 +47,7 @@
     <application
         android:name=".MoPlayerApp"
         android:allowBackup="false"
-        android:banner="@drawable/app_banner"
+        android:banner="@mipmap/classic_tv_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:hardwareAccelerated="true"

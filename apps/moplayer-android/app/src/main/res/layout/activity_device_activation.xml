@@ -73,6 +73,7 @@
 
             <TextView
                 android:id="@+id/tvActivationTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activation_title_margin_top"

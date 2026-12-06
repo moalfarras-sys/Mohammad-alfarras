@@ -96,6 +96,15 @@ class SourceStatusAdapter(
                 "ERROR" -> context.getString(R.string.source_status_error)
                 else -> context.getString(R.string.source_status_idle)
             }
+            // A successful import stores an English sentence for logs; show localized counts instead.
+            if (state.lastStatus.equals("SUCCESS", ignoreCase = true) &&
+                (state.totalChannels + state.totalMovies + state.totalSeries) > 0
+            ) {
+                return context.getString(
+                    R.string.source_import_summary,
+                    statusLabel, state.totalChannels, state.totalMovies, state.totalSeries
+                )
+            }
             return if (state.lastError.isNullOrBlank()) {
                 statusLabel
             } else {

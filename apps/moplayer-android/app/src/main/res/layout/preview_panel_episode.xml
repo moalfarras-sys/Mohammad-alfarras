@@ -79,6 +79,7 @@
             <!-- Series Title -->
             <TextView
                 android:id="@+id/tvSeriesTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/htc_text_primary"
@@ -115,6 +116,7 @@
 
                 <TextView
                     android:id="@+id/tvEpisodeTitle"
+                    android:textAlignment="viewStart"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
@@ -194,6 +196,7 @@
             <!-- Episode Plot -->
             <TextView
                 android:id="@+id/tvEpisodePlot"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

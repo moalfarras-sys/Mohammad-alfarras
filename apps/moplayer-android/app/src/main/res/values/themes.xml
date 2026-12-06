@@ -46,7 +46,9 @@
         <item name="fontFamily">@font/ui_body_regular</item>
     </style>
 
-    <style name="Theme.MoPlayer.Splash" parent="Theme.MoPlayer">
+    <style name="Theme.MoPlayer.Splash" parent="Theme.MoPlayer.LaunchBase" />
+
+    <style name="Theme.MoPlayer.LaunchBase" parent="Theme.MoPlayer">
         <item name="android:windowBackground">@drawable/bg_splash_screen</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowFullscreen">true</item>

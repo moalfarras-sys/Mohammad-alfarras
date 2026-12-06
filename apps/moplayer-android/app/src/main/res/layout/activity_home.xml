@@ -396,6 +396,7 @@
 
             <TextView
                 android:id="@+id/tvPreviewTitle"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -486,6 +487,7 @@
 
             <TextView
                 android:id="@+id/tvPreviewDescription"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_8"
@@ -681,6 +683,7 @@
                         android:textSize="11sp" />
                     <TextView
                         android:id="@+id/spotlightTitle"
+                        android:textAlignment="viewStart"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
@@ -710,6 +713,7 @@
                         tools:visibility="visible" />
                     <TextView
                         android:id="@+id/spotlightPlot"
+                        android:textAlignment="viewStart"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"

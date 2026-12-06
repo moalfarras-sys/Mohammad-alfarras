@@ -407,7 +407,7 @@ data class LiveMatchData(
     val displayTime: String
         get() {
             val date = Date(timestamp * 1000)
-            val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val sdf = SimpleDateFormat("HH:mm", Locale.ROOT)
             return sdf.format(date)
         }
 }

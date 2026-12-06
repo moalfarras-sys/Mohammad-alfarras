@@ -52,7 +52,7 @@ class EpgTimeRulerView @JvmOverloads constructor(
     private val nowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = now }
     private val nowPath = Path()
 
-    private val hm = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val hm = SimpleDateFormat("HH:mm", Locale.ROOT)
 
     fun setAccentColor(color: Int) {
         if (accent == color) return

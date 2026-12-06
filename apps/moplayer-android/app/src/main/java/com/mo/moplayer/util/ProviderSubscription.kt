@@ -61,7 +61,7 @@ object ProviderSubscription {
         val trimmed = value?.trim().orEmpty()
         val millis = parseProviderDateMillis(trimmed)
         if (millis != null) {
-            return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+            return SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(millis))
         }
         return trimmed.take(16)
     }

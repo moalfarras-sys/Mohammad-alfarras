@@ -34,7 +34,7 @@ class EpgTimelineView @JvmOverloads constructor(
     private val divider = ContextCompat.getColor(context, R.color.liquid_divider)
     private var timeLabelTextColor = android.graphics.Color.BLACK
     
-    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val timeFormat = SimpleDateFormat("HH:mm", Locale.ROOT)
     private val labelBounds = Rect()
     private val labelGap = resources.displayMetrics.density * 8f
     private val hourLabels = List(24) { hour -> String.format(Locale.ROOT, "%02d:00", hour) }

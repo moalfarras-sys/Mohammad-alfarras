@@ -24,10 +24,7 @@ internal class PosterImageBinder(private val image: ImageView) {
 
     private var placeholder: android.graphics.drawable.Drawable? = null
 
-    /**
-     * [title] picks the branded cover shown while loading and when the provider has no artwork.
-     * The cover leaves the title out because every card using this binder prints it as a caption.
-     */
+    /** [title] picks the branded cover shown while loading and when the provider has no artwork. */
     fun bind(id: String?, posterUrl: String?, title: String? = null) {
         if (hasBinding && itemId == id && url == posterUrl) return
         clearRequest()

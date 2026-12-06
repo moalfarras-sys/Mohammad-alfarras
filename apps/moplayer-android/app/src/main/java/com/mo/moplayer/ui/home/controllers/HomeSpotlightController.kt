@@ -201,7 +201,7 @@ class HomeSpotlightController(
             lastLoadedPosterUrl = null
             lastLoadedType = null
             stopDrift()
-            clearActiveGlideTarget()
+            releaseSpotlightArt()
             if (binding.btnSpotlightPill.isVisible) {
                 binding.btnSpotlightPill.isVisible = false
                 onFocusMapDirty()

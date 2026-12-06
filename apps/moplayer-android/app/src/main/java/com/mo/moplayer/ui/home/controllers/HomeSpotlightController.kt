@@ -58,7 +58,15 @@ class HomeSpotlightController(
     private var debounceJob: Job? = null
     private var enrichJob: Job? = null
     private var driftAnimator: ValueAnimator? = null
-    private var activeGlideTarget: CustomTarget<Drawable>? = null
+    /**
+     * Glide owns the bitmap behind each target: once a target is cleared its bitmap returns to
+     * the pool and may be recycled. A target is therefore only cleared after no view draws its
+     * drawable any more; clearing it earlier crashed Home on 2 GB TVs with
+     * "Canvas: trying to use a recycled bitmap" when the screen was drawn again.
+     */
+    private var activeGlideTarget: CustomTarget<Drawable>? = null // loading, not on screen yet
+    private var shownGlideTarget: CustomTarget<Drawable>? = null // owns spotlightArt's drawable
+    private var fadingGlideTarget: CustomTarget<Drawable>? = null // owns spotlightArtBack's drawable
     private var activeRequestSeq: Long = 0L
     private var lastLoadedPosterUrl: String? = null
     private var lastLoadedType: ContentType? = null

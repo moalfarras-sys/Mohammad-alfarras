@@ -18,6 +18,7 @@ import com.mo.moplayer.R
 import com.mo.moplayer.databinding.ActivitySeriesDetailBinding
 import com.mo.moplayer.databinding.ActivitySeriesDetailTvBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.PosterPlaceholderDrawable
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.adapters.EpisodeAdapter
 import com.mo.moplayer.ui.series.adapters.SeasonAdapter
@@ -178,21 +179,20 @@ class SeriesDetailActivity : BaseTvActivity() {
             viewModel.series.value?.let { series ->
                 tvSeriesTitle.text = series.name
                 tvYear.text = series.releaseDate ?: ""
-                tvRating.text = String.format(Locale.ROOT, "%.1f", series.rating ?: 0.0)
+                bindRating(tvRating, series.rating)
 
-                // Load series poster
+                // Without artwork Glide shows the branded cover (a null model uses error()).
                 if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                    val cover = PosterPlaceholderDrawable(series.name)
                     Glide.with(this@SeriesDetailActivity)
-                            .load(series.cover)
-                            .placeholder(R.drawable.ic_content_placeholder)
+                            .load(series.cover?.takeIf { it.isNotEmpty() })
+                            .placeholder(cover)
+                            .error(cover)
                             .into(ivSeriesPoster)
-                }
-
-                // Load episode thumbnail
-                if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
                     Glide.with(this@SeriesDetailActivity)
-                            .load(episode.thumbnail ?: series.cover)
-                            .placeholder(R.drawable.ic_content_placeholder)
+                            .load((episode.thumbnail ?: series.cover)?.takeIf { it.isNotEmpty() })
+                            .placeholder(cover)
+                            .error(cover)
                             .into(ivPreviewThumbnail)
                 }
             }

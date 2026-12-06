@@ -358,7 +358,7 @@ class PlayerActivity : BaseTvActivity() {
             }
 
             binding.root.post {
-                if (useExoPlayerPrimary) {
+                if (useExoPlayerPrimary || liveNeedsMedia3()) {
                     initPlaybackEngine()
                 } else {
                     // Legacy VLC path (default): preserve all existing behavior

@@ -217,7 +217,13 @@ private fun NavigationRow(vm: LivingSetupViewModel, tier: DevicePerformance.Tier
         Spacer(Modifier.weight(1f))
         LivingButton(stringResource(R.string.living_setup_skip), onClick = onSkip)
         if (step == SetupStep.READY) {
-            LivingButton(stringResource(R.string.living_setup_finish), primary = true) { onFinish(vm.draft) }
+            // The summary has nothing to focus, so the finish button takes focus on arrival.
+            val finish = remember { FocusRequester() }
+            LivingButton(stringResource(R.string.living_setup_finish), Modifier.focusRequester(finish), primary = true) { onFinish(vm.draft) }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                runCatching { finish.requestFocus() }
+            }
         } else {
             val pinMissing = step == SetupStep.PARENTAL && vm.draft.parental && !vm.draft.pinAlreadySet && vm.draft.newPin == null
             LivingButton(stringResource(R.string.living_setup_next), primary = true, enabled = !pinMissing) {

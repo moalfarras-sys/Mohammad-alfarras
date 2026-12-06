@@ -71,6 +71,16 @@ P0 — correctness on real devices
 2. Re-measure Home navigation frames on the TCL TV after each visual change
    (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). Last: median 22 ms,
    p90 44 ms.
+3. **CI: the Android TV API 36 jobs die in the Living Sky visual tests.** Since
+   2026-12-06 the SwiftShader emulator in "Native App Quality" disappears about 10 s into
+   `ClassicHomeVisualTest` (or `ClassicLoginVisualTest`); `main`'s unchanged code fails the
+   same way, while the same jobs passed the night before. The uploaded
+   `classic-logcat-36.txt` just stops: no app exception, ANR or low-memory kill. Pro passes
+   on the same emulator and every real-GPU run passes (51/51), so the emulator's software
+   renderer is crashing on a live sky scene that depends on the runner's real time and
+   weather (night runs passed, morning runs fail). `-gpu swiftshader_indirect` did not
+   help. Fix by making CI scenes deterministic, e.g. a test runner that pins weather and
+   uses the STATIC sky when the GLES renderer is SwiftShader, then require these jobs again.
 
 P1 — the user-visible plan
 

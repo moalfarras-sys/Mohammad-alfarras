@@ -350,7 +350,8 @@ class SettingsActivity : BaseTvActivity() {
             binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
             binding.switchAnimationEnabled.isChecked = allowAnim
             binding.switchWeatherEnabled.isChecked = true
-            binding.switchAutoCityWallpaper.isChecked = true
+            setCityWallpaperSwitch(true)
+            launch { backgroundManager.refreshCityWallpaper(force = false) }
             applyThemeToViews(accentColor)
             Toast.makeText(this@SettingsActivity, getString(R.string.setup_preset_applied), Toast.LENGTH_SHORT).show()
         }
@@ -1085,7 +1086,7 @@ class SettingsActivity : BaseTvActivity() {
                         binding.tvBackgroundValue.text = selected.second
                         if (selected.first == BackgroundManager.THEME_CITY_WALLPAPER) {
                             backgroundManager.setAutoCityWallpaperEnabled(true)
-                            binding.switchAutoCityWallpaper.isChecked = true
+                            setCityWallpaperSwitch(true)
                             backgroundManager.refreshCityWallpaper(force = true)
                         }
                     }

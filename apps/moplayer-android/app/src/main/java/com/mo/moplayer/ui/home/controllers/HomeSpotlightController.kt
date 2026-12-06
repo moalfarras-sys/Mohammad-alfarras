@@ -190,11 +190,7 @@ class HomeSpotlightController(
         enrichJob?.cancel()
         enrichJob = null
         stopDrift()
-        clearActiveGlideTarget()
-        if (GlideHelper.isValidContextForGlide(activity)) {
-            Glide.with(activity).clear(binding.spotlightArtBack)
-            Glide.with(activity).clear(binding.spotlightArt)
-        }
+        releaseSpotlightArt()
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {

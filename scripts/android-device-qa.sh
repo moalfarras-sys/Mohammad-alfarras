@@ -71,4 +71,7 @@ if [[ "$ready" != true ]]; then
   echo 'Timed out waiting for boot, package manager, input and settings services.' >&2
   exit 1
 fi
+"$sdk/platform-tools/adb" -s "$serial" logcat -c >/dev/null 2>&1 || true
+"$sdk/platform-tools/adb" -s "$serial" logcat -v threadtime > "$logcat_file" 2>&1 &
+logcat_pid=$!
 ANDROID_SERIAL="$serial" node scripts/run-gradle.mjs "$product" "$connected_task" --max-workers=2

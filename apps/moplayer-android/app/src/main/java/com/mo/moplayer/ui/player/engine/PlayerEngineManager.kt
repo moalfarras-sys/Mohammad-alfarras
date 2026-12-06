@@ -112,7 +112,10 @@ class PlayerEngineManager internal constructor(
             override fun onBuffering(buffering: Boolean) = deliver { it.onBuffering(buffering) }
             override fun onPlaybackError(error: PlayerEngine.PlaybackError) {
                 if (!current()) return
-                if (exoDelegate.isInitialized() && source === exoDelegate.value && !fallbackActive && lastUrl.isNotEmpty()) {
+                val vlcMayPlay = !(isLive && LiveStreamRouting.needsMedia3(lastUrl, liveAllowedFormats))
+                if (exoDelegate.isInitialized() && source === exoDelegate.value && !fallbackActive &&
+                    lastUrl.isNotEmpty() && vlcMayPlay
+                ) {
                     val position = if (isLive) 0L else source.currentPositionMs.takeIf { it > 0 } ?: lastPosition
                     generation++
                     unbindCallback()
@@ -121,7 +124,7 @@ class PlayerEngineManager internal constructor(
                     selectEngine(fallback)
                     bindCallback(fallback)
                     attachCurrentView()
-                    fallback.play(lastUrl, lastTitle, position)
+                    fallback.play(urlFor(fallback, lastUrl), lastTitle, position)
                 } else {
                     deliver { it.onPlaybackError(error) }
                 }

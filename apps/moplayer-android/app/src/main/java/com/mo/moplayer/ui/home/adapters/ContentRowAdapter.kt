@@ -129,17 +129,41 @@ class ContentRowAdapter(
             }
         }
 
+        private var lastViewportWidth = -1
+        private var lastViewportHeight = -1
+        private var lastFittedItemCount = -1
+        private var lastMeasuredTitle: CharSequence? = null
+        private var lastMeasuredTitleHeight = 0
+
         /** Budget against the real viewport and font metrics, including older phone insets. */
         fun fitInViewport() {
             val viewport = recyclerView ?: return
             val available = viewport.height - viewport.paddingTop - viewport.paddingBottom
             if (available <= 0 || itemCount == 0) return
+            val viewportWidth = viewport.width
+            val titleText = binding.tvRowTitle.text
+            if (
+                viewportWidth == lastViewportWidth &&
+                available == lastViewportHeight &&
+                itemCount == lastFittedItemCount &&
+                titleText == lastMeasuredTitle
+            ) {
+                return
+            }
             val density = binding.root.resources.displayMetrics.density
             val titleMargins = binding.tvRowTitle.layoutParams as ViewGroup.MarginLayoutParams
-            binding.tvRowTitle.measure(
-                View.MeasureSpec.makeMeasureSpec((viewport.width - titleMargins.leftMargin - titleMargins.rightMargin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-            val heading = binding.tvRowTitle.measuredHeight + titleMargins.topMargin + titleMargins.bottomMargin
+            if (viewportWidth != lastViewportWidth || titleText != lastMeasuredTitle) {
+                binding.tvRowTitle.measure(
+                    View.MeasureSpec.makeMeasureSpec((viewportWidth - titleMargins.leftMargin - titleMargins.rightMargin).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                )
+                lastMeasuredTitleHeight = binding.tvRowTitle.measuredHeight
+                lastMeasuredTitle = titleText
+            }
+            lastViewportWidth = viewportWidth
+            lastViewportHeight = available
+            lastFittedItemCount = itemCount
+            val heading = lastMeasuredTitleHeight + titleMargins.topMargin + titleMargins.bottomMargin
             val padding = binding.root.paddingTop + binding.root.paddingBottom
             val railPadding = binding.rvRowItems.paddingTop + binding.rvRowItems.paddingBottom
             val preferred = (if (itemCount <= 2) 176 else 80).times(density).roundToInt()

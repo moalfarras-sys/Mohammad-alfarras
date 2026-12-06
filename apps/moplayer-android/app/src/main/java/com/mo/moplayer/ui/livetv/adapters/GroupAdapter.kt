@@ -138,6 +138,10 @@ class GroupAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         private var currentSelected: Boolean = false
+        private var lastThemeAccent: Int? = null
+        private var lastThemeAppearance: ClassicAppearance? = null
+        private var lastThemeSelected: Boolean? = null
+        private var lastFocusEffectAccent: Int? = null
 
         fun bind(item: GroupItem) {
             if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
@@ -189,41 +193,49 @@ class GroupAdapter(
             }
         }
 
-        fun applyThemeColors() {
+        fun applyThemeColors(force: Boolean = false) {
             val context = binding.root.context
             val accent = accentColor ?: ContextCompat.getColor(context, R.color.liquid_accent_primary)
             val isSelected = currentSelected
             val hasFocus = binding.groupContainer.hasFocus()
 
-            binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(accent)
-            binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
-            binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+            if (force || lastFocusEffectAccent != accent) {
+                lastFocusEffectAccent = accent
+                binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(accent)
+                binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
+                binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+            }
 
-            if (isSelected) {
-                binding.groupContainer.background = FocusStyleHelper.createCardSurface(
-                    context = context,
-                    accentColor = ColorUtils.blendARGB(appearance.cardBackground, accent, 0.28f),
-                    appearance = appearance,
-                    cornerRadiusDp = 12f
-                ).apply {
-                    setColor(ColorUtils.blendARGB(appearance.cardBackground, accent, 0.16f))
+            if (force || lastThemeAccent != accent || lastThemeAppearance != appearance || lastThemeSelected != isSelected) {
+                lastThemeAccent = accent
+                lastThemeAppearance = appearance
+                lastThemeSelected = isSelected
+                if (isSelected) {
+                    binding.groupContainer.background = FocusStyleHelper.createCardSurface(
+                        context = context,
+                        accentColor = ColorUtils.blendARGB(appearance.cardBackground, accent, 0.28f),
+                        appearance = appearance,
+                        cornerRadiusDp = 12f
+                    ).apply {
+                        setColor(ColorUtils.blendARGB(appearance.cardBackground, accent, 0.16f))
+                    }
+                    binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                    binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_secondary))
+                    ImageViewCompat.setImageTintList(binding.ivGroupIcon, ColorStateList.valueOf(accent))
+                } else {
+                    binding.groupContainer.background = FocusStyleHelper.createCardSurface(
+                        context = context,
+                        accentColor = accent,
+                        appearance = appearance,
+                        cornerRadiusDp = 12f
+                    )
+                    binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                    binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_tertiary))
+                    ImageViewCompat.setImageTintList(
+                        binding.ivGroupIcon,
+                        ColorStateList.valueOf(ContextCompat.getColor(context, R.color.liquid_text_primary))
+                    )
                 }
-                binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_secondary))
-                ImageViewCompat.setImageTintList(binding.ivGroupIcon, ColorStateList.valueOf(accent))
-            } else {
-                binding.groupContainer.background = FocusStyleHelper.createCardSurface(
-                    context = context,
-                    accentColor = accent,
-                    appearance = appearance,
-                    cornerRadiusDp = 12f
-                )
-                binding.tvGroupName.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                binding.tvChannelCount.setTextColor(ContextCompat.getColor(context, R.color.liquid_text_tertiary))
-                ImageViewCompat.setImageTintList(
-                    binding.ivGroupIcon,
-                    ColorStateList.valueOf(ContextCompat.getColor(context, R.color.liquid_text_primary))
-                )
             }
 
             if (hasFocus) {
@@ -240,8 +252,12 @@ class GroupAdapter(
             try {
                 if (hasFocus) {
                     val accent = accentColor ?: ContextCompat.getColor(binding.root.context, R.color.liquid_accent_primary)
-                    binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
-                    binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+                    if (lastFocusEffectAccent != accent) {
+                        lastFocusEffectAccent = accent
+                        binding.selectionIndicator.background = FocusStyleHelper.createSelectionIndicator(accent)
+                        binding.focusBorder.background = FocusStyleHelper.createChannelFocusBorder(accent)
+                        binding.focusGlow.background = FocusStyleHelper.createChannelFocusGlow(accent)
+                    }
                 }
 
                 val glowAlpha = if (hasFocus) 0.8f else 0f

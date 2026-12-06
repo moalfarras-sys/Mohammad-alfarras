@@ -23,6 +23,36 @@ interface ContentSearchDao {
 
     @Query(
         """
+        INSERT INTO content_search_index (uniqueId, serverId, contentId, contentType, title, subtitle, posterUrl)
+        SELECT :serverId || ':channel:' || channelId, serverId, channelId, 'channel', name, categoryId, streamIcon
+        FROM channels
+        WHERE serverId = :serverId
+        """
+    )
+    suspend fun rebuildChannelsIndex(serverId: Long)
+
+    @Query(
+        """
+        INSERT INTO content_search_index (uniqueId, serverId, contentId, contentType, title, subtitle, posterUrl)
+        SELECT :serverId || ':movie:' || movieId, serverId, movieId, 'movie', name, categoryId, streamIcon
+        FROM movies
+        WHERE serverId = :serverId
+        """
+    )
+    suspend fun rebuildMoviesIndex(serverId: Long)
+
+    @Query(
+        """
+        INSERT INTO content_search_index (uniqueId, serverId, contentId, contentType, title, subtitle, posterUrl)
+        SELECT :serverId || ':series:' || seriesId, serverId, seriesId, 'series', name, categoryId, cover
+        FROM series
+        WHERE serverId = :serverId
+        """
+    )
+    suspend fun rebuildSeriesIndex(serverId: Long)
+
+    @Query(
+        """
         SELECT rowid, * FROM content_search_index
         WHERE serverId = :serverId
           AND content_search_index MATCH :ftsQuery

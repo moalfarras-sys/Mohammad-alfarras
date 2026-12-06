@@ -48,12 +48,15 @@ import com.mo.moplayer.ui.livetv.adapters.GroupAdapter
 import com.mo.moplayer.util.LivePlaybackRetryPolicy
 import com.mo.moplayer.util.NativeVlcLoader
 import com.mo.moplayer.util.PlayerPreferences
+import com.mo.moplayer.util.VlcTeardownExecutor
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.*
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -68,6 +71,10 @@ class LiveTvActivity : BaseTvActivity() {
 
     companion object {
         const val EXTRA_CHANNEL_ID = "channel_id"
+        private const val ZAP_DEBOUNCE_MS = 180L
+        private val M3U8_TS_REGEX = Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))")
+        private val M3U8_EXT_REGEX = Regex("(?i)\\.m3u8(?=([?#]|$))")
+        private val TS_EXT_REGEX = Regex("(?i)\\.ts(?=([?#]|$))")
     }
 
     private lateinit var binding: ActivityLiveTvBinding
@@ -190,7 +197,7 @@ class LiveTvActivity : BaseTvActivity() {
         }
     }
 
-    private suspend fun loadPlayerSettings() {
+    private suspend fun loadPlayerSettings() = withContext(Dispatchers.IO) {
         vlcBufferMs = playerPreferences.bufferSize.first()
         vlcHardwareAccelerationEnabled = playerPreferences.hardwareAcceleration.first()
         vlcPlaybackProfile = playerPreferences.playbackProfile.first()
@@ -291,8 +298,29 @@ class LiveTvActivity : BaseTvActivity() {
     private var isSurfaceReadyForMain = true
     private var resumeChannelOnForeground = false
     private var openTimeoutRunnable: Runnable? = null
+    private var pendingZapPlay: Runnable? = null
+    private var zapPending = false
 
     private var lastChannelFocusAtMs = 0L
+
+    private fun cancelPendingZapPlay() {
+        pendingZapPlay?.let(handler::removeCallbacks)
+        pendingZapPlay = null
+    }
+
+    private fun scheduleZapPlay(channel: ChannelEntity) {
+        cancelPendingZapPlay()
+        val targetId = channel.channelId
+        val runnable = Runnable {
+            pendingZapPlay = null
+            if (isDestroying || isFinishing || isDestroyed || !playbackArmed) return@Runnable
+            if (viewModel.currentChannel.value?.channelId == targetId) {
+                playChannel(channel)
+            }
+        }
+        pendingZapPlay = runnable
+        handler.postDelayed(runnable, ZAP_DEBOUNCE_MS)
+    }
 
     private fun scheduleLiveOpenTimeout(requestToken: Long) {
         cancelLiveOpenTimeout()
@@ -308,7 +336,7 @@ class LiveTvActivity : BaseTvActivity() {
                 return@Runnable
             }
             android.util.Log.w("LiveTvActivity", "Live stream open timed out after ${timeoutMs}ms (retry=$retryCount)")
-            runCatching { mediaPlayer?.stop() }
+            stopMainPlayerAsync(releaseLibVlc = false)
             setLoadingOverlayVisible(false)
             handleStreamError()
         }.also { handler.postDelayed(it, timeoutMs) }
@@ -377,6 +405,10 @@ class LiveTvActivity : BaseTvActivity() {
                     add("--quiet")
                     add("--no-stats")
                     add("--no-video-title-show")
+                    add("--no-osd")
+                    add("--no-sub-autodetect-file")
+                    add("--no-spu")
+                    add("--text-renderer=dummy")
                     add("--aout=android_audiotrack")
                     add("--no-spdif")
                     add("--no-audio-time-stretch")
@@ -474,55 +506,9 @@ class LiveTvActivity : BaseTvActivity() {
                             "LiveTvActivity",
                             "Trying VLC initialization strategy: $strategyName"
                     )
-                    libVLC = LibVLC(this, options)
-                    mediaPlayer = MediaPlayer(libVLC)
-                    attachMainViewsIfNeeded()
-
-                    mediaPlayer?.setEventListener { event ->
-                        runOnUiThread {
-                            if (isDestroying) return@runOnUiThread
-                            val isActivePlayback = activePlaybackToken == activePlayRequestToken
-                            if (!isActivePlayback) return@runOnUiThread
-                            when (event.type) {
-                                MediaPlayer.Event.Playing -> {
-                                    hasStartedPlayback = true
-                                    cancelLiveOpenTimeout()
-                                    if (overlayVisible) resetOverlayTimeout()
-                                    handler.removeCallbacks(rebufferShowRunnable)
-                                    binding.vlcVideoLayout.visibility = View.VISIBLE
-                                    binding.liveIdleBackdrop.visibility = View.GONE
-                                    setLoadingOverlayVisible(false)
-                                    binding.networkErrorView.hide()
-                                    retryCount = 0
-                                    retryScheduled = false
-                                    LivePlaybackRetryPolicy.onSuccess()
-                                    val startupMs =
-                                            SystemClock.uptimeMillis() -
-                                                    lastChannelSwitchStartedAtMs
-                                    android.util.Log.i(
-                                            "LiveTvPerf",
-                                            "first_frame_ms=$startupMs switches=$channelSwitchCount decoder_fallbacks=$decoderFallbackCount"
-                                    )
-                                    updateQualityIndicator()
-                                }
-                                MediaPlayer.Event.Buffering -> {
-                                    setLiveRebufferingState(event.buffering < 100f)
-                                }
-                                MediaPlayer.Event.EncounteredError -> {
-                                    cancelLiveOpenTimeout()
-                                    setLoadingOverlayVisible(false)
-                                    handleStreamError()
-                                }
-                                MediaPlayer.Event.EndReached -> {
-                                    cancelLiveOpenTimeout()
-                                    handleStreamError()
-                                }
-                                MediaPlayer.Event.Vout -> {
-                                    updateQualityIndicator()
-                                }
-                            }
-                        }
-                    }
+                    val vlc = LibVLC(this, options)
+                    libVLC = vlc
+                    createAndBindMainPlayer(vlc)
 
                     android.util.Log.i(
                             "LiveTvActivity",
@@ -535,10 +521,7 @@ class LiveTvActivity : BaseTvActivity() {
                             "VLC initialization failed with strategy $strategyName: ${e.message}"
                     )
                     lastException = e
-                    libVLC?.release()
-                    libVLC = null
-                    mediaPlayer = null
-                    mainViewsAttached = false
+                    stopMainPlayerAsync(releaseLibVlc = true)
                 }
             }
 
@@ -560,6 +543,77 @@ class LiveTvActivity : BaseTvActivity() {
             e.printStackTrace()
             showError(getString(R.string.error_player_init))
         }
+    }
+
+    private fun createAndBindMainPlayer(vlc: LibVLC): MediaPlayer {
+        val player = MediaPlayer(vlc)
+        mediaPlayer = player
+        mainViewsAttached = false
+        attachMainViewsIfNeeded()
+        player.setEventListener { event ->
+            runOnUiThread {
+                if (isDestroying) return@runOnUiThread
+                val isActivePlayback = activePlaybackToken == activePlayRequestToken
+                if (!isActivePlayback) return@runOnUiThread
+                when (event.type) {
+                    MediaPlayer.Event.Playing -> {
+                        hasStartedPlayback = true
+                        cancelLiveOpenTimeout()
+                        if (overlayVisible) resetOverlayTimeout()
+                        handler.removeCallbacks(rebufferShowRunnable)
+                        binding.vlcVideoLayout.visibility = View.VISIBLE
+                        binding.liveIdleBackdrop.visibility = View.GONE
+                        setLoadingOverlayVisible(false)
+                        binding.networkErrorView.hide()
+                        retryCount = 0
+                        retryScheduled = false
+                        LivePlaybackRetryPolicy.onSuccess()
+                        val startupMs = SystemClock.uptimeMillis() - lastChannelSwitchStartedAtMs
+                        android.util.Log.i(
+                            "LiveTvPerf",
+                            "first_frame_ms=$startupMs switches=$channelSwitchCount decoder_fallbacks=$decoderFallbackCount"
+                        )
+                        updateQualityIndicator()
+                    }
+                    MediaPlayer.Event.Buffering -> {
+                        setLiveRebufferingState(event.buffering < 100f)
+                    }
+                    MediaPlayer.Event.EncounteredError -> {
+                        cancelLiveOpenTimeout()
+                        setLoadingOverlayVisible(false)
+                        handleStreamError()
+                    }
+                    MediaPlayer.Event.EndReached -> {
+                        cancelLiveOpenTimeout()
+                        handleStreamError()
+                    }
+                    MediaPlayer.Event.Vout -> {
+                        updateQualityIndicator()
+                    }
+                }
+            }
+        }
+        return player
+    }
+
+    private fun stopMainPlayerAsync(releaseLibVlc: Boolean = false) {
+        val oldPlayer = mediaPlayer
+        val oldVlc = if (releaseLibVlc) libVLC else null
+        runCatching { oldPlayer?.setEventListener(null) }
+        detachMainViewsIfNeeded()
+        mediaPlayer = null
+        if (releaseLibVlc) libVLC = null
+        VlcTeardownExecutor.stopAndReleaseAsync(oldPlayer, oldVlc)
+    }
+
+    private fun stopPreviewPlayerAsync(releaseLibVlc: Boolean = false) {
+        val oldPlayer = previewPlayer
+        val oldVlc = if (releaseLibVlc) previewLibVLC else null
+        runCatching { oldPlayer?.setEventListener(null) }
+        detachPreviewViewsIfNeeded()
+        previewPlayer = null
+        if (releaseLibVlc) previewLibVLC = null
+        VlcTeardownExecutor.stopAndReleaseAsync(oldPlayer, oldVlc)
     }
 
     private var accountCheckInFlight = false
@@ -591,7 +645,7 @@ class LiveTvActivity : BaseTvActivity() {
             cancelLiveOpenTimeout()
             retryScheduled = false
             retryCount = 0
-            runCatching { mediaPlayer?.stop() }
+            stopMainPlayerAsync(releaseLibVlc = false)
             setLoadingOverlayVisible(false)
             showError(message)
         }
@@ -679,6 +733,9 @@ class LiveTvActivity : BaseTvActivity() {
                             "--no-audio",
                             "--no-stats",
                             "--no-video-title-show",
+                            "--no-osd",
+                            "--no-sub-autodetect-file",
+                            "--text-renderer=dummy",
                             "--network-caching=$previewCachingMs",
                             "--live-caching=$previewCachingMs",
                             "--no-spu",
@@ -686,50 +743,50 @@ class LiveTvActivity : BaseTvActivity() {
                     )
 
             try {
-                previewLibVLC = LibVLC(this, options)
-                previewPlayer = MediaPlayer(previewLibVLC)
-                previewViewsAttached = false
+                val vlc = LibVLC(this, options)
+                previewLibVLC = vlc
+                createAndBindPreviewPlayer(vlc)
             } catch (e: Exception) {
                 e.printStackTrace()
                 // Failed to create preview player - disable preview
-                previewLibVLC = null
-                previewPlayer = null
+                stopPreviewPlayerAsync(releaseLibVlc = true)
                 return
             }
-
-            // Attach to the VLCVideoLayout for video preview
-            attachPreviewViewsIfNeeded()
-
-            previewPlayer?.setEventListener { event ->
-                runOnUiThread {
-                    when (event.type) {
-                        MediaPlayer.Event.Playing -> {
-                            binding.previewLoading.visibility = View.GONE
-                            binding.noPreviewPlaceholder.visibility = View.GONE
-                        }
-                        MediaPlayer.Event.Buffering -> {
-                            if (event.buffering < 100f) {
-                                binding.previewLoading.visibility = View.VISIBLE
-                            } else {
-                                binding.previewLoading.visibility = View.GONE
-                            }
-                        }
-                        MediaPlayer.Event.EncounteredError -> {
-                            binding.previewLoading.visibility = View.GONE
-                            binding.noPreviewPlaceholder.visibility = View.VISIBLE
-                        }
-                    }
-                }
-            }
-
-            // كتم صوت المعاينة: فيديو فقط بدون صوت لتجنب التضارب مع المشغل الرئيسي
-            // Mute preview player - video only, no audio to avoid interference with main player
-            previewPlayer?.setVolume(0)
         } catch (e: Exception) {
             android.util.Log.w("LiveTvActivity", "Preview player init skipped: ${e.message}")
             releasePreviewPlayer()
             isPreviewEnabled = false
         }
+    }
+
+    private fun createAndBindPreviewPlayer(vlc: LibVLC): MediaPlayer {
+        val player = MediaPlayer(vlc)
+        previewPlayer = player
+        previewViewsAttached = false
+        attachPreviewViewsIfNeeded()
+        player.setEventListener { event ->
+            runOnUiThread {
+                when (event.type) {
+                    MediaPlayer.Event.Playing -> {
+                        binding.previewLoading.visibility = View.GONE
+                        binding.noPreviewPlaceholder.visibility = View.GONE
+                    }
+                    MediaPlayer.Event.Buffering -> {
+                        if (event.buffering < 100f) {
+                            binding.previewLoading.visibility = View.VISIBLE
+                        } else {
+                            binding.previewLoading.visibility = View.GONE
+                        }
+                    }
+                    MediaPlayer.Event.EncounteredError -> {
+                        binding.previewLoading.visibility = View.GONE
+                        binding.noPreviewPlaceholder.visibility = View.VISIBLE
+                    }
+                }
+            }
+        }
+        player.setVolume(0)
+        return player
     }
 
     /**
@@ -789,32 +846,34 @@ class LiveTvActivity : BaseTvActivity() {
                         }
 
                         // Check if preview player initialized successfully
-                        if (previewLibVLC == null) {
+                        val pVlc = previewLibVLC
+                        if (pVlc == null) {
                             binding.previewLoading.visibility = View.GONE
                             binding.noPreviewPlaceholder.visibility = View.VISIBLE
                             return@postDelayed
                         }
 
-                        previewPlayer?.stop()
+                        stopPreviewPlayerAsync(releaseLibVlc = false)
+                        val player = createAndBindPreviewPlayer(pVlc)
                         binding.previewLoading.visibility = View.VISIBLE
                         binding.noPreviewPlaceholder.visibility = View.GONE
 
-                        val media = Media(previewLibVLC, Uri.parse(primaryLivePlaybackUrl(channel)))
+                        val media = Media(pVlc, Uri.parse(primaryLivePlaybackUrl(channel)))
                         media.addOption(":network-caching=500")
                         media.addOption(":live-caching=500")
                         media.addOption(":codec=all") // دعم جميع قوانين الصوت
 
-                        previewPlayer?.media = media
+                        player.media = media
                         media.release()
 
                         // Ensure views are attached before playing
                         attachPreviewViewsIfNeeded()
 
-                        previewPlayer?.play()
+                        player.play()
 
                         // كتم الصوت بعد بدء التشغيل (لتجنب التضارب مع المشغل الرئيسي)
                         // يمكن تفعيل الصوت لاحقاً إذا رغب المستخدم
-                        previewPlayer?.setVolume(0)
+                        player.setVolume(0)
                     } catch (e: Exception) {
                         android.util.Log.e("LiveTvActivity", "Preview playback error: ${e.message}")
                         binding.previewLoading.visibility = View.GONE
@@ -846,11 +905,7 @@ class LiveTvActivity : BaseTvActivity() {
     private fun stopVideoPreview() {
         previewDelayHandler.removeCallbacksAndMessages(null)
         try {
-            // Stop playback
-            previewPlayer?.stop()
-
-            // Detach views to clear the rendering surface
-            detachPreviewViewsIfNeeded()
+            stopPreviewPlayerAsync(releaseLibVlc = false)
 
             // Clear reference
             previewChannel = null
@@ -1354,8 +1409,15 @@ class LiveTvActivity : BaseTvActivity() {
             channel?.let {
                 updateChannelInfo(it)
                 if (playbackArmed) {
-                    playChannel(it)
+                    if (zapPending) {
+                        zapPending = false
+                        scheduleZapPlay(it)
+                    } else {
+                        cancelPendingZapPlay()
+                        playChannel(it)
+                    }
                 } else {
+                    zapPending = false
                     showOverlay()
                 }
                 // Re-submit list to trigger DiffUtil change detection for playing state
@@ -1435,15 +1497,17 @@ class LiveTvActivity : BaseTvActivity() {
             // Stop and clear preview to avoid conflicts
             clearPreviewSurface()
 
-            // Stop any existing playback
-            mediaPlayer?.stop()
+            // Stop any existing playback off the main thread
+            cancelPendingZapPlay()
+            stopMainPlayerAsync(releaseLibVlc = false)
 
             if (libVLC == null) {
                 initVLC()
             }
 
             // Check if LibVLC is still null after init (failed to initialize)
-            if (libVLC == null) {
+            val activeVlc = libVLC
+            if (activeVlc == null) {
                 setLoadingOverlayVisible(false)
                 android.widget.Toast.makeText(
                                 this,
@@ -1454,7 +1518,8 @@ class LiveTvActivity : BaseTvActivity() {
                 return
             }
 
-            val media = Media(libVLC, Uri.parse(livePlaybackUrlForAttempt(channel)))
+            val player = mediaPlayer ?: createAndBindMainPlayer(activeVlc)
+            val media = Media(activeVlc, Uri.parse(livePlaybackUrlForAttempt(channel)))
 
             // Enable hardware decoding for 4K/8K support with fallback
             media.setHWDecoderEnabled(vlcHardwareAccelerationEnabled, false)
@@ -1493,10 +1558,10 @@ class LiveTvActivity : BaseTvActivity() {
                 media.release()
                 return
             }
-            mediaPlayer?.media = media
+            player.media = media
             media.release()
             binding.vlcVideoLayout.visibility = View.VISIBLE
-            mediaPlayer?.play()
+            player.play()
             scheduleLiveOpenTimeout(requestToken)
         } catch (e: Exception) {
             e.printStackTrace()
@@ -1523,11 +1588,14 @@ class LiveTvActivity : BaseTvActivity() {
         }
     }
 
-    private fun hasLiveExtension(url: String, extension: String): Boolean =
-            Regex("(?i)\\.${Regex.escape(extension)}(?=([?#]|$))").containsMatchIn(url)
+    private fun hasLiveExtension(url: String, extension: String): Boolean = when (extension) {
+        "m3u8" -> M3U8_EXT_REGEX.containsMatchIn(url)
+        "ts" -> TS_EXT_REGEX.containsMatchIn(url)
+        else -> Regex("(?i)\\.${Regex.escape(extension)}(?=([?#]|$))").containsMatchIn(url)
+    }
 
     private fun replaceLiveExtension(url: String, extension: String): String =
-            url.replace(Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))"), ".$extension")
+            url.replace(M3U8_TS_REGEX, ".$extension")
 
     private fun updateChannelInfo(channel: ChannelEntity) {
         val channelIndex = viewModel.currentChannelIndex.value?.plus(1) ?: 1
@@ -1841,6 +1909,8 @@ class LiveTvActivity : BaseTvActivity() {
         val channel = channels.getOrNull(position.coerceIn(0, channels.lastIndex)) ?: return false
 
         stopAudioPreview()
+        zapPending = false
+        cancelPendingZapPlay()
         playbackArmed = true
         viewModel.selectChannel(channel)
         hideOverlay()
@@ -1960,6 +2030,7 @@ class LiveTvActivity : BaseTvActivity() {
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (!isOverlayInteractive()) {
                     playbackArmed = true
+                    zapPending = true
                     viewModel.previousChannel()
                     showChannelInfoBriefly()
                     return true
@@ -1971,6 +2042,7 @@ class LiveTvActivity : BaseTvActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (!isOverlayInteractive()) {
                     playbackArmed = true
+                    zapPending = true
                     viewModel.nextChannel()
                     showChannelInfoBriefly()
                     return true
@@ -2007,12 +2079,14 @@ class LiveTvActivity : BaseTvActivity() {
             }
             KeyEvent.KEYCODE_CHANNEL_UP -> {
                 playbackArmed = true
+                zapPending = true
                 viewModel.previousChannel()
                 showChannelInfoBriefly()
                 return true
             }
             KeyEvent.KEYCODE_CHANNEL_DOWN -> {
                 playbackArmed = true
+                zapPending = true
                 viewModel.nextChannel()
                 showChannelInfoBriefly()
                 return true
@@ -2128,72 +2202,40 @@ class LiveTvActivity : BaseTvActivity() {
         super.onStop()
         stopVideoPreview()
         cancelLiveOpenTimeout()
+        cancelPendingZapPlay()
+        zapPending = false
         if (isFinishing) {
             resumeChannelOnForeground = false
             activePlaybackToken++
-            runCatching { mediaPlayer?.stop() }
-            detachMainViewsIfNeeded()
+            stopMainPlayerAsync(releaseLibVlc = false)
         } else {
             resumeChannelOnForeground = playbackArmed && currentChannel != null
             if (resumeChannelOnForeground) {
                 activePlaybackToken++
                 hasStartedPlayback = false
-                runCatching { mediaPlayer?.stop() }
-                detachMainViewsIfNeeded()
+                stopMainPlayerAsync(releaseLibVlc = false)
             }
         }
     }
 
     private fun releasePreviewPlayer() {
-        try {
-            detachPreviewViewsIfNeeded()
-            previewPlayer?.setEventListener(null)
-            previewPlayer?.release()
-            previewLibVLC?.release()
-        } catch (e: Exception) {
-            android.util.Log.w("LiveTvActivity", "Preview release failed: ${e.message}")
-        } finally {
-            previewPlayer = null
-            previewLibVLC = null
-            previewChannel = null
-        }
+        stopPreviewPlayerAsync(releaseLibVlc = true)
+        previewChannel = null
     }
 
     override fun onDestroy() {
         super.onDestroy()
         isDestroying = true
         cancelLiveOpenTimeout()
+        cancelPendingZapPlay()
         handler.removeCallbacksAndMessages(null)
         previewDelayHandler.removeCallbacksAndMessages(null)
         adapterUpdateHandler.removeCallbacksAndMessages(null)
         channelInputTimeout?.let { handler.removeCallbacks(it) }
-        mediaPlayer?.setEventListener(null)
-        previewPlayer?.setEventListener(null)
 
-        // Detach views on the main thread (view ops must stay on the UI thread)...
-        detachMainViewsIfNeeded()
-        detachPreviewViewsIfNeeded()
-
-        // ...but release the native VLC instances OFF the main thread. VLC release() blocks while
-        // its native threads join, which janks/ANRs when leaving the screen on weak boxes —
-        // especially with two LibVLC instances here (main + preview). Mirrors PlayerActivity.
-        val mp = mediaPlayer
-        val vlc = libVLC
-        val previewMp = previewPlayer
-        val previewVlc = previewLibVLC
-        mediaPlayer = null
-        libVLC = null
-        previewPlayer = null
-        previewLibVLC = null
+        stopMainPlayerAsync(releaseLibVlc = true)
+        stopPreviewPlayerAsync(releaseLibVlc = true)
         previewChannel = null
-        Thread {
-            runCatching { mp?.stop() }
-            runCatching { mp?.release() }
-            runCatching { vlc?.release() }
-            runCatching { previewMp?.stop() }
-            runCatching { previewMp?.release() }
-            runCatching { previewVlc?.release() }
-        }.start()
 
         android.util.Log.i(
                 "LiveTvPerf",

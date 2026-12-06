@@ -1,9 +1,16 @@
 package com.mo.moplayer.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "watch_history")
+@Entity(
+    tableName = "watch_history",
+    indices = [
+        Index(value = ["completed", "lastWatched"]),
+        Index(value = ["lastWatched"])
+    ]
+)
 data class WatchHistoryEntity(
     @PrimaryKey
     val id: String, // contentId_type

@@ -32,11 +32,13 @@ import com.mo.moplayer.util.CrashGuard
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.ProviderSubscription
 import com.mo.moplayer.util.TvUiPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -293,7 +295,19 @@ class HomeChromeController(
                 weatherService.cachedWeather
             ) { (enabled, mode), quality, reduceMotion, (disableLightning, wallpaperTheme), weatherData ->
                 WeatherState(enabled, quality, reduceMotion, disableLightning, weatherData, mode, wallpaperTheme)
-            }.collect { state ->
+            }.collect { baseState ->
+                val (safeMode, hasCityPhoto, hasCustomPhoto) = withContext(Dispatchers.IO) {
+                    Triple(
+                        CrashGuard.shouldUseSafeMode(activity),
+                        backgroundManager.hasCityWallpaper(),
+                        backgroundManager.hasCustomImage()
+                    )
+                }
+                val state = baseState.copy(
+                    safeMode = safeMode,
+                    hasCityPhoto = hasCityPhoto,
+                    hasCustomPhoto = hasCustomPhoto
+                )
                 val weatherVisible = state.enabled && widgetConfig.value.weatherEnabled
                 binding.weatherWidget.visibility = if (weatherVisible) View.VISIBLE else View.GONE
                 if (weatherWidgetWasVisible != weatherVisible) {
@@ -313,16 +327,20 @@ class HomeChromeController(
         val sky = binding.livingSky
         val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
         val showSky = weatherVisible && state.mode != ClassicAppearance.PURE &&
-            !CrashGuard.shouldUseSafeMode(activity) && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
+            !state.safeMode && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
         lastSkyState = state to weatherVisible
+        if (!isVisualFxStarted()) {
+            sky.visibility = View.GONE
+            return
+        }
         // Only a photo the viewer can actually see counts. Constrained TVs hide the city photo
         // through the background profile; the full sky must then replace it, not float over black.
         val wallpaper = binding.ivHomeCityWallpaper
         val photo = when (state.wallpaperTheme) {
             BackgroundManager.THEME_CITY_WALLPAPER ->
-                wallpaper.visibility == View.VISIBLE && wallpaper.alpha > 0.05f && backgroundManager.hasCityWallpaper()
+                wallpaper.visibility == View.VISIBLE && wallpaper.alpha > 0.05f && state.hasCityPhoto
             BackgroundManager.THEME_CUSTOM_IMAGE ->
-                binding.animatedBackground.alpha > 0.05f && backgroundManager.hasCustomImage()
+                binding.animatedBackground.alpha > 0.05f && state.hasCustomPhoto
             else -> false
         }
         val layer = if (photo) SkyLayer.WEATHER_ONLY else SkyLayer.FULL
@@ -520,6 +538,9 @@ class HomeChromeController(
         val disableLightning: Boolean,
         val weatherData: WeatherService.WeatherData?,
         val mode: ClassicAppearance,
-        val wallpaperTheme: Int
+        val wallpaperTheme: Int,
+        val safeMode: Boolean = false,
+        val hasCityPhoto: Boolean = false,
+        val hasCustomPhoto: Boolean = false
     )
 }

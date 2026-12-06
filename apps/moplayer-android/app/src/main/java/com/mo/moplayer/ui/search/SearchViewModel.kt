@@ -8,12 +8,17 @@ import com.mo.moplayer.data.local.entity.ChannelEntity
 import com.mo.moplayer.data.local.entity.MovieEntity
 import com.mo.moplayer.data.local.entity.SeriesEntity
 import com.mo.moplayer.data.repository.IptvRepository
+import com.mo.moplayer.data.repository.ServerScope
+import com.mo.moplayer.data.repository.UnifiedContentType
+import com.mo.moplayer.data.repository.UnifiedSearchFilters
 import com.mo.moplayer.util.SearchHistoryManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -45,7 +50,8 @@ class SearchViewModel @Inject constructor(
     }
 
     private fun loadServerId() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
+            searchHistoryManager.prewarm()
             repository.getActiveServer().first()?.let { server ->
                 serverId = server.id
             }
@@ -66,7 +72,7 @@ class SearchViewModel @Inject constructor(
         
         // Debounce search
         searchJob = viewModelScope.launch {
-            delay(300) // Wait for user to stop typing
+            delay(250) // Wait for user to stop typing
             performSearch(query)
         }
     }
@@ -80,44 +86,88 @@ class SearchViewModel @Inject constructor(
 
     private suspend fun performSearch(query: String) {
         _isLoading.value = true
-        
-        val results = mutableListOf<SearchResult>()
         val filter = _selectedFilter.value ?: SearchFilter.ALL
-        
+
         try {
-            // Search channels
-            if (filter == SearchFilter.ALL || filter == SearchFilter.CHANNELS) {
-                val channels = repository.searchChannels(serverId, query).first()
-                results.addAll(channels.map { SearchResult.Channel(it) })
-            }
-            
-            // Search movies
-            if (filter == SearchFilter.ALL || filter == SearchFilter.MOVIES) {
-                val movies = repository.searchMovies(serverId, query).first()
-                results.addAll(movies.map { SearchResult.Movie(it) })
-            }
-            
-            // Search series
-            if (filter == SearchFilter.ALL || filter == SearchFilter.SERIES) {
-                val series = repository.searchSeries(serverId, query).first()
-                results.addAll(series.map { SearchResult.Series(it) })
-            }
-            
-            // Sort results by relevance (exact match first)
-            val sortedResults = results.sortedByDescending { result ->
-                val name = when (result) {
-                    is SearchResult.Channel -> result.channel.name
-                    is SearchResult.Movie -> result.movie.name
-                    is SearchResult.Series -> result.series.name
+            val sortedResults = withContext(Dispatchers.IO) {
+                val activeServerId = serverId.takeIf { it > 0L }
+                    ?: repository.getActiveServerSync()?.id?.also { serverId = it }
+                    ?: return@withContext emptyList()
+
+                val cleanQuery = query.trim()
+                val filters = UnifiedSearchFilters(
+                    includeLive = filter == SearchFilter.ALL || filter == SearchFilter.CHANNELS,
+                    includeMovies = filter == SearchFilter.ALL || filter == SearchFilter.MOVIES,
+                    includeSeries = filter == SearchFilter.ALL || filter == SearchFilter.SERIES,
+                    includeEpisodes = false,
+                    includeFavorites = false,
+                    includeHistory = false
+                )
+
+                val hits = repository.searchUnified(
+                    query = cleanQuery,
+                    filters = filters,
+                    serverScope = ServerScope.ACTIVE,
+                    limit = 100
+                )
+
+                val results = if (hits.isNotEmpty()) {
+                    val channelIds = hits.filter { it.contentType == UnifiedContentType.CHANNEL }.map { it.contentId }
+                    val movieIds = hits.filter { it.contentType == UnifiedContentType.MOVIE }.map { it.contentId }
+                    val seriesIds = hits.filter { it.contentType == UnifiedContentType.SERIES }.map { it.contentId }
+
+                    val channelMap = repository.getChannelsByIds(channelIds).associateBy { it.channelId }
+                    val movieMap = repository.getMoviesByIds(movieIds).associateBy { it.movieId }
+                    val seriesMap = repository.getSeriesByIds(seriesIds).associateBy { it.seriesId }
+
+                    hits.mapNotNull { hit ->
+                        when (hit.contentType) {
+                            UnifiedContentType.CHANNEL -> channelMap[hit.contentId]?.let { SearchResult.Channel(it) }
+                            UnifiedContentType.MOVIE -> movieMap[hit.contentId]?.let { SearchResult.Movie(it) }
+                            UnifiedContentType.SERIES -> seriesMap[hit.contentId]?.let { SearchResult.Series(it) }
+                            else -> null
+                        }
+                    }
+                } else {
+                    // Fallback to bounded LIKE queries for mid-word substrings (e.g., "flix").
+                    val fallback = mutableListOf<SearchResult>()
+                    val perTypeLimit = 50
+                    if (filters.includeLive) {
+                        fallback.addAll(
+                            repository.searchChannelsLimited(activeServerId, cleanQuery, perTypeLimit)
+                                .map { SearchResult.Channel(it) }
+                        )
+                    }
+                    if (filters.includeMovies) {
+                        fallback.addAll(
+                            repository.searchMoviesLimited(activeServerId, cleanQuery, perTypeLimit)
+                                .map { SearchResult.Movie(it) }
+                        )
+                    }
+                    if (filters.includeSeries) {
+                        fallback.addAll(
+                            repository.searchSeriesLimited(activeServerId, cleanQuery, perTypeLimit)
+                                .map { SearchResult.Series(it) }
+                        )
+                    }
+                    fallback
                 }
-                when {
-                    name.equals(query, ignoreCase = true) -> 3
-                    name.startsWith(query, ignoreCase = true) -> 2
-                    name.contains(query, ignoreCase = true) -> 1
-                    else -> 0
+
+                results.sortedByDescending { result ->
+                    val name = when (result) {
+                        is SearchResult.Channel -> result.channel.name
+                        is SearchResult.Movie -> result.movie.name
+                        is SearchResult.Series -> result.series.name
+                    }
+                    when {
+                        name.equals(cleanQuery, ignoreCase = true) -> 3
+                        name.startsWith(cleanQuery, ignoreCase = true) -> 2
+                        name.contains(cleanQuery, ignoreCase = true) -> 1
+                        else -> 0
+                    }
                 }
             }
-            
+
             _searchResults.value = sortedResults
             _resultsCount.value = sortedResults.size
         } catch (e: Exception) {
@@ -129,7 +179,7 @@ class SearchViewModel @Inject constructor(
     }
 
     /** Most recent first, as stored by [SearchHistoryManager]; shown while the query is empty. */
-    fun recentSearches(limit: Int = 8): List<String> = searchHistoryManager.getHistory().take(limit)
+    fun recentSearches(limit: Int = 8): List<String> = searchHistoryManager.getCachedHistoryOrEmpty().take(limit)
 
     fun setFilter(filter: SearchFilter) {
         _selectedFilter.value = filter

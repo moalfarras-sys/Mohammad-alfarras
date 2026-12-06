@@ -159,34 +159,40 @@ class MoviesActivity : BaseTvActivity() {
         }
     }
     
+    private var previewBackdropJob: Job? = null
+
     private fun updateMoviePreview(movie: MovieEntity) {
         currentPreviewMovie = movie
         showPreviewPanel()
-        
-        // Load backdrop image with lazy loading and disk caching
-        lifecycleScope.launch {
-            delay(100) // Small delay for backdrop loading
+
+        val lowTier = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val backdropW = if (lowTier) 640 else 960
+        val backdropH = if (lowTier) 360 else 540
+        val posterW = if (lowTier) 240 else 360
+        val posterH = if (lowTier) 360 else 540
+
+        // Load backdrop image with debounced lazy loading, bounded decode size, and disk caching
+        previewBackdropJob?.cancel()
+        previewBackdropJob = lifecycleScope.launch {
+            delay(120)
             if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@MoviesActivity)) {
-                if (!movie.backdrop.isNullOrEmpty()) {
+                val url = movie.backdrop?.takeIf { it.isNotEmpty() } ?: movie.streamIcon
+                if (!url.isNullOrEmpty()) {
                     Glide.with(this@MoviesActivity)
-                        .load(movie.backdrop)
-                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                        .centerCrop()
-                        .into(previewBinding.ivPreviewBackdrop)
-                } else if (!movie.streamIcon.isNullOrEmpty()) {
-                    Glide.with(this@MoviesActivity)
-                        .load(movie.streamIcon)
+                        .load(url)
+                        .override(backdropW, backdropH)
                         .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                         .centerCrop()
                         .into(previewBinding.ivPreviewBackdrop)
                 }
             }
         }
-        
-        // Load large poster with disk caching
+
+        // Load large poster with bounded decode size and disk caching
         if (!movie.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@MoviesActivity)) {
             Glide.with(this)
                 .load(movie.streamIcon)
+                .override(posterW, posterH)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .placeholder(R.drawable.ic_content_placeholder)
                 .error(R.drawable.ic_content_placeholder)

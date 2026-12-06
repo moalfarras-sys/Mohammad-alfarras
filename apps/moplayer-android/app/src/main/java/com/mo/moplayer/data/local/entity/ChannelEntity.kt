@@ -15,7 +15,12 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("serverId"), Index("categoryId")]
+    indices = [
+        Index("serverId"),
+        Index("categoryId"),
+        Index(value = ["serverId", "categoryId", "customOrder"]),
+        Index(value = ["serverId", "customOrder"])
+    ]
 )
 data class ChannelEntity(
     @PrimaryKey

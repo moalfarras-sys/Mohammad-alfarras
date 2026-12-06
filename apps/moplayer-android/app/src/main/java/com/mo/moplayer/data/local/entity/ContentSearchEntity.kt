@@ -5,7 +5,9 @@ import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.PrimaryKey
 
-@Fts4
+@Fts4(
+    notIndexed = ["uniqueId", "serverId", "contentId", "contentType", "subtitle", "posterUrl"]
+)
 @Entity(tableName = "content_search_index")
 data class ContentSearchEntity(
     @PrimaryKey

@@ -166,41 +166,47 @@ class SeriesActivity : BaseTvActivity() {
         }
     }
 
+    private var previewBackdropJob: Job? = null
+
     private fun updateSeriesPreview(series: SeriesEntity) {
         currentPreviewSeries = series
         showPreviewPanel()
 
-        // Load backdrop image with lazy loading and disk caching
-        lifecycleScope.launch {
-            delay(100) // Small delay for backdrop loading
+        val lowTier = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val backdropW = if (lowTier) 640 else 960
+        val backdropH = if (lowTier) 360 else 540
+        val posterW = if (lowTier) 240 else 360
+        val posterH = if (lowTier) 360 else 540
+
+        // Load backdrop image with debounced lazy loading, bounded decode size, and disk caching
+        previewBackdropJob?.cancel()
+        previewBackdropJob = lifecycleScope.launch {
+            delay(120)
             if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesActivity)) {
-                if (!series.backdrop.isNullOrEmpty()) {
+                val url = series.backdrop?.takeIf { it.isNotEmpty() } ?: series.cover
+                if (!url.isNullOrEmpty()) {
                     Glide.with(this@SeriesActivity)
-                            .load(series.backdrop)
-                            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                            .centerCrop()
-                            .into(previewBinding.ivPreviewBackdrop)
-                } else if (!series.cover.isNullOrEmpty()) {
-                    Glide.with(this@SeriesActivity)
-                            .load(series.cover)
-                            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                            .centerCrop()
-                            .into(previewBinding.ivPreviewBackdrop)
+                        .load(url)
+                        .override(backdropW, backdropH)
+                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                        .centerCrop()
+                        .into(previewBinding.ivPreviewBackdrop)
                 }
             }
         }
 
-        // Load large poster with disk caching
+        // Load large poster with bounded decode size and disk caching
         if (!series.cover.isNullOrEmpty() &&
-                        com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)
+            com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)
         ) {
             Glide.with(this)
-                    .load(series.cover)
-                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                    .placeholder(R.drawable.ic_content_placeholder)
-                    .error(R.drawable.ic_content_placeholder)
-                    .centerCrop()
-                    .into(previewBinding.ivPreviewPoster)
+                .load(series.cover)
+                .override(posterW, posterH)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .placeholder(R.drawable.ic_content_placeholder)
+                .error(R.drawable.ic_content_placeholder)
+                .centerCrop()
+                .into(previewBinding.ivPreviewPoster)
         } else {
             previewBinding.ivPreviewPoster.setImageResource(R.drawable.ic_content_placeholder)
         }

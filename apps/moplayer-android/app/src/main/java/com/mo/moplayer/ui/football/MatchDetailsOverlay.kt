@@ -28,31 +28,38 @@ class MatchDetailsOverlay
 constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
         FrameLayout(context, attrs, defStyleAttr) {
 
-    private val tvTitle: TextView
-    private val tvLeague: TextView
-    private val tvHomeTeam: TextView
-    private val tvAwayTeam: TextView
-    private val tvScore: TextView
-    private val ivHomeLogo: ImageView
-    private val ivAwayLogo: ImageView
-    private val tvStatus: TextView
-    private val tvVenue: TextView
-    private val tvDateTime: TextView
-    private val tvReferee: TextView
-    private val tvHalftime: TextView
-    private val tvNearbyTitle: TextView
-    private val tvNearbyList: TextView
-    private val btnClose: Button
+    private var inflated = false
+    private lateinit var tvTitle: TextView
+    private lateinit var tvLeague: TextView
+    private lateinit var tvHomeTeam: TextView
+    private lateinit var tvAwayTeam: TextView
+    private lateinit var tvScore: TextView
+    private lateinit var ivHomeLogo: ImageView
+    private lateinit var ivAwayLogo: ImageView
+    private lateinit var tvStatus: TextView
+    private lateinit var tvVenue: TextView
+    private lateinit var tvDateTime: TextView
+    private lateinit var tvReferee: TextView
+    private lateinit var tvHalftime: TextView
+    private lateinit var tvNearbyTitle: TextView
+    private lateinit var tvNearbyList: TextView
+    private lateinit var btnClose: Button
 
     private var onDismiss: (() -> Unit)? = null
 
     init {
-        LayoutInflater.from(context).inflate(R.layout.overlay_match_details, this, true)
-
         isClickable = true
         isFocusable = true
         isFocusableInTouchMode = true
         descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        visibility = View.GONE
+        alpha = 0f
+    }
+
+    private fun ensureInflated() {
+        if (inflated) return
+        inflated = true
+        LayoutInflater.from(context).inflate(R.layout.overlay_match_details, this, true)
 
         tvTitle = findViewById(R.id.tvMatchDetailsTitle)
         tvLeague = findViewById(R.id.tvMatchDetailsLeague)
@@ -92,9 +99,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 false
             }
         }
-
-        visibility = View.GONE
-        alpha = 0f
     }
 
     fun setOnDismissListener(listener: (() -> Unit)?) {
@@ -102,6 +106,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     fun show(data: LiveMatchData, nearbyMatches: List<LiveMatchData> = emptyList()) {
+        ensureInflated()
         animate().cancel()
         visibility = View.VISIBLE
         alpha = 0f

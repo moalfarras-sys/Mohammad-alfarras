@@ -212,23 +212,29 @@ class LoginActivity : AppCompatActivity() {
             setContentView(binding.root)
             window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
-            setupHtcBackground()
             setupUI()
             setupBackNavigation()
             setupTabs()
             setupFormNavigation()
             setupPasswordToggle()
-            applyRemoteConfig()
-            applySavedActivationState()
             observeViewModel()
-            startEntranceAnimations()
             handleActivationCompletedIntent(intent)
-            startWebsiteSourcePollingIfActivated()
             showCrashSafeModeIfNeeded(safeMode)
+            startupResolved = true
+
+            // Defer heavy DataStore/Compose/backdrop initialization until after the first
+            // frame renders so low-tier TVs don't stall on splash screen timeout.
+            binding.root.post {
+                if (isFinishing || isDestroyed) return@post
+                setupHtcBackground()
+                applyRemoteConfig()
+                applySavedActivationState()
+                startEntranceAnimations()
+                startWebsiteSourcePollingIfActivated()
+            }
             binding.root.postDelayed({
                 CrashGuard.markStable(this@LoginActivity)
             }, 8_000L)
-            startupResolved = true
         }
     }
 
@@ -294,11 +300,6 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
                 applyLoginTheme(color, appearance)
-                CinematicBackgroundController.bindWeatherOverlay(
-                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
-                    weatherOverlay = binding.weatherOverlay,
-                    accentColor = color
-                )
             }
         }
         binding.htcAnimatedBackground.setTvOptimizationMode(isTvDevice())
@@ -1513,16 +1514,22 @@ class LoginActivity : AppCompatActivity() {
 
     private fun navigateToHome() {
         if (isFinishing || isDestroyed) return
-        val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
-            com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = true)
-        } else {
-            Intent(this, HomeActivity::class.java)
+        lifecycleScope.launch {
+            val needsSetup = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this@LoginActivity)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            val intent = if (needsSetup) {
+                com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this@LoginActivity, firstSetup = true)
+            } else {
+                Intent(this@LoginActivity, HomeActivity::class.java)
+            }
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            @Suppress("DEPRECATION")
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            finish()
         }
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        @Suppress("DEPRECATION")
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        finish()
     }
 
     private fun setupInputTextVisibilityFix() {

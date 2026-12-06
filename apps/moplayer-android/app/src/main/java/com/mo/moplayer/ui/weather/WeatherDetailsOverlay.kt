@@ -33,36 +33,43 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
-    private val ivIcon: ImageView
-    private val tvCity: TextView
-    private val tvCondition: TextView
-    private val tvTemp: TextView
-    private val tvHighLow: TextView
-    private val tvFeelsLike: TextView
-    private val tvHumidity: TextView
-    private val tvWind: TextView
-    private val tvGust: TextView
-    private val tvPrecip: TextView
-    private val tvCloud: TextView
-    private val tvSun: TextView
-    private val forecastStripContainer: LinearLayout
-    private val tvUpdated: TextView
-    private val tvCredit: TextView
-    private val btnChangeCity: Button
-    private val btnRefresh: Button
-    private val btnClose: Button
+    private var inflated = false
+    private lateinit var ivIcon: ImageView
+    private lateinit var tvCity: TextView
+    private lateinit var tvCondition: TextView
+    private lateinit var tvTemp: TextView
+    private lateinit var tvHighLow: TextView
+    private lateinit var tvFeelsLike: TextView
+    private lateinit var tvHumidity: TextView
+    private lateinit var tvWind: TextView
+    private lateinit var tvGust: TextView
+    private lateinit var tvPrecip: TextView
+    private lateinit var tvCloud: TextView
+    private lateinit var tvSun: TextView
+    private lateinit var forecastStripContainer: LinearLayout
+    private lateinit var tvUpdated: TextView
+    private lateinit var tvCredit: TextView
+    private lateinit var btnChangeCity: Button
+    private lateinit var btnRefresh: Button
+    private lateinit var btnClose: Button
 
     private var onDismiss: (() -> Unit)? = null
     private var onChangeCity: (() -> Unit)? = null
     private var onRefresh: (() -> Unit)? = null
 
     init {
-        LayoutInflater.from(context).inflate(R.layout.overlay_weather_details, this, true)
-
         isClickable = true
         isFocusable = true
         isFocusableInTouchMode = true
         descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        visibility = GONE
+        alpha = 0f
+    }
+
+    private fun ensureInflated() {
+        if (inflated) return
+        inflated = true
+        LayoutInflater.from(context).inflate(R.layout.overlay_weather_details, this, true)
 
         ivIcon = findViewById(R.id.ivWeatherDetailsIcon)
         tvCity = findViewById(R.id.tvWeatherDetailsCity)
@@ -101,9 +108,6 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
         btnChangeCity.setOnKeyListener(backHandler)
         btnRefresh.setOnKeyListener(backHandler)
         setOnKeyListener(backHandler)
-
-        visibility = GONE
-        alpha = 0f
     }
 
     fun setOnDismissListener(listener: (() -> Unit)?) {
@@ -119,6 +123,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     }
 
     fun showLoading() {
+        ensureInflated()
         visibility = VISIBLE
         alpha = 0f
         animate().alpha(1f).setDuration(180).start()
@@ -140,6 +145,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     }
 
     fun showError(message: String) {
+        ensureInflated()
         if (!isVisible) {
             visibility = VISIBLE
             alpha = 0f
@@ -155,6 +161,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     }
 
     fun show(data: WeatherService.WeatherData) {
+        ensureInflated()
         visibility = VISIBLE
         alpha = 0f
         animate().alpha(1f).setDuration(180).start()
@@ -163,6 +170,7 @@ class WeatherDetailsOverlay @JvmOverloads constructor(
     }
 
     fun update(data: WeatherService.WeatherData) {
+        if (!inflated) return
         tvCity.text = data.regionLabel.ifBlank { data.cityName }
             .ifBlank { context.getString(R.string.weather_city_unavailable) }
         tvCondition.text = data.condition

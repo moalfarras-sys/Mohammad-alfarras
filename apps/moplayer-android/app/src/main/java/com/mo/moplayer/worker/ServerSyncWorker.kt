@@ -8,6 +8,7 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -107,8 +108,13 @@ class ServerSyncWorker @AssistedInject constructor(
                 .setInputData(androidx.work.workDataOf(KEY_FORCE to force))
                 .build()
             
-            WorkManager.getInstance(context).enqueue(syncRequest)
-            Log.d(TAG, "Immediate sync requested")
+            WorkManager.getInstance(context)
+                .enqueueUniqueWork(
+                    "server_sync_now",
+                    ExistingWorkPolicy.KEEP,
+                    syncRequest
+                )
+            Log.d(TAG, "Immediate sync requested (unique KEEP)")
         }
         
         /**

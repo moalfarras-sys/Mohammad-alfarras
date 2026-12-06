@@ -19,6 +19,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -136,12 +138,19 @@ class LiveTvViewModel @Inject constructor(
                         xmltvEpgRepository.refreshInBackground(server.id)
                     }
                     try {
-                        val cats = withContext(Dispatchers.IO) {
-                            parentalLockManager.filterAdultCategories(repository.getLiveCategories(server.id).first()) { it.name }
+                        val (cats, counts) = withContext(Dispatchers.IO) {
+                            val filtered = parentalLockManager.filterAdultCategories(
+                                repository.getLiveCategories(server.id).first()
+                            ) { it.name }
+                            val groupedCounts = repository.getChannelCategoryCounts(server.id)
+                            val mappedCounts: Map<String?, Int> = filtered.associate { cat ->
+                                (cat.categoryId as String?) to (groupedCounts[cat.categoryId] ?: 0)
+                            }
+                            filtered to mappedCounts
                         }
+                        _categoryCounts.value = counts
                         _categories.value = cats
-                        loadCategoryCounts(cats)
-                        Log.d("LiveTvViewModel", "Loaded ${cats.size} categories")
+                        Log.d("LiveTvViewModel", "Loaded ${cats.size} categories (grouped counts)")
 
                         val initialCategoryId = _selectedCategory.value ?: cats.firstOrNull()?.categoryId
                         _selectedCategory.value = initialCategoryId
@@ -298,17 +307,6 @@ class LiveTvViewModel @Inject constructor(
     fun selectCategory(categoryId: String?) {
         _selectedCategory.value = categoryId
         observeChannelsForCategory(categoryId, resetWindow = true)
-    }
-
-    private fun loadCategoryCounts(categories: List<CategoryEntity>) {
-        viewModelScope.launch {
-            val counts = withContext(Dispatchers.IO) {
-                categories.associate { category ->
-                    (category.categoryId as String?) to repository.getChannelCountByCategory(serverId, category.categoryId)
-                }
-            }
-            _categoryCounts.value = counts
-        }
     }
 
     fun selectChannel(channel: ChannelEntity) {
@@ -474,7 +472,14 @@ class LiveTvViewModel @Inject constructor(
                     repository.getChannelsByCategoryLimited(serverId, categoryId, requestedLimit)
                 }
 
-                flow.collect { channels ->
+                var emittedOnce = false
+                flow.distinctUntilChanged().collectLatest { channels ->
+                    if (emittedOnce && !channelLoadInFlight) {
+                        // Coalesce bursts of Room invalidations from background sync without adding
+                        // latency to the initial category load or explicit pagination.
+                        delay(350L)
+                    }
+                    emittedOnce = true
                     currentCategoryList = channels
                     _channels.value = channels
                     Log.d(

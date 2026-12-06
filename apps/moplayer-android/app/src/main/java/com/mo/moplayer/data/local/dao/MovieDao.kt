@@ -31,6 +31,12 @@ interface MovieDao {
     
     @Query("SELECT * FROM movies WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name")
     fun searchMovies(serverId: Long, query: String): Flow<List<MovieEntity>>
+
+    @Query("SELECT * FROM movies WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name LIMIT :limit")
+    suspend fun searchMoviesLimited(serverId: Long, query: String, limit: Int): List<MovieEntity>
+
+    @Query("SELECT * FROM movies WHERE movieId IN (:movieIds)")
+    suspend fun getMoviesByIds(movieIds: List<String>): List<MovieEntity>
     
     @Query("SELECT * FROM movies WHERE serverId = :serverId ORDER BY addedTimestamp DESC LIMIT :limit")
     fun getRecentlyAddedMovies(serverId: Long, limit: Int = 30): Flow<List<MovieEntity>>

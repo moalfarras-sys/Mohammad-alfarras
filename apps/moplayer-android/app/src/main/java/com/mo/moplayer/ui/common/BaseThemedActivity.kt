@@ -137,8 +137,9 @@ abstract class BaseThemedActivity : AppCompatActivity() {
             if (animBg != null) {
                 // Respect user setting, then scale visuals down by device tier so weak
                 // boxes / Fire TV sticks stay smooth. Low tier => static background.
-                val userEnabled = backgroundManager.animationEnabled.first()
-                val tier = DevicePerformance.tier(this@BaseThemedActivity)
+                val (userEnabled, tier) = withContext(Dispatchers.IO) {
+                    backgroundManager.animationEnabled.first() to DevicePerformance.tier(this@BaseThemedActivity)
+                }
                 val lowTier = tier == DevicePerformance.Tier.LOW
                 val animationEnabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
                     userEnabled, lowTier, Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled(),
@@ -190,12 +191,17 @@ abstract class BaseThemedActivity : AppCompatActivity() {
         val background = getAnimatedBackground() ?: return
         lifecycleScope.launch {
             backgroundManager.wallpaperSelection.collect { selection ->
-                val path = withContext(Dispatchers.IO) {
-                    when (selection.theme) {
+                val (path, animEnabled, tier) = withContext(Dispatchers.IO) {
+                    val file = when (selection.theme) {
                         BackgroundManager.THEME_CUSTOM_IMAGE -> backgroundManager.getCustomImageFile()
                         BackgroundManager.THEME_CITY_WALLPAPER -> backgroundManager.getCityWallpaperFile()
                         else -> null
                     }?.takeIf { it.isFile }?.absolutePath
+                    Triple(
+                        file,
+                        backgroundManager.animationEnabled.first(),
+                        DevicePerformance.tier(this@BaseThemedActivity)
+                    )
                 }
                 background.initializeFromSettings(
                     customImagePath = path.takeIf { selection.theme == BackgroundManager.THEME_CUSTOM_IMAGE },
@@ -204,12 +210,13 @@ abstract class BaseThemedActivity : AppCompatActivity() {
                     particleColor = themeManager.currentAccentColor.value
                 )
                 applyBackgroundProfileState(background, themeManager.currentAccentColor.value)
-                applyBackgroundMotionState(background, backgroundManager.animationEnabled.first())
+                applyBackgroundMotionState(background, animEnabled, tier)
             }
         }
         lifecycleScope.launch {
             backgroundManager.animationEnabled.distinctUntilChanged().collect { enabled ->
-                applyBackgroundMotionState(background, enabled)
+                val tier = withContext(Dispatchers.IO) { DevicePerformance.tier(this@BaseThemedActivity) }
+                applyBackgroundMotionState(background, enabled, tier)
             }
         }
     }
@@ -222,9 +229,11 @@ abstract class BaseThemedActivity : AppCompatActivity() {
         val animatedBackground = getAnimatedBackground() ?: return
         lifecycleScope.launch {
             val particleColor = themeManager.currentAccentColor.value
-            val userEnabled = backgroundManager.animationEnabled.first()
+            val (userEnabled, tier) = withContext(Dispatchers.IO) {
+                backgroundManager.animationEnabled.first() to DevicePerformance.tier(this@BaseThemedActivity)
+            }
             applyBackgroundProfileState(animatedBackground, particleColor)
-            applyBackgroundMotionState(animatedBackground, userEnabled)
+            applyBackgroundMotionState(animatedBackground, userEnabled, tier)
         }
     }
 
@@ -248,8 +257,11 @@ abstract class BaseThemedActivity : AppCompatActivity() {
     /** Called after the background profile may have shown or hidden the wallpaper photo. */
     protected open fun onBackgroundProfileApplied() = Unit
 
-    private fun applyBackgroundMotionState(animatedBackground: AnimatedBackground, userEnabled: Boolean) {
-        val tier = DevicePerformance.tier(this@BaseThemedActivity)
+    private fun applyBackgroundMotionState(
+        animatedBackground: AnimatedBackground,
+        userEnabled: Boolean,
+        tier: DevicePerformance.Tier
+    ) {
         val systemMotion = Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()
         val enabled = com.mo.moplayer.ui.common.background.BackgroundMotionPolicy.shouldAnimate(
             userEnabled, tier == DevicePerformance.Tier.LOW, systemMotion,

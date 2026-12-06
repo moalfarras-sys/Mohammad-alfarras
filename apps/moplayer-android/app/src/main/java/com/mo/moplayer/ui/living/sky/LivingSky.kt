@@ -20,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.AbstractComposeView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -73,8 +71,10 @@ fun LivingSky(state: LivingSkyState, modifier: Modifier = Modifier) {
     val tick = remember { mutableLongStateOf(0L) }
     val animate = state.running && state.quality != SkyQuality.STATIC
     val quality = state.quality
-    LaunchedEffect(animate, quality) {
-        if (!animate) return@LaunchedEffect
+    val layer = state.layer
+    val hasActiveMotion = state.simulation.hasActiveMotion(layer, quality, recipe) || state.wiperRequests > 0
+    LaunchedEffect(animate, quality, recipe, layer, state.wiperRequests) {
+        if (!animate || !hasActiveMotion) return@LaunchedEffect
         var last = withFrameNanos { it }
         val budgetMs = quality.frameNanos / 1_000_000L
         while (isActive) {
@@ -93,24 +93,24 @@ fun LivingSky(state: LivingSkyState, modifier: Modifier = Modifier) {
     }
 
     Box(modifier.fillMaxSize()) {
-        // Cached scenery: an offscreen layer whose texture is reused until palette or weather changes.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        // Static scenery: gradient, sun, moon, distant stars, ridges and chrome scrim.
+        // Compose Canvas already caches draw commands per RenderNode without forcing an 8MB FBO.
+        Canvas(Modifier.fillMaxSize()) {
             val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
             val sim = state.simulation
             sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
             val palette = blend(from.value, to.value, mix.value)
             with(sim) {
-                drawStatic(palette, state.layer)
-                // A still sky is one texture: weak TV GPUs then blit a single layer per frame.
-                if (!animate) drawDynamic(palette, state.layer)
+                drawStatic(palette, layer)
+                if (!animate || !hasActiveMotion) drawDynamic(palette, layer)
             }
         }
-        if (animate) Canvas(Modifier.fillMaxSize()) {
+        if (animate && hasActiveMotion) Canvas(Modifier.fillMaxSize()) {
             tick.longValue // Subscribes this draw phase only; composition is untouched per frame.
             val horizon = state.horizonPx.takeIf { it > 0f } ?: (size.height * 0.18f)
             val sim = state.simulation
             sim.configure(size.width, size.height, horizon, density, conditions, recipe, quality, state.lightning)
-            with(sim) { drawDynamic(blend(from.value, to.value, mix.value), state.layer) }
+            with(sim) { drawDynamic(blend(from.value, to.value, mix.value), layer) }
         }
     }
 }
@@ -138,6 +138,9 @@ class LivingSkyView @JvmOverloads constructor(
 
     val state = LivingSkyState()
     private var hostRunning = true
+
+    override val shouldCreateCompositionOnAttachedToWindow: Boolean
+        get() = false
 
     init {
         isFocusable = false
@@ -195,6 +198,10 @@ class LivingSkyView @JvmOverloads constructor(
         // View callbacks can arrive from the super constructor before properties exist.
         @Suppress("SENSELESS_COMPARISON")
         if (state == null) return
-        state.running = hostRunning && isAttachedToWindow && windowVisibility == VISIBLE && isShown
+        val visible = isAttachedToWindow && windowVisibility == VISIBLE && isShown
+        if (visible && !hasComposition) {
+            createComposition()
+        }
+        state.running = hostRunning && visible
     }
 }

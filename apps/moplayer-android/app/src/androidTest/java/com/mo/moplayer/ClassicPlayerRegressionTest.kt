@@ -289,6 +289,7 @@ class ClassicPlayerRegressionTest {
 
     @Test fun streamDiagnosticsOpenFromPlaybackErrorAndReturnRemoteFocus() = withPlayer { scenario, player ->
         awaitPlaying(player)
+        instrumentation.setInTouchMode(false)
         val activityClass = com.mo.moplayer.ui.player.PlayerActivity::class.java
         val showError = activityClass.getDeclaredMethod("showPlaybackError", String::class.java).apply {
             isAccessible = true

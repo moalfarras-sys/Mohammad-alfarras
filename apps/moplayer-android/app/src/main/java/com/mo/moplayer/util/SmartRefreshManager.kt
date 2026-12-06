@@ -155,14 +155,14 @@ class SmartRefreshManager @Inject constructor(
         Log.d(TAG, "Performing full data refresh...")
         
         try {
-            // Get snapshot before refresh
-            val snapshotBefore = repository.getContentSnapshot(server.id)
-            
+            val startedAt = System.currentTimeMillis()
             // Sync all content silently
             repository.fetchAndSaveCategories(server)
             repository.fetchAndSaveChannels(server)
             repository.fetchAndSaveMovies(server)
             repository.fetchAndSaveSeries(server)
+            val durationMs = System.currentTimeMillis() - startedAt
+            repository.recordCatalogSyncSuccess(server.id, durationMs)
             
             // Get snapshot after refresh
             val snapshotAfter = repository.getContentSnapshot(server.id)
@@ -175,7 +175,7 @@ class SmartRefreshManager @Inject constructor(
                 _newContentAvailable.value = changes
             }
             
-            Log.d(TAG, "Full refresh completed")
+            Log.d(TAG, "Full refresh completed in ${durationMs}ms")
             
         } catch (e: Exception) {
             Log.e(TAG, "Full refresh failed: ${e.message}")

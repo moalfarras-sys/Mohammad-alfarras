@@ -19,7 +19,8 @@ import androidx.room.PrimaryKey
         Index("channelId"),
         Index("serverId"),
         Index("startTime"),
-        Index("endTime")
+        Index("endTime"),
+        Index(value = ["serverId", "streamId", "startTime", "endTime"])
     ]
 )
 data class EpgEntity(
@@ -60,16 +61,29 @@ data class EpgEntity(
      * Format the time range as a string (e.g., "14:30 - 15:00")
      */
     fun getTimeRangeString(): String {
-        val startFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        val endFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        return "${startFormat.format(java.util.Date(startTime))} - ${endFormat.format(java.util.Date(endTime))}"
+        val formatter = timeFormatterForDefaultLocale()
+        return "${formatter.format(java.util.Date(startTime))} - ${formatter.format(java.util.Date(endTime))}"
     }
     
     /**
      * Get just the start time formatted
      */
     fun getStartTimeFormatted(): String {
-        val format = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-        return format.format(java.util.Date(startTime))
+        return timeFormatterForDefaultLocale().format(java.util.Date(startTime))
+    }
+
+    companion object {
+        private val TIME_FORMAT_HOLDER = ThreadLocal<Pair<java.util.Locale, java.text.SimpleDateFormat>>()
+
+        private fun timeFormatterForDefaultLocale(): java.text.SimpleDateFormat {
+            val locale = java.util.Locale.getDefault()
+            val cached = TIME_FORMAT_HOLDER.get()
+            if (cached != null && cached.first == locale) {
+                return cached.second
+            }
+            val formatter = java.text.SimpleDateFormat("HH:mm", locale)
+            TIME_FORMAT_HOLDER.set(locale to formatter)
+            return formatter
+        }
     }
 }

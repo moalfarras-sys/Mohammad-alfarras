@@ -30,26 +30,35 @@ class CastManager @Inject constructor(@ApplicationContext private val context: C
     private var castStateListener: CastStateListener? = null
     private var sessionManagerListener: SessionManagerListener<CastSession>? = null
 
+    @Volatile
+    private var initialized = false
+
     // Callbacks for UI updates
     var onCastStateChanged: ((Int) -> Unit)? = null
     var onSessionStarted: (() -> Unit)? = null
     var onSessionEnded: (() -> Unit)? = null
 
-    /** Initialize Cast context. Should be called in Application class or Activity. */
+    /** Initialize Cast context lazily when Cast features are actually accessed. */
     fun initialize() {
-        try {
-            castContext = CastContext.getSharedInstance(context)
-            sessionManager = castContext?.sessionManager
+        if (initialized) return
+        synchronized(this) {
+            if (initialized) return
+            initialized = true
+            try {
+                castContext = CastContext.getSharedInstance(context)
+                sessionManager = castContext?.sessionManager
 
-            setupCastStateListener()
-            setupSessionManagerListener()
-        } catch (throwable: Throwable) {
-            android.util.Log.e("CastManager", "Failed to initialize Cast: ${throwable.message}", throwable)
+                setupCastStateListener()
+                setupSessionManagerListener()
+            } catch (throwable: Throwable) {
+                android.util.Log.e("CastManager", "Failed to initialize Cast: ${throwable.message}", throwable)
+            }
         }
     }
 
     /** Check if Cast is available on this device */
     fun isCastAvailable(): Boolean {
+        initialize()
         return try {
             // CastState.NO_DEVICES_AVAILABLE = 1
             castContext != null && castContext?.castState != 1
@@ -65,11 +74,13 @@ class CastManager @Inject constructor(@ApplicationContext private val context: C
 
     /** Get current Cast state */
     fun getCastState(): Int? {
+        initialize()
         return castContext?.castState
     }
 
     /** Setup Cast button in menu */
     fun setupCastButton(menu: Menu, menuItemId: Int) {
+        initialize()
         try {
             CastButtonFactory.setUpMediaRouteButton(context.applicationContext, menu, menuItemId)
         } catch (throwable: Throwable) {

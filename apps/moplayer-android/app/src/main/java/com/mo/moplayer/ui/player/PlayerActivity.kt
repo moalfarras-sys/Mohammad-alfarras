@@ -327,6 +327,9 @@ class PlayerActivity : BaseTvActivity() {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
             loadPlayerSettings()
+            if (isLiveStream) {
+                liveAllowedFormats = LiveStreamRouting.allowedFormats(repository.getActiveServerSync()?.serverInfo)
+            }
 
             binding.tvTitle.text = title
             binding.tvSubtitle.text = contentTypeLabel()

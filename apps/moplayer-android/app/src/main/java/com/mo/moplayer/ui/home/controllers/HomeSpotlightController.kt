@@ -58,7 +58,15 @@ class HomeSpotlightController(
     private var debounceJob: Job? = null
     private var enrichJob: Job? = null
     private var driftAnimator: ValueAnimator? = null
-    private var activeGlideTarget: CustomTarget<Drawable>? = null
+    /**
+     * Glide owns the bitmap behind each target: once a target is cleared its bitmap returns to
+     * the pool and may be recycled. A target is therefore only cleared after no view draws its
+     * drawable any more; clearing it earlier crashed Home on 2 GB TVs with
+     * "Canvas: trying to use a recycled bitmap" when the screen was drawn again.
+     */
+    private var activeGlideTarget: CustomTarget<Drawable>? = null // loading, not on screen yet
+    private var shownGlideTarget: CustomTarget<Drawable>? = null // owns spotlightArt's drawable
+    private var fadingGlideTarget: CustomTarget<Drawable>? = null // owns spotlightArtBack's drawable
     private var activeRequestSeq: Long = 0L
     private var lastLoadedPosterUrl: String? = null
     private var lastLoadedType: ContentType? = null
@@ -182,11 +190,7 @@ class HomeSpotlightController(
         enrichJob?.cancel()
         enrichJob = null
         stopDrift()
-        clearActiveGlideTarget()
-        if (GlideHelper.isValidContextForGlide(activity)) {
-            Glide.with(activity).clear(binding.spotlightArtBack)
-            Glide.with(activity).clear(binding.spotlightArt)
-        }
+        releaseSpotlightArt()
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {
@@ -197,7 +201,7 @@ class HomeSpotlightController(
             lastLoadedPosterUrl = null
             lastLoadedType = null
             stopDrift()
-            clearActiveGlideTarget()
+            releaseSpotlightArt()
             if (binding.btnSpotlightPill.isVisible) {
                 binding.btnSpotlightPill.isVisible = false
                 onFocusMapDirty()
@@ -349,11 +353,13 @@ class HomeSpotlightController(
         }
 
         if (!GlideHelper.isValidContextForGlide(activity)) return
-        clearActiveGlideTarget()
+        // Only the request still in flight is dropped; the art on screen keeps its owner.
+        releaseGlideTarget(activeGlideTarget)
+        activeGlideTarget = null
 
         if (url == null) {
             val fallback = ContextCompat.getDrawable(activity, R.drawable.living_spotlight_landscape)
-            applyArtWithTransition(fallback, item.type, null)
+            applyArtWithTransition(fallback, item.type, null, owner = null)
             return
         }
 
@@ -365,17 +371,36 @@ class HomeSpotlightController(
             targetHeight.coerceIn(420, 900)
         ) {
             override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
-                if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) return
-                applyArtWithTransition(resource, item.type, url)
+                if (activeGlideTarget === this) activeGlideTarget = null
+                if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) {
+                    releaseGlideTarget(this)
+                    return
+                }
+                applyArtWithTransition(resource, item.type, url, owner = this)
             }
 
             override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (activeGlideTarget === this) activeGlideTarget = null
+                releaseGlideTarget(this)
                 if (seq != activeRequestSeq || activity.isFinishing || activity.isDestroyed) return
                 val fallback = ContextCompat.getDrawable(activity, R.drawable.living_spotlight_landscape)
-                applyArtWithTransition(fallback, item.type, null)
+                applyArtWithTransition(fallback, item.type, null, owner = null)
             }
 
-            override fun onLoadCleared(placeholder: Drawable?) = Unit
+            // Glide cleared this target itself (for example when the activity is destroyed):
+            // stop drawing its bitmap before it can be recycled.
+            override fun onLoadCleared(placeholder: Drawable?) {
+                if (shownGlideTarget === this) {
+                    shownGlideTarget = null
+                    binding.spotlightArt.setImageDrawable(null)
+                    lastLoadedPosterUrl = null
+                }
+                if (fadingGlideTarget === this) {
+                    fadingGlideTarget = null
+                    binding.spotlightArtBack.animate().cancel()
+                    binding.spotlightArtBack.setImageDrawable(null)
+                }
+            }
         }
         activeGlideTarget = target
 
@@ -385,7 +410,13 @@ class HomeSpotlightController(
             .into(target)
     }
 
-    private fun applyArtWithTransition(drawable: Drawable?, type: ContentType, loadedUrl: String?) {
+    /** [owner] is the Glide target behind [drawable], or null for app resources. */
+    private fun applyArtWithTransition(
+        drawable: Drawable?,
+        type: ContentType,
+        loadedUrl: String?,
+        owner: CustomTarget<Drawable>?
+    ) {
         lastLoadedPosterUrl = loadedUrl
         lastLoadedType = type
 
@@ -394,6 +425,9 @@ class HomeSpotlightController(
         val padPx = if (isChannel) (24f * density).roundToInt() else 0
 
         val previousDrawable = binding.spotlightArt.drawable
+        val previousOwner = shownGlideTarget
+        // The back view stops drawing its old art here, so that art's owner can go.
+        val oldFading = fadingGlideTarget
         if (canAnimate() && previousDrawable != null && previousDrawable !== drawable) {
             binding.spotlightArtBack.scaleType = binding.spotlightArt.scaleType
             binding.spotlightArtBack.setPadding(
@@ -402,25 +436,35 @@ class HomeSpotlightController(
                 binding.spotlightArt.paddingRight,
                 binding.spotlightArt.paddingBottom
             )
-            binding.spotlightArtBack.setImageDrawable(previousDrawable)
             binding.spotlightArtBack.animate().cancel()
+            binding.spotlightArtBack.setImageDrawable(previousDrawable)
+            fadingGlideTarget = previousOwner
             binding.spotlightArtBack.alpha = 1f
             binding.spotlightArtBack.animate()
                 .alpha(0f)
                 .setDuration(260L)
-                .withEndAction { binding.spotlightArtBack.setImageDrawable(null) }
+                .withEndAction {
+                    binding.spotlightArtBack.setImageDrawable(null)
+                    val faded = fadingGlideTarget
+                    fadingGlideTarget = null
+                    releaseGlideTarget(faded)
+                }
                 .start()
         } else {
             binding.spotlightArtBack.animate().cancel()
             binding.spotlightArtBack.alpha = 0f
             binding.spotlightArtBack.setImageDrawable(null)
+            fadingGlideTarget = null
+            if (previousOwner !== owner) releaseGlideTarget(previousOwner)
         }
+        if (oldFading !== fadingGlideTarget && oldFading !== owner) releaseGlideTarget(oldFading)
 
         stopDrift()
         binding.spotlightArt.animate().cancel()
         binding.spotlightArt.scaleType = if (isChannel) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         binding.spotlightArt.setPadding(padPx, padPx, padPx, padPx)
         binding.spotlightArt.setImageDrawable(drawable)
+        shownGlideTarget = owner
 
         if (canAnimate()) {
             val startScale = if (isChannel) 0.94f else 1.07f
@@ -508,12 +552,27 @@ class HomeSpotlightController(
         }
     }
 
-    private fun clearActiveGlideTarget() {
-        val target = activeGlideTarget ?: return
-        activeGlideTarget = null
-        if (GlideHelper.isValidContextForGlide(activity)) {
-            Glide.with(activity).clear(target)
+    /**
+     * Returns a target's bitmap to Glide. Posted because Glide forbids clearing a request from
+     * inside its own callbacks; by then no view draws the target's drawable.
+     */
+    private fun releaseGlideTarget(target: CustomTarget<Drawable>?) {
+        target ?: return
+        binding.root.post {
+            if (GlideHelper.isValidContextForGlide(activity)) Glide.with(activity).clear(target)
         }
+    }
+
+    /** Takes the art off both views first, then releases every target behind it. */
+    private fun releaseSpotlightArt() {
+        binding.spotlightArtBack.animate().cancel()
+        binding.spotlightArtBack.setImageDrawable(null)
+        binding.spotlightArt.setImageDrawable(null)
+        val targets = listOf(activeGlideTarget, shownGlideTarget, fadingGlideTarget)
+        activeGlideTarget = null
+        shownGlideTarget = null
+        fadingGlideTarget = null
+        targets.forEach(::releaseGlideTarget)
     }
 
     private fun applyTypeBadgeStyle(type: ContentType) {

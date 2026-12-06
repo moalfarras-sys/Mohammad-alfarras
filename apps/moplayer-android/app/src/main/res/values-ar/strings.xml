@@ -256,9 +256,9 @@
     
     
     <string name="about_version">الإصدار 1.0.0</string>
-    <string name="about_marketing_text">MoPlayer هو تجربة البث المثالية. صُمم بدقة لأجهزة التلفزيون الذكية وأجهزة Android TV، يقدم جودة مذهلة وأداء فائق السرعة وواجهة أنيقة تنافس أفضل خدمات البث في العالم.\n\nترفيهك. بطريقتك. بلا حدود.</string>
+    <string name="about_marketing_text">MoPlayer Classic مشغّل مصمم للتلفزيون أولاً لمصادرك الخاصة. أضف حساب Xtream أو قائمة M3U لتشاهد القنوات المباشرة مع دليل البرامج والأفلام والمسلسلات في واجهة واحدة سهلة بجهاز التحكم، تحت سماء تتبع وقت اليوم وطقس مدينتك.\n\nMoPlayer مشغّل وسائط فقط. لا يبيع ولا يتضمن قنوات أو قوائم تشغيل أو اشتراكات أو محتوى محمياً بحقوق النشر.</string>
     <string name="about_features_title">المميزات</string>
-    <string name="about_features_list">• بث مباشر مع دليل البرامج\n• أفلام ومسلسلات VOD\n• جودة 4K Ultra HD\n• دعم متعدد اللغات\n• المفضلة ومتابعة المشاهدة\n• مشغل VLC احترافي\n• محسن لجهاز التحكم</string>
+    <string name="about_features_list">• بث مباشر مع دليل البرامج والأرشيف\n• أفلام ومسلسلات مع متابعة المشاهدة\n• المفضلة والبحث في مكتبتك\n• سماء حية بالطقس الحقيقي والشمس والقمر\n• إعداد موجّه وثيمات وألوان مميزة\n• مشغّلا Media3 وLibVLC\n• قفل أبوي برمز PIN\n• العربية والإنجليزية\n• نتائج مباريات كرة القدم</string>
     <string name="about_contact_title">تواصل معنا</string>
     <string name="about_contact_whatsapp">تواصل عبر واتساب</string>
     <string name="about_contact_email">تواصل عبر البريد</string>

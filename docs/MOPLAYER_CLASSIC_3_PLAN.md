@@ -6,10 +6,11 @@ out of scope here. Read `apps/moplayer-android/AGENTS.md` before editing; it hol
 binding engineering rules. This file is the product plan: where 3.0 stands, what is next,
 and how to verify it.
 
-Last updated: 2026-12-06. Classic 3.0 RC is on `main` (PR #87, merged after full CI). Old
-branches are kept as `archive/*` tags; start new work from `main`.
-Version in source: `3.0.0-rc5` / code 33 (installed on the TCL TV). Public release is still 2.5.1 / code 26; nothing
-in this plan has been published to the website, Play or Supabase release rows.
+Last updated: 2026-12-06. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
+release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
+`supabase/migrations/20261206120000_moplayer_classic_300_release.sql`), website fallback in
+`packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
+kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
 
 ## 1. Product direction
 
@@ -48,15 +49,15 @@ Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; N
 
 | Screen                   | Status | Remaining work                                                                                                                                                                                                                                                                                            |
 | ------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                     | Done   | Consider a gentle animated sky on LOW tier when the user enables motion; football widget shows "loading" text when the feed is empty — show nothing or the next fixture instead.                                                                                                                          |
+| Home                     | Done   | Consider a gentle animated sky on LOW tier when the user enables motion. The football widget now loads on a cold start (it stayed on "Loading" until Home was resumed).                                                                                                                                   |
 | Login                    | Done   | Large brand mark and wordmark, Living Sky. Optional: poster wall or city photo behind the sky when the provider is known.                                                                                                                                                                                 |
 | Activation (QR)          | Done   | —                                                                                                                                                                                                                                                                                                         |
 | Living setup             | Done   | Add "Profiles" when multi-profile lands.                                                                                                                                                                                                                                                                  |
 | Player                   | Done   | Live chrome should show now/next EPG with a progress bar when guide data exists; add a pause info card (title, plot, ends at).                                                                                                                                                                            |
-| Live TV                  | Done   | Shares the library backdrop; the Arabic UI uses Latin digits everywhere (`DisplayScale.appLocale`, `ar-u-nu-latn`). |
-| EPG / Archive            | Done   | Guide shares the library backdrop; Archive grammar fixed. |
-| Movies / Series grids    | Done   | Titles without artwork get a branded gradient poster (`PosterPlaceholderDrawable`), not a clapperboard icon. |
-| Movie / Series details   | Polish | Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                                                                                                 |
+| Live TV                  | Done   | Shares the library backdrop; the Arabic UI uses Latin digits everywhere (`DisplayScale.appLocale`, `ar-u-nu-latn`).                                                                                                                                                                                       |
+| EPG / Archive            | Done   | Guide shares the library backdrop; Archive grammar fixed.                                                                                                                                                                                                                                                 |
+| Movies / Series grids    | Done   | Titles without artwork get a branded gradient poster (`PosterPlaceholderDrawable`), not a clapperboard icon.                                                                                                                                                                                              |
+| Movie / Series details   | Polish | Branded cover instead of the clapperboard and no "0.0" rating badge are done. Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                   |
 | Search                   | Done   | Keyboard waits for OK on TV; recent searches as chips. Next: suggestions from popular/new content.                                                                                                                                                                                                        |
 | Favorites                | Done   | Crash on open fixed; accent chips.                                                                                                                                                                                                                                                                        |
 | Settings                 | Polish | Codex grouped Interface and Player into cards; rail previews panels on focus. Next: merge "current server" and "saved servers" (the active server is listed twice), larger type (≥15 sp body on TV), move rarely used options (buffer, hardware acceleration, external player) under an "Advanced" group. |
@@ -70,13 +71,23 @@ P0 — correctness on real devices
 2. Re-measure Home navigation frames on the TCL TV after each visual change
    (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). Last: median 22 ms,
    p90 44 ms.
+3. **CI: the Android TV API 36 jobs die in the Living Sky visual tests.** Since
+   2026-12-06 the SwiftShader emulator in "Native App Quality" disappears about 10 s into
+   `ClassicHomeVisualTest` (or `ClassicLoginVisualTest`); `main`'s unchanged code fails the
+   same way, while the same jobs passed the night before. The uploaded
+   `classic-logcat-36.txt` just stops: no app exception, ANR or low-memory kill. Pro passes
+   on the same emulator and every real-GPU run passes (51/51), so the emulator's software
+   renderer is crashing on a live sky scene that depends on the runner's real time and
+   weather (night runs passed, morning runs fail). `-gpu swiftshader_indirect` did not
+   help. Fix by making CI scenes deterministic, e.g. a test runner that pins weather and
+   uses the STATIC sky when the GLES renderer is SwiftShader, then require these jobs again.
 
 P1 — the user-visible plan
 
 1. Settings simplification (see table). Use existing preference stores only.
 2. Settings: move rarely used options under an "Advanced" group.
 3. Player: live now/next and pause info card.
-4. Details: plot length control and branded poster placeholders.
+4. Details: plot length control.
 
 P2 — platform
 
@@ -132,9 +143,34 @@ Claude and Codex have both worked on this branch in the same checkout.
 - Do not publish (website release rows, Play Console, GitHub releases) without explicit
   approval. Bump `versionCode` for every build installed on a real TV.
 
-## 7. Release checklist (when approved)
+## 7. Release runbook (used for 3.0.0)
 
-1. Bump version in `apps/moplayer-android/app/build.gradle.kts`.
-2. Full verification (section 5) plus the TV tour.
-3. Build signed sideload APKs (`assembleSideloadRelease`) and, separately, the Play bundle.
-4. Update shared release metadata in `packages/shared` and follow `docs/PRODUCTION_GUIDE.md`.
+Publish only when the owner asks. Each step is checked before the next one starts.
+
+1. Branch `release/moplayer-classic-<version>` from `main`; bump `versionCode` and
+   `versionName` in `apps/moplayer-android/app/build.gradle.kts`.
+2. Build `assembleSideloadRelease -PincludeX86Abis=false` on its own. Check every APK with
+   `aapt2 dump badging` (version, `minSdkVersion:'24'`, ARM ABIs only) and
+   `apksigner verify --print-certs`: the certificate SHA-256 must be
+   `97dad77680a62c4ead62634f59b4d4a44315dba6687bde9cb4576a6a527a593d`, the key of every
+   public Classic release, or existing installs cannot update.
+3. Upgrade test: on an emulator (both have arm64 translation), install the previous public
+   APK from its GitHub release, import a playlist with live, `/movie/` and `/series/` entries
+   (serve it with `python3 -m http.server` and `adb reverse`), then `adb install -r` the new
+   universal APK. The app must open without a Room migration error and keep the library.
+   Room is at version 7; add a `Migration` for every schema change.
+4. Section 5 verification, the full instrumentation suite and the release tour on the TV
+   emulator (`classic_tv_tour.py`), then `adb install -r` on the TCL TV and its tour.
+5. `gh release create moplayer-android-<version>` with the three sideload APKs, the notes and
+   a SHA256 block, `--latest=false` (the repository also hosts Pro releases). Download each
+   asset again and compare SHA-256.
+6. Add a migration like `20261206120000_moplayer_classic_300_release.sql` (release row,
+   three asset rows, unpublish older Classic rows, `moplayer_public_config` in
+   `app_settings` and `site_settings`, `app_products` SDK levels) and apply it to the hosted
+   database. Update `currentAppReleases.moplayer` in `packages/shared/src/app-releases.ts`.
+7. PR, full CI, squash merge. Then check production on `https://moalfarras.de` (the domain
+   the app calls first; `moalfarras.space` is not this site):
+   `/api/app/releases/latest?product=moplayer`, `/api/app/config?product=moplayer`,
+   `/api/app/download/latest?product=moplayer` (redirects to the GitHub APK) and `/mp`.
+8. Play: build `bundlePlayRelease` separately and follow `docs/google-play-readiness.md`; a
+   local AAB is not a Play release.

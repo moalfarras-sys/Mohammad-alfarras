@@ -36,25 +36,25 @@ export type CurrentAppRelease = {
 export const currentAppReleases: Record<ManagedAppSlug, CurrentAppRelease> = {
   moplayer: {
     productSlug: "moplayer",
-    releaseId: "release-moplayer-2-5-1",
-    releaseSlug: "moplayer-2.5.1",
-    versionName: "2.5.1",
-    versionCode: 26,
-    publishedAt: "2026-10-04T16:32:21.000Z",
+    releaseId: "release-moplayer-3-0-0",
+    releaseSlug: "moplayer-3.0.0",
+    versionName: "3.0.0",
+    versionCode: 34,
+    publishedAt: "2026-12-06T13:09:54.000Z",
     minSdk: 24,
-    targetSdk: 35,
+    targetSdk: 36,
     releaseNotes:
-      "MoPlayer Classic 2.5.1 builds on 2.5.0 (the same interface size on every TV with an Interface size option, real fonts, a working Arabic/English switch, a smoother Live TV browser with clear error messages, 2:3 poster grids, reliable website activation and EPG for M3U playlists). It adds a working parental lock for adult groups in Live TV, Movies and Series, shows the real channel count of each category, hides the guide card for channels without guide data, fixes the preview channel number, shows a connection message instead of invented weather when offline, and removes a duplicate settings store that could crash the app.",
+      "MoPlayer Classic 3.0 \"Living Experience\": a living Home sky that follows the real time and your city's weather (sun by the day's sunrise and sunset, moon by its real phase, clouds, rain on the glass with a wiper, snow, fog and lightning), a guided setup after sign-in for language, look, backdrop, clock, layout, player and parental lock with a live preview, one design across every screen that follows your accent and Cinema, Living, Glass or Pure mode, a cleaner player with an Ends at time and track names such as English · 5.1, a larger sign-in brand, settings that preview each section, recent searches, branded posters for titles without artwork, Latin digits in Arabic, remote focus and Favorites fixes, and calm visuals chosen automatically on low-power TVs.",
     updateNotes:
-      "MoPlayer Classic 2.5.1: working adult-content lock, correct channel counts, a cleaner guide card, no invented offline weather and a stability fix, on top of the 2.5.0 TV redesign.",
+      "MoPlayer Classic 3.0: a living Home sky with real weather, guided setup, one design on every screen, a cleaner player and many TV fixes.",
     compatibilityNotes: "Recommended universal TV APK for Android 7.0+ with arm64-v8a and armeabi-v7a native code included.",
     asset: {
-      id: "asset-moplayer-2-5-1-universal",
+      id: "asset-moplayer-3-0-0-universal",
       label: "Recommended TV APK",
       abi: "universal",
-      url: "https://github.com/moalfarras-sys/Mohammad-alfarras/releases/download/moplayer-android-2.5.1/app-sideload-universal-release.apk",
-      fileSizeBytes: 53237761,
-      checksumSha256: "210aba349a743437c6610bb6712ba78b719bd0bfc43389c2cbf966c909f3ea1c",
+      url: "https://github.com/moalfarras-sys/Mohammad-alfarras/releases/download/moplayer-android-3.0.0/app-sideload-universal-release.apk",
+      fileSizeBytes: 60763812,
+      checksumSha256: "d3a453f5a3a09af6091599c6cfd690116dbe5232bb484260c071680b2ce8ce87",
     },
   },
   moplayer2: {

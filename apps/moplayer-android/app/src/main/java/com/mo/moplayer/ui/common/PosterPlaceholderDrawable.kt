@@ -1,7 +1,6 @@
 package com.mo.moplayer.ui.common
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -9,37 +8,20 @@ import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextDirectionHeuristics
-import android.text.TextPaint
-import android.text.TextUtils
 import kotlin.math.abs
 
 /**
- * Branded cover for titles whose provider sends no artwork: a calm two-tone gradient picked
- * from the title (stable per title, varied across a shelf) with the title set in white. It
+ * Branded cover for titles whose provider sends no artwork: a calm two-tone gradient with a
+ * soft glow, picked from the title so it is stable per title and varied across a shelf. Cards
+ * and detail screens print the title next to it, so the cover itself carries no text. It
  * replaces a generic clapperboard icon so sparse libraries still read as a designed poster wall.
  */
-class PosterPlaceholderDrawable(
-    private val title: String?,
-    private val density: Float,
-    /** Off where the card already prints the title beside a small thumbnail. */
-    private val showTitle: Boolean = true
-) : Drawable() {
+class PosterPlaceholderDrawable(title: String?) : Drawable() {
 
     private val palette = PALETTES[abs((title ?: "").hashCode()) % PALETTES.size]
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        setShadowLayer(6f * density, 0f, 2f * density, 0x99000000.toInt())
-    }
-    private var layout: StaticLayout? = null
-    private var layoutWidth = 0
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
@@ -48,7 +30,6 @@ class PosterPlaceholderDrawable(
             palette[0], palette[1], Shader.TileMode.CLAMP)
         glow.shader = RadialGradient(bounds.exactCenterX(), bounds.top + bounds.height() * 0.32f,
             bounds.width() * 0.75f, intArrayOf(0x40FFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-        layout = null
     }
 
     override fun draw(canvas: Canvas) {
@@ -56,35 +37,10 @@ class PosterPlaceholderDrawable(
         if (b.isEmpty) return
         canvas.drawRect(b, fill)
         canvas.drawRect(b, glow)
-        if (!showTitle) return
-        val label = title?.trim()?.takeIf { it.isNotEmpty() } ?: return
-        val padding = (b.width() * 0.1f).toInt()
-        val width = b.width() - padding * 2
-        if (width <= 0) return
-        if (layout == null || layoutWidth != width) {
-            text.textSize = (b.width() * 0.12f).coerceIn(10f * density, 20f * density)
-            layoutWidth = width
-            layout = buildLayout(label, width)
-        }
-        val l = layout ?: return
-        canvas.save()
-        canvas.translate(b.left + padding.toFloat(), b.bottom - padding - l.height.toFloat())
-        l.draw(canvas)
-        canvas.restore()
-    }
-
-    private fun buildLayout(label: String, width: Int): StaticLayout {
-        val builder = StaticLayout.Builder.obtain(label, 0, label.length, text, width)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
-            .setMaxLines(3)
-            .setEllipsize(TextUtils.TruncateAt.END)
-            .setLineSpacing(0f, 1.05f)
-        return builder.build()
     }
 
     override fun setAlpha(alpha: Int) {
-        fill.alpha = alpha; text.alpha = alpha
+        fill.alpha = alpha; glow.alpha = alpha
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {

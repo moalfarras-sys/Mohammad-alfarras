@@ -158,7 +158,7 @@ internal fun LivingSetupScreen(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(LivingTokens.gap)
                         ) {
-                            StepContent(current, vm, accentColors, tier, preview, { preview = it }, first, onLanguage, onChangeCity, onFinish)
+                            StepContent(current, vm, accentColors, tier, preview, { preview = it }, first, onLanguage, onChangeCity)
                         }
                         LaunchedEffect(current) {
                             withFrameNanos { }
@@ -217,7 +217,13 @@ private fun NavigationRow(vm: LivingSetupViewModel, tier: DevicePerformance.Tier
         Spacer(Modifier.weight(1f))
         LivingButton(stringResource(R.string.living_setup_skip), onClick = onSkip)
         if (step == SetupStep.READY) {
-            LivingButton(stringResource(R.string.living_setup_finish), primary = true) { onFinish(vm.draft) }
+            // The summary has nothing to focus, so the finish button takes focus on arrival.
+            val finish = remember { FocusRequester() }
+            LivingButton(stringResource(R.string.living_setup_finish), Modifier.focusRequester(finish), primary = true) { onFinish(vm.draft) }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                runCatching { finish.requestFocus() }
+            }
         } else {
             val pinMissing = step == SetupStep.PARENTAL && vm.draft.parental && !vm.draft.pinAlreadySet && vm.draft.newPin == null
             LivingButton(stringResource(R.string.living_setup_next), primary = true, enabled = !pinMissing) {
@@ -249,8 +255,7 @@ private fun StepContent(
     onPreview: (SkyPreview) -> Unit,
     first: FocusRequester,
     onLanguage: (String) -> Unit,
-    onChangeCity: () -> Unit,
-    onFinish: (SetupDraft) -> Unit
+    onChangeCity: () -> Unit
 ) {
     val d = vm.draft
     fun set(update: SetupDraft.() -> SetupDraft) { vm.draft = vm.draft.update() }
@@ -416,7 +421,6 @@ private fun StepContent(
         SetupStep.READY -> {
             LivingSectionTitle(stringResource(R.string.living_ready_title), stringResource(R.string.living_ready_subtitle))
             Summary(d)
-            LivingButton(stringResource(R.string.living_setup_finish), Modifier.focusRequester(first), primary = true) { onFinish(vm.draft) }
         }
     }
 }

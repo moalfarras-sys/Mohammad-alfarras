@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.mo.moplayer.R
@@ -422,6 +423,11 @@ class HomeChromeController(
                     binding.root.post { onFocusMapDirty() }
                 }
             }
+        }
+        // On a cold start Home builds its chrome after the first onResume, so the resume hook
+        // did not load the widget and it stayed on "Loading" until the user left Home.
+        if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            binding.footballWidget.onActivityResumed()
         }
     }
 

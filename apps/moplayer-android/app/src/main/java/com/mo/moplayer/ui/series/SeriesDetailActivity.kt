@@ -18,6 +18,7 @@ import com.mo.moplayer.R
 import com.mo.moplayer.databinding.ActivitySeriesDetailBinding
 import com.mo.moplayer.databinding.ActivitySeriesDetailTvBinding
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.PosterPlaceholderDrawable
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.ui.series.adapters.EpisodeAdapter
 import com.mo.moplayer.ui.series.adapters.SeasonAdapter
@@ -178,21 +179,20 @@ class SeriesDetailActivity : BaseTvActivity() {
             viewModel.series.value?.let { series ->
                 tvSeriesTitle.text = series.name
                 tvYear.text = series.releaseDate ?: ""
-                tvRating.text = String.format(Locale.ROOT, "%.1f", series.rating ?: 0.0)
+                bindRating(tvRating, series.rating)
 
-                // Load series poster
+                // Without artwork Glide shows the branded cover (a null model uses error()).
                 if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                    val cover = PosterPlaceholderDrawable(series.name)
                     Glide.with(this@SeriesDetailActivity)
-                            .load(series.cover)
-                            .placeholder(R.drawable.ic_content_placeholder)
+                            .load(series.cover?.takeIf { it.isNotEmpty() })
+                            .placeholder(cover)
+                            .error(cover)
                             .into(ivSeriesPoster)
-                }
-
-                // Load episode thumbnail
-                if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
                     Glide.with(this@SeriesDetailActivity)
-                            .load(episode.thumbnail ?: series.cover)
-                            .placeholder(R.drawable.ic_content_placeholder)
+                            .load((episode.thumbnail ?: series.cover)?.takeIf { it.isNotEmpty() })
+                            .placeholder(cover)
+                            .error(cover)
                             .into(ivPreviewThumbnail)
                 }
             }
@@ -361,7 +361,7 @@ class SeriesDetailActivity : BaseTvActivity() {
                 } else {
                     normalBinding?.apply {
                         tvSeriesTitle.text = it.name
-                        tvRating.text = String.format(Locale.ROOT, "%.1f", it.rating ?: 0.0)
+                        bindRating(tvRating, it.rating)
                         tvYear.text = it.releaseDate ?: ""
                         tvGenre.text = it.genre ?: ""
                         tvPlot.text = it.plot ?: ""
@@ -373,11 +373,13 @@ class SeriesDetailActivity : BaseTvActivity() {
                             tvCast.visibility = View.GONE
                         }
 
-                        // Load poster
-                        if (!it.cover.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                        // Load poster; without artwork Glide shows the branded cover.
+                        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesDetailActivity)) {
+                            val cover = PosterPlaceholderDrawable(it.name)
                             Glide.with(this@SeriesDetailActivity)
-                                    .load(it.cover)
-                                    .placeholder(R.drawable.ic_content_placeholder)
+                                    .load(it.cover?.takeIf { url -> url.isNotEmpty() })
+                                    .placeholder(cover)
+                                    .error(cover)
                                     .into(ivPoster)
                         }
 
@@ -581,6 +583,13 @@ class SeriesDetailActivity : BaseTvActivity() {
             )
             setPadding(l, t, r, b)
         }
+    }
+
+    /** Providers send 0 when they have no rating; hide the star badge instead of "★ 0.0". */
+    private fun bindRating(view: android.widget.TextView, rating: Double?) {
+        val value = rating?.takeIf { it > 0 }
+        (view.parent as? View)?.visibility = if (value != null) View.VISIBLE else View.GONE
+        value?.let { view.text = String.format(Locale.ROOT, "%.1f", it) }
     }
 
     override fun onDestroy() {

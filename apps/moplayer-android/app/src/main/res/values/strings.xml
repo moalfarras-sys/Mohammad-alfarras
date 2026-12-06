@@ -400,9 +400,9 @@
     
     
     <string name="about_version">Version 2.0</string>
-    <string name="about_marketing_text">MoPlayer is the ultimate streaming experience. Crafted with precision for Smart TVs and Android TV boxes, it delivers stunning quality, lightning-fast performance, and an interface so elegant it rivals the best streaming services in the world.\n\nYour entertainment. Your way. Unlimited.</string>
+    <string name="about_marketing_text">MoPlayer Classic is a TV-first player for your own sources. Add an Xtream account or an M3U playlist to watch live channels with the program guide, films and series in one remote-friendly home, under a sky that follows the time of day and your city\'s weather.\n\nMoPlayer is a media player only. It does not sell or include channels, playlists, subscriptions or copyrighted media.</string>
     <string name="about_features_title">Features</string>
-    <string name="about_features_list">• Live TV with EPG support\n• Movies and Series VOD\n• 4K Ultra HD quality\n• Multi-language support\n• Favorites and Continue Watching\n• Weather-reactive backgrounds\n• Football live scores widget\n• Remote control optimized</string>
+    <string name="about_features_list">• Live TV with program guide and archive\n• Films and series with Continue Watching\n• Favorites and search across your library\n• Living sky with real weather, sun and moon\n• Guided setup, themes and accent colors\n• Media3 and LibVLC players\n• Parental lock with PIN\n• Arabic and English\n• Football scores widget</string>
     <string name="about_contact_title">Contact Us</string>
     <string name="about_contact_whatsapp">Contact on WhatsApp</string>
     <string name="about_contact_email">Contact via Email</string>

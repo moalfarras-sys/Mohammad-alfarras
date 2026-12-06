@@ -350,7 +350,8 @@ class SettingsActivity : BaseTvActivity() {
             binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
             binding.switchAnimationEnabled.isChecked = allowAnim
             binding.switchWeatherEnabled.isChecked = true
-            binding.switchAutoCityWallpaper.isChecked = true
+            setCityWallpaperSwitch(true)
+            launch { backgroundManager.refreshCityWallpaper(force = false) }
             applyThemeToViews(accentColor)
             Toast.makeText(this@SettingsActivity, getString(R.string.setup_preset_applied), Toast.LENGTH_SHORT).show()
         }
@@ -859,10 +860,24 @@ class SettingsActivity : BaseTvActivity() {
         setupWeatherSettings()
     }
 
+    /**
+     * True while code, not the viewer, sets the city wallpaper switch. Turning the setting on
+     * also selects the City Wallpaper theme, so a stored "on" mirrored into the switch must not
+     * run that again: it replaced a backdrop chosen later (for example "Living sky" in setup)
+     * every time Settings opened.
+     */
+    private var syncingCityWallpaperSwitch = false
+
+    private fun setCityWallpaperSwitch(checked: Boolean) {
+        syncingCityWallpaperSwitch = true
+        binding.switchAutoCityWallpaper.isChecked = checked
+        syncingCityWallpaperSwitch = false
+    }
+
     private fun setupAutoCityWallpaperControls() {
         lifecycleScope.launch {
             backgroundManager.autoCityWallpaperEnabled.collect { enabled ->
-                binding.switchAutoCityWallpaper.isChecked = enabled
+                setCityWallpaperSwitch(enabled)
             }
         }
 
@@ -886,7 +901,7 @@ class SettingsActivity : BaseTvActivity() {
             lifecycleScope.launch {
                 backgroundManager.setAutoCityWallpaperEnabled(true)
                 backgroundManager.setTheme(BackgroundManager.THEME_CITY_WALLPAPER)
-                binding.switchAutoCityWallpaper.isChecked = true
+                setCityWallpaperSwitch(true)
                 binding.tvBackgroundValue.text = backgroundManager.getThemeName(BackgroundManager.THEME_CITY_WALLPAPER)
                 binding.tvCityWallpaperStatus.setText(R.string.settings_weather_status_updating)
                 val result = backgroundManager.refreshCityWallpaper(force = true)
@@ -902,6 +917,7 @@ class SettingsActivity : BaseTvActivity() {
         binding.btnUseCityWallpaper.setOnClickListener(useCityWallpaperClick)
 
         binding.switchAutoCityWallpaper.setOnCheckedChangeListener { _, isChecked ->
+            if (syncingCityWallpaperSwitch) return@setOnCheckedChangeListener
             lifecycleScope.launch {
                 backgroundManager.setAutoCityWallpaperEnabled(isChecked)
                 if (isChecked) {
@@ -1070,7 +1086,7 @@ class SettingsActivity : BaseTvActivity() {
                         binding.tvBackgroundValue.text = selected.second
                         if (selected.first == BackgroundManager.THEME_CITY_WALLPAPER) {
                             backgroundManager.setAutoCityWallpaperEnabled(true)
-                            binding.switchAutoCityWallpaper.isChecked = true
+                            setCityWallpaperSwitch(true)
                             backgroundManager.refreshCityWallpaper(force = true)
                         }
                     }

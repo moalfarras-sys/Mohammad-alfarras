@@ -24,7 +24,7 @@ internal class PosterImageBinder(private val image: ImageView) {
 
     private var placeholder: android.graphics.drawable.Drawable? = null
 
-    /** [title] paints a branded cover while loading and when the provider has no artwork. */
+    /** [title] picks the branded cover shown while loading and when the provider has no artwork. */
     fun bind(id: String?, posterUrl: String?, title: String? = null) {
         if (hasBinding && itemId == id && url == posterUrl) return
         clearRequest()
@@ -32,7 +32,7 @@ internal class PosterImageBinder(private val image: ImageView) {
         itemId = id
         url = posterUrl
         requestedWidth = 0; requestedHeight = 0
-        placeholder = PosterPlaceholderDrawable(title, image.resources.displayMetrics.density)
+        placeholder = PosterPlaceholderDrawable(title)
         image.setImageDrawable(placeholder)
         loadAtCurrentSize()
     }

@@ -11,6 +11,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.mo.moplayer.R
 import com.mo.moplayer.ui.common.BaseTvActivity
+import com.mo.moplayer.ui.common.PosterPlaceholderDrawable
 import com.mo.moplayer.data.local.entity.MovieEntity
 import com.mo.moplayer.databinding.ActivityMovieDetailBinding
 import com.mo.moplayer.ui.player.PlayerActivity
@@ -194,12 +195,10 @@ class MovieDetailActivity : BaseTvActivity() {
             }
         }
 
-        // Rating
-        movie.rating?.let { rating ->
-            if (rating > 0) {
-                binding.tvRating.text = String.format(Locale.ROOT, "%.1f", rating)
-            }
-        }
+        // Providers send 0 when they have no rating; hide the badge instead of an empty "★ /10".
+        val rating = movie.rating?.takeIf { it > 0 }
+        (binding.tvRating.parent as? View)?.visibility = if (rating != null) View.VISIBLE else View.GONE
+        rating?.let { binding.tvRating.text = String.format(Locale.ROOT, "%.1f", it) }
 
         // Director
         movie.director?.let { director ->
@@ -217,12 +216,13 @@ class MovieDetailActivity : BaseTvActivity() {
             }
         }
 
-        // Load poster
-        if (!movie.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {
+        // Load poster; without artwork Glide shows the branded cover (a null model uses error()).
+        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {
+            val cover = PosterPlaceholderDrawable(movie.name)
             Glide.with(this)
-                .load(movie.streamIcon)
-                .placeholder(R.drawable.ic_content_placeholder)
-                .error(R.drawable.ic_content_placeholder)
+                .load(movie.streamIcon?.takeIf { it.isNotEmpty() })
+                .placeholder(cover)
+                .error(cover)
                 .into(binding.ivPoster)
         }
 

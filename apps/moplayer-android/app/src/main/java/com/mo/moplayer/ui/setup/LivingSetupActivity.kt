@@ -158,6 +158,8 @@ class LivingSetupActivity : BaseTvActivity() {
                         backgroundManager.setTheme(BackgroundManager.THEME_CITY_WALLPAPER)
                     }
                     Backdrop.LIVING_SKY, Backdrop.CALM -> {
+                        // Automatic city photos would otherwise stay on in Settings without being shown.
+                        if (backgroundManager.autoCityWallpaperEnabled.first()) backgroundManager.setAutoCityWallpaperEnabled(false)
                         val theme = backgroundManager.currentTheme.first()
                         if (theme == BackgroundManager.THEME_CITY_WALLPAPER) backgroundManager.setTheme(BackgroundManager.THEME_SOLID)
                     }

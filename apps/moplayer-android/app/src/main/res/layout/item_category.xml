@@ -1,39 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Library category: accent bar when selected, the name, and how many titles it holds. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginVertical="2dp"
     android:background="@drawable/living_list_surface"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:minHeight="54dp"
-    android:paddingHorizontal="10dp"
-    android:paddingVertical="7dp"
+    android:clickable="true"
     android:focusable="true"
-    android:clickable="true">
+    android:gravity="center_vertical"
+    android:minHeight="50dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="7dp">
 
-    <!-- Selection Indicator -->
     <View
         android:id="@+id/selectionIndicator"
         android:layout_width="4dp"
-        android:layout_height="24dp"
+        android:layout_height="22dp"
         android:background="@color/htc_accent_green"
         android:visibility="invisible" />
 
-    <!-- Category Name -->
     <TextView
         android:id="@+id/tvCategoryName"
-        android:textAlignment="viewStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:layout_marginStart="9dp"
+        android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="2"
-        android:textDirection="locale"
-        android:textColor="@color/htc_text_primary"
-        android:textSize="14sp"
         android:lineSpacingMultiplier="1.05"
+        android:maxLines="2"
+        android:textAlignment="viewStart"
+        android:textColor="@color/htc_text_primary"
+        android:textDirection="locale"
+        android:textSize="@dimen/browse_category_size"
         tools:text="Action Movies" />
+
+    <TextView
+        android:id="@+id/tvCategoryCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/bg_browse_count_pill"
+        android:minWidth="26dp"
+        android:gravity="center"
+        android:paddingHorizontal="7dp"
+        android:paddingVertical="2dp"
+        android:textColor="@color/htc_text_secondary"
+        android:textSize="@dimen/browse_count_size"
+        android:visibility="gone"
+        tools:text="245"
+        tools:visibility="visible" />
 
 </LinearLayout>

@@ -585,6 +585,13 @@ class SeriesDetailActivity : BaseTvActivity() {
         }
     }
 
+    /** Providers send 0 when they have no rating; hide the star badge instead of "★ 0.0". */
+    private fun bindRating(view: android.widget.TextView, rating: Double?) {
+        val value = rating?.takeIf { it > 0 }
+        (view.parent as? View)?.visibility = if (value != null) View.VISIBLE else View.GONE
+        value?.let { view.text = String.format(Locale.ROOT, "%.1f", it) }
+    }
+
     override fun onDestroy() {
         videoPreviewManager?.release()
         videoPreviewManager = null

@@ -65,6 +65,13 @@ class ClassicComposeAppearanceTest {
                         capture(language, ClassicAppearance.GLASS)
                         ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
                         waitForText(localized.getString(R.string.appearance_pure_desc))
+                        for (mode in listOf(ClassicAppearance.NOIR, ClassicAppearance.SUNSET, ClassicAppearance.NEON)) {
+                            ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_DOWN)
+                            waitForText(localized.getString(mode.description))
+                            capture(language, mode)
+                        }
+                        repeat(3) { ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP) }
+                        waitForText(localized.getString(R.string.appearance_pure_desc))
                     }
                     assertEquals(ClassicAppearance.LIVING, theme.appearance.value)
                     ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_CENTER)

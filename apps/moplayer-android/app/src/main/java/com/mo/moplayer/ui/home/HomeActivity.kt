@@ -218,6 +218,45 @@ class HomeActivity : BaseTvActivity() {
     override fun onAppearanceChanged(appearance: ClassicAppearance) {
         binding.ambientStageGlow.alpha = appearance.atmosphere
         spotlightController.updateAppearance(appearance)
+        if (::contentAdapter.isInitialized) contentAdapter.updateAppearance()
+        applyDockSurface(appearance)
+    }
+
+    /** The dock follows the look: its own dark ground, corner scale and edge strength. */
+    private fun applyDockSurface(look: ClassicAppearance) {
+        val density = resources.displayMetrics.density
+        val baseCorner = resources.getDimension(R.dimen.dock_corner_radius)
+        val corner = (baseCorner * (look.panelCornerDp / 18f)).coerceIn(6f * density, baseCorner * 1.4f)
+        val accent = themeManager.currentAccentColor.value
+        val ground = androidx.core.graphics.ColorUtils.blendARGB(look.background, look.surface, 0.28f)
+        val fill = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(look.background, 0xF0),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(ground, 0xEE),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    androidx.core.graphics.ColorUtils.blendARGB(ground, accent, look.accentTintStrength), 0xF2)
+            )
+        ).apply {
+            cornerRadius = corner
+            setStroke(
+                density.toInt().coerceAtLeast(1),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    androidx.core.graphics.ColorUtils.blendARGB(android.graphics.Color.WHITE, accent, 0.4f),
+                    (look.panelBorderAlpha * 170).toInt().coerceIn(20, 130)
+                )
+            )
+        }
+        val rim = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0x00FFFFFF, 0x34FFFFFF, 0x00FFFFFF)
+        )
+        binding.bottomDock.background = android.graphics.drawable.LayerDrawable(arrayOf(fill, rim)).apply {
+            val inset = (28 * density).toInt()
+            setLayerInset(1, inset, density.toInt(), inset, 0)
+            setLayerHeight(1, density.toInt().coerceAtLeast(1))
+            setLayerGravity(1, android.view.Gravity.TOP or android.view.Gravity.FILL_HORIZONTAL)
+        }
     }
 
     override fun applyThemeToViews(color: Int) {

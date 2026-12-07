@@ -436,6 +436,7 @@ class LoginActivity : AppCompatActivity() {
                     lightning = !disableLightning
                 )
                 binding.loginSky.setBaseColor(appearance.background)
+                binding.loginSky.setGrade(appearance.glow, appearance.skyGrade)
                 binding.loginSky.setHostRunning(showSky && animated)
                 binding.htcAnimatedBackground.visibility = if (showSky && layer == com.mo.moplayer.ui.living.sky.SkyLayer.FULL) {
                     View.INVISIBLE

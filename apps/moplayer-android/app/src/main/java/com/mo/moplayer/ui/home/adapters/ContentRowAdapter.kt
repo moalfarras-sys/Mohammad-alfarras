@@ -77,6 +77,14 @@ class ContentRowAdapter(
         }
     }
 
+    fun updateAppearance() {
+        recyclerView?.let { rv ->
+            for (i in 0 until rv.childCount) {
+                (rv.getChildViewHolder(rv.getChildAt(i)) as? RowViewHolder)?.itemAdapter?.updateAppearance()
+            }
+        }
+    }
+
     fun updateUiPreferences(
         posterSize: com.mo.moplayer.util.TvUiPreferences.PosterSize,
         animationsEnabled: Boolean

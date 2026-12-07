@@ -31,36 +31,38 @@ enum class ClassicAppearance(
     val decorative: Boolean,
     /** Share of Home's top area taken by the spotlight. */
     val spotlightWeight: Float,
-    /** Warm or cool glow used by theme previews. */
+    /** Warm or cool glow used by theme previews and to grade the sky. */
     @ColorInt val glow: Int,
+    /** How strongly the weather sky is graded toward [glow] (0 = true sky colors). */
+    val skyGrade: Float,
 ) {
     CINEMA(
         R.string.appearance_cinema, R.string.appearance_cinema_desc,
         background = 0xff090b12.toInt(), surface = 0xff202332.toInt(), photoShade = 0.54f, atmosphere = 0.32f,
         panelBackground = 0xDA0E111B.toInt(), cardBackground = 0xAD191D2B.toInt(),
         panelBorderAlpha = 0.24f, panelCornerDp = 14f, accentTintStrength = 0.05f,
-        showsSky = true, livingSky = false, decorative = true, spotlightWeight = 0.56f, glow = 0xFFEFA46E.toInt(),
+        showsSky = true, livingSky = false, decorative = true, spotlightWeight = 0.56f, glow = 0xFFEFA46E.toInt(), skyGrade = 0.14f,
     ),
     LIVING(
         R.string.appearance_living, R.string.appearance_living_desc,
         background = 0xff081625.toInt(), surface = 0xff172d43.toInt(), photoShade = 0.38f, atmosphere = 0.68f,
         panelBackground = 0xCC0D1E32.toInt(), cardBackground = 0x9C152B42.toInt(),
         panelBorderAlpha = 0.28f, panelCornerDp = 18f, accentTintStrength = 0.08f,
-        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.34f, glow = 0xFF6FB6FF.toInt(),
+        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.34f, glow = 0xFF6FB6FF.toInt(), skyGrade = 0f,
     ),
     GLASS(
         R.string.appearance_glass, R.string.appearance_glass_desc,
         background = 0xff0a221f.toInt(), surface = 0xff1d403b.toInt(), photoShade = 0.28f, atmosphere = 0.58f,
         panelBackground = 0xB8163231.toInt(), cardBackground = 0x8F1E423E.toInt(),
         panelBorderAlpha = 0.42f, panelCornerDp = 20f, accentTintStrength = 0.12f,
-        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.42f, glow = 0xFF7EE8D6.toInt(),
+        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.42f, glow = 0xFF7EE8D6.toInt(), skyGrade = 0.16f,
     ),
     PURE(
         R.string.appearance_pure, R.string.appearance_pure_desc,
         background = 0xff101217.toInt(), surface = 0xff212329.toInt(), photoShade = 0.58f, atmosphere = 0f,
         panelBackground = 0xE8161920.toInt(), cardBackground = 0xC420242C.toInt(),
         panelBorderAlpha = 0.18f, panelCornerDp = 12f, accentTintStrength = 0.03f,
-        showsSky = false, livingSky = false, decorative = false, spotlightWeight = 0.34f, glow = 0xFFE8EAF0.toInt(),
+        showsSky = false, livingSky = false, decorative = false, spotlightWeight = 0.34f, glow = 0xFFE8EAF0.toInt(), skyGrade = 0f,
     ),
 
     /** True black for OLED TVs and dark rooms: no sky, crisp white edges, tight corners. */
@@ -69,7 +71,7 @@ enum class ClassicAppearance(
         background = 0xff000000.toInt(), surface = 0xff151517.toInt(), photoShade = 0.72f, atmosphere = 0f,
         panelBackground = 0xF2050506.toInt(), cardBackground = 0xCC121214.toInt(),
         panelBorderAlpha = 0.16f, panelCornerDp = 10f, accentTintStrength = 0.02f,
-        showsSky = false, livingSky = false, decorative = true, spotlightWeight = 0.46f, glow = 0xFFFFFFFF.toInt(),
+        showsSky = false, livingSky = false, decorative = true, spotlightWeight = 0.46f, glow = 0xFFFFFFFF.toInt(), skyGrade = 0f,
     ),
 
     /** Warm amber and wood tones with soft, generous corners and a living sky. */
@@ -78,7 +80,7 @@ enum class ClassicAppearance(
         background = 0xff170d0a.toInt(), surface = 0xff3d2419.toInt(), photoShade = 0.42f, atmosphere = 0.62f,
         panelBackground = 0xCC26150F.toInt(), cardBackground = 0xA8361F16.toInt(),
         panelBorderAlpha = 0.30f, panelCornerDp = 24f, accentTintStrength = 0.11f,
-        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.40f, glow = 0xFFFF9F5A.toInt(),
+        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.40f, glow = 0xFFFF9F5A.toInt(), skyGrade = 0.58f,
     ),
 
     /** Deep violet with sharp corners and glowing accent edges. */
@@ -87,7 +89,7 @@ enum class ClassicAppearance(
         background = 0xff0a0614.toInt(), surface = 0xff24133d.toInt(), photoShade = 0.50f, atmosphere = 0.50f,
         panelBackground = 0xD1130B26.toInt(), cardBackground = 0xAD1D1032.toInt(),
         panelBorderAlpha = 0.58f, panelCornerDp = 8f, accentTintStrength = 0.18f,
-        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.42f, glow = 0xFFFF4FD8.toInt(),
+        showsSky = true, livingSky = true, decorative = true, spotlightWeight = 0.42f, glow = 0xFFFF4FD8.toInt(), skyGrade = 0.62f,
     );
 
     companion object {

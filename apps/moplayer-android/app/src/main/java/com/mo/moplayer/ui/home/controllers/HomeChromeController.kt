@@ -353,6 +353,7 @@ class HomeChromeController(
         )
         sky.setRendering(layer, quality, lightning = !state.disableLightning)
         sky.setBaseColor(state.mode.background)
+        sky.setGrade(state.mode.glow, state.mode.skyGrade)
         sky.visibility = if (showSky) View.VISIBLE else View.GONE
 
         val coversBackground = showSky && layer == SkyLayer.FULL
@@ -360,8 +361,20 @@ class HomeChromeController(
         binding.animatedBackground.visibility = if (coversBackground) View.INVISIBLE else View.VISIBLE
         // The photo scrim is pure overdraw under an opaque sky; weak TV GPUs feel every layer.
         if (coversBackground) binding.homeWallpaperScrim.visibility = View.GONE
-        binding.homeHorizonBand.background = if (coversBackground) null else
-            androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)
+        binding.homeHorizonBand.background = when {
+            coversBackground -> null
+            // Themes without a sky (Pure, Noir) keep their own flat ground behind the top bar.
+            !state.mode.showsSky -> null
+            else -> androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)?.mutate()?.apply {
+                if (state.mode.skyGrade > 0f) {
+                    val alpha = (state.mode.skyGrade * 0.55f * 255).toInt().coerceIn(0, 255)
+                    colorFilter = android.graphics.PorterDuffColorFilter(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(state.mode.glow, alpha),
+                        android.graphics.PorterDuff.Mode.SRC_ATOP
+                    )
+                }
+            }
+        }
 
         val data = state.weatherData
         val category = data?.let { weatherService.getWeatherCategory(it.conditionCode) }

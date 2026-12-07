@@ -116,6 +116,7 @@ class HomeSpotlightController(
 
     fun updateAppearance(mode: ClassicAppearance) {
         appearance = mode
+        applySpotlightSurface()
         val params = binding.btnSpotlightPill.layoutParams as LinearLayout.LayoutParams
         val weight = mode.spotlightWeight
         if (params.weight != weight) {
@@ -144,6 +145,7 @@ class HomeSpotlightController(
     fun applyAccentColor(color: Int) {
         accentColor = color
         applyFocusStrokeColor(color)
+        applySpotlightSurface()
         val highlight = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
         binding.spotlightEyebrow.setTextColor(highlight)
         binding.spotlightProgress.progressTintList = ColorStateList.valueOf(color)
@@ -597,8 +599,36 @@ class HomeSpotlightController(
 
     private fun applyFocusStrokeColor(color: Int) {
         val ringDrawable = binding.spotlightFocusRing.background?.mutate() as? GradientDrawable
-        val widthPx = (2.5f * activity.resources.displayMetrics.density).roundToInt().coerceAtLeast(2)
+        val density = activity.resources.displayMetrics.density
+        val widthPx = (2.5f * density).roundToInt().coerceAtLeast(2)
         ringDrawable?.setStroke(widthPx, ColorUtils.blendARGB(color, Color.WHITE, 0.25f))
+        ringDrawable?.cornerRadius = appearance.panelCornerDp * density
+    }
+
+    private var spotlightSurfaceKey: Pair<ClassicAppearance, Int>? = null
+
+    /** The spotlight card is the look's signature surface: its gradient, corner and edge. */
+    private fun applySpotlightSurface() {
+        val key = appearance to accentColor
+        if (spotlightSurfaceKey == key) return
+        spotlightSurfaceKey = key
+        val look = appearance
+        val density = activity.resources.displayMetrics.density
+        val lit = ColorUtils.blendARGB(look.surface, accentColor, look.accentTintStrength * 1.5f)
+        val colors = intArrayOf(
+            ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.62f), 0xEB),
+            ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.24f), 0xF0),
+            ColorUtils.setAlphaComponent(look.background, 0xF5)
+        )
+        val edge = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(Color.WHITE, accentColor, 0.45f),
+            (look.panelBorderAlpha * 200).roundToInt().coerceIn(24, 150)
+        )
+        binding.btnSpotlightPill.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = look.panelCornerDp * density
+            setStroke(density.roundToInt().coerceAtLeast(1), edge)
+        }
+        applyFocusStrokeColor(accentColor)
     }
 
     private fun canAnimate(): Boolean {

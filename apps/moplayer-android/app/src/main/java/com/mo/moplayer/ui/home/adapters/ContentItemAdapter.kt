@@ -64,6 +64,7 @@ class ContentItemAdapter(
     override fun onViewRecycled(holder: ItemViewHolder) { holder.recycle(); super.onViewRecycled(holder) }
 
     fun updateThemeColor(color: Int) = visibleHolders { it.updateFocusColors(color) }
+    fun updateAppearance() = visibleHolders { it.applyAppearance(); it.updateFocusColors(themeManager.currentAccentColor.value) }
     fun updateUiPreferences(newPosterSize: TvUiPreferences.PosterSize, newAnimationsEnabled: Boolean) {
         if (posterSize == newPosterSize && animationsEnabled == newAnimationsEnabled) return
         posterSize = newPosterSize
@@ -87,9 +88,23 @@ class ContentItemAdapter(
         private var lastStrokeColor = Int.MIN_VALUE
         private var lastStrokeWidth = -1
         private var lastProgressTintColor = Int.MIN_VALUE
+        private var lastAppearance: com.mo.moplayer.ui.common.design.ClassicAppearance? = null
+
+        /** Card fill, corner and resting edge come from the look, so each theme reads differently. */
+        fun applyAppearance() {
+            val look = themeManager.appearance.value
+            if (look == lastAppearance) return
+            lastAppearance = look
+            lastStrokeColor = Int.MIN_VALUE
+            // Keep text contrast over a bright sky: never let the fill drop below ~90% opacity.
+            val alpha = maxOf(android.graphics.Color.alpha(look.cardBackground), 0xE6)
+            binding.root.setCardBackgroundColor(ColorUtils.setAlphaComponent(look.cardBackground, alpha))
+            binding.root.radius = (look.panelCornerDp * 0.7f).coerceIn(6f, 18f) * density
+        }
 
         fun bind(item: ContentItem, @Suppress("UNUSED_PARAMETER") position: Int) {
             applyMetrics()
+            applyAppearance()
             binding.tvTitle.text = item.title.ifBlank { binding.root.context.getString(R.string.unknown_title) }
             binding.root.contentDescription = binding.tvTitle.text
             val progress = item.progress ?: 0
@@ -189,7 +204,8 @@ class ContentItemAdapter(
 
         fun updateFocusColors(color: Int) {
             val focused = binding.root.hasFocus()
-            val targetStrokeColor = if (focused) color else ColorUtils.setAlphaComponent(color, 45)
+            val restingAlpha = (themeManager.appearance.value.panelBorderAlpha * 160).roundToInt().coerceIn(24, 110)
+            val targetStrokeColor = if (focused) color else ColorUtils.setAlphaComponent(color, restingAlpha)
             val targetStrokeWidth = ((if (focused) 2f else 1f) * density).roundToInt()
             if (lastStrokeColor != targetStrokeColor) {
                 lastStrokeColor = targetStrokeColor

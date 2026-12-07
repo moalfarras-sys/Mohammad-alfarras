@@ -295,6 +295,10 @@ class ClassicHomeVisualTest {
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         captureWeatherGallery(scenario)
                     }
+                    if (args.getString("themeGallery") == "true" && language == "en" &&
+                        size == DisplayScale.InterfaceSize.STANDARD) {
+                        captureThemeGallery(scenario)
+                    }
                     if (args.getString("recordRain") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         scenario.onActivity { activity ->
@@ -327,6 +331,29 @@ class ClassicHomeVisualTest {
             DisplayScale.setLanguage(context, previousLanguage)
         }
     }
+    /** One Home screenshot per look, restoring the user's look afterwards. */
+    private fun captureThemeGallery(scenario: ActivityScenario<HomeActivity>) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var theme: com.mo.moplayer.util.ThemeManager
+        scenario.onActivity { theme = it.themeManager }
+        val previous = theme.appearance.value
+        try {
+            for (look in com.mo.moplayer.ui.common.design.ClassicAppearance.entries) {
+                runBlocking { theme.setAppearance(look) }
+                instrumentation.waitForIdleSync()
+                SystemClock.sleep(1_200)
+                val shot = instrumentation.uiAutomation.takeScreenshot()
+                File(instrumentation.targetContext.getExternalFilesDir(null),
+                    "classic-home-theme-${look.name.lowercase(java.util.Locale.ROOT)}.png").outputStream().use {
+                    shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                shot.recycle()
+            }
+        } finally {
+            runBlocking { theme.setAppearance(previous) }
+        }
+    }
+
     private fun captureWeatherGallery(scenario: ActivityScenario<HomeActivity>) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         lateinit var weather: WeatherService

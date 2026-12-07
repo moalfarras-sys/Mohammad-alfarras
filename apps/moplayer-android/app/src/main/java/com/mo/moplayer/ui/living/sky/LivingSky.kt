@@ -35,6 +35,9 @@ class LivingSkyState(seed: Long = 7L) {
     var running by mutableStateOf(true)
     /** Appearance background the sky settles into below the horizon. */
     var baseColor by mutableIntStateOf(0xFF081625.toInt())
+    /** Theme light the sky is graded toward, and how strongly (0 keeps true sky colors). */
+    var gradeColor by mutableIntStateOf(0)
+    var gradeAmount by mutableFloatStateOf(0f)
     /** Horizon line in pixels from the top of the surface; <= 0 uses 18% of the height. */
     var horizonPx by mutableFloatStateOf(0f)
     internal var wiperRequests by mutableIntStateOf(0)
@@ -51,7 +54,9 @@ class LivingSkyState(seed: Long = 7L) {
 fun LivingSky(state: LivingSkyState, modifier: Modifier = Modifier) {
     val conditions = state.conditions
     val base = state.baseColor
-    val target = remember(conditions, base) { SkyPalette.resolve(conditions, base) }
+    val grade = state.gradeColor
+    val gradeAmount = state.gradeAmount
+    val target = remember(conditions, base, grade, gradeAmount) { SkyPalette.resolve(conditions, base, grade, gradeAmount) }
     val recipe = remember(conditions) { SkyRecipe.from(conditions) }
 
     // Crossfade palettes so a weather or sunset change drifts in instead of snapping.
@@ -165,6 +170,11 @@ class LivingSkyView @JvmOverloads constructor(
 
     fun setBaseColor(color: Int) {
         state.baseColor = color
+    }
+
+    fun setGrade(color: Int, amount: Float) {
+        state.gradeColor = color
+        state.gradeAmount = amount
     }
 
     fun setHorizon(px: Float) {

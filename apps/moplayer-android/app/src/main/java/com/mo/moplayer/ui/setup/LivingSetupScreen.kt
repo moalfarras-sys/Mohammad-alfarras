@@ -117,6 +117,8 @@ internal fun LivingSetupScreen(
     sky.layer = SkyLayer.FULL
     sky.lightning = draft.lightning
     sky.baseColor = draft.mode.background
+    sky.gradeColor = draft.mode.glow
+    sky.gradeAmount = draft.mode.skyGrade
     // The preview moves exactly as Home will (SkyQualityPolicy), so setup never promises motion
     // that a low-tier TV will not show.
     sky.quality = if (!draft.weatherEnabled) SkyQuality.STATIC else SkyQualityPolicy.resolve(

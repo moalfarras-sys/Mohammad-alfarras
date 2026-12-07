@@ -173,7 +173,16 @@ data class SkyPalette(
             }
         }
 
-        fun resolve(c: SkyConditions, base: Int = 0xFF081625.toInt()): SkyPalette {
+        /**
+         * [grade] tints the sky toward a theme's light ([gradeAmount] 0..1) after the real sun and
+         * weather are resolved, so a warm or violet look still follows the actual time of day.
+         */
+        fun resolve(
+            c: SkyConditions,
+            base: Int = 0xFF081625.toInt(),
+            grade: Int = 0,
+            gradeAmount: Float = 0f
+        ): SkyPalette {
             val h = SkyMath.sunHeight(c)
             val keys = if (SkyMath.isEvening(c)) EVENING else MORNING
             var zenith: Int; var mid: Int; var horizon: Int; var deep: Int; var glow: Int
@@ -199,12 +208,20 @@ data class SkyPalette(
                 horizon = lerp(horizon, weatherTint[2], weight * 0.86f)
                 glow = lerp(glow, desaturate(glow, 0.7f), weight)
             }
+            if (gradeAmount > 0f) {
+                val g = gradeAmount.coerceAtMost(1f)
+                zenith = lerp(zenith, lerp(base, grade, 0.22f), g * 0.6f)
+                mid = lerp(mid, lerp(base, grade, 0.5f), g * 0.62f)
+                horizon = lerp(horizon, grade, g * 0.58f)
+                glow = lerp(glow, grade, g * 0.75f)
+            }
             deep = lerp(deep, base, 0.45f)
             val cloudLight = when {
                 light < 0.2f -> lerp(0xFF56627A.toInt(), 0xFF8E9BB4.toInt(), light * 5f)
                 h in 0f..0.16f -> lerp(0xFFFFD2B0.toInt(), 0xFFF4F7FC.toInt(), h / 0.16f)
                 else -> 0xFFF4F7FC.toInt()
             }.let { if (c.category == WeatherCategory.STORMY) lerp(it, 0xFF5C6476.toInt(), 0.7f) else it }
+                .let { if (gradeAmount > 0f) lerp(it, grade, gradeAmount.coerceAtMost(1f) * 0.28f) else it }
             val ridgeFar = lerp(horizon, deep, 0.62f)
             val ridgeNear = lerp(horizon, deep, 0.86f)
             val sunCore = lerp(0xFFFFB25E.toInt(), 0xFFFFF6E2.toInt(), SkyMath.smoothstep(0f, 0.3f, h))

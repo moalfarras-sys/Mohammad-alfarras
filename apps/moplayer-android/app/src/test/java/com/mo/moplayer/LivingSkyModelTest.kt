@@ -86,4 +86,18 @@ class LivingSkyModelTest {
         assertTrue(west.wind > 0.5f)
         assertTrue(east.wind < -0.5f)
     }
+
+    @Test fun themeGradeWarmsTheSkyButKeepsDayAndNightApart() {
+        val amber = 0xFFFF9F5A.toInt()
+        fun red(c: Int) = (c shr 16) and 0xFF
+        fun blue(c: Int) = c and 0xFF
+        fun lum(c: Int) = red(c) + ((c shr 8) and 0xFF) + blue(c)
+        val noon = at(midnight + 13 * hour)
+        val plain = SkyPalette.resolve(noon)
+        val graded = SkyPalette.resolve(noon, grade = amber, gradeAmount = 0.6f)
+        assertTrue(red(graded.horizon) - blue(graded.horizon) > red(plain.horizon) - blue(plain.horizon))
+        assertEquals(plain, SkyPalette.resolve(noon, grade = amber, gradeAmount = 0f))
+        val night = SkyPalette.resolve(at(midnight + hour), grade = amber, gradeAmount = 0.6f)
+        assertTrue(lum(night.zenith) < lum(graded.zenith))
+    }
 }

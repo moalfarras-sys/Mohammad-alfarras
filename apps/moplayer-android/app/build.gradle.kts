@@ -129,6 +129,10 @@ android {
         }
     }
 
+    // Store screenshots only: original nature scenes from the Pro store package, packaged into
+    // the test APK (never the app) for ClassicStoreScreenshotsTest's private demo catalog.
+    sourceSets["androidTest"].assets.srcDir("../../moplayer-pro-android/app/src/androidTest/assets/store-scenes")
+
     buildFeatures {
         viewBinding = true
         compose = true

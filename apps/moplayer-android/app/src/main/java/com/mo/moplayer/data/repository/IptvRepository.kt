@@ -1425,7 +1425,7 @@ class IptvRepository @Inject constructor(
     }
 
     /**
-     * Builds before 3.0.1 stored Xtream short-EPG titles still base64-encoded, so Live TV showed
+     * Builds before 3.1.0 stored Xtream short-EPG titles still base64-encoded, so Live TV showed
      * strings like "VGFsayBvZiB0aGUgVG93bg==" until the schedule rolled over. Decodes them in
      * place once after the update. Returns the number of repaired programmes.
      */

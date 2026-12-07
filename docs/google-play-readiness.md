@@ -7,7 +7,7 @@ nor an accepted draft is a published Play Store app.
 
 | Product | Package | Candidate | Target | Store artifact |
 | --- | --- | --- | --- | --- |
-| MoPlayer Classic | `com.mo.moplayer` | 3.0.0 / 34 | 36 | `bundlePlayRelease` AAB (not built for 3.0.0 yet) |
+| MoPlayer Classic | `com.mo.moplayer` | 3.1.0 / 36 | 36 | `bundlePlayRelease` AAB (built and preflighted locally; no Console app record observed yet) |
 | MoPlayer Pro | `com.moalfarras.moplayerpro` | 2.7.6 / 76 | 36 | `bundlePlayRelease` AAB |
 
 The public sideload releases are Classic 3.0.0/34 (published 2026-12-06) and Pro

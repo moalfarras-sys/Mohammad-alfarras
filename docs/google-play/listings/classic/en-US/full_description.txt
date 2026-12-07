@@ -1,17 +1,23 @@
-MoPlayer is a media player for Android TV, Google TV and Android phones. Connect an M3U playlist or an Xtream-compatible source that you are authorized to use, then browse and play its content with a clear, remote-friendly interface.
+MoPlayer turns your TV into a calm, living home for your own IPTV library. Connect an M3U playlist or an Xtream-compatible source that you are authorized to use, then browse and play its live channels, movies and series with an interface built for the remote.
 
-A familiar TV experience
-• Navigate with a D-pad, OK and Back, or use touch on your phone.
-• Browse live channels, movies and series supplied by your source.
-• Use the program guide when your provider supplies EPG data.
-• Keep favorites and resume supported movies and episodes from local watch progress.
-• See recent movies, recent series and continue watching on a compact home screen.
-• Search your imported library and choose a layout that suits your screen.
-• Adjust playback, audio tracks and subtitles when available in the stream.
-• Use English or Arabic with right-to-left support.
+A home that feels alive
+• A living sky follows the real time of day and your local weather: sunrise colors, clouds, rain, snow and stars.
+• Seven looks: Cinema, Living, Glass, Pure, Noir, Sunset and Neon. Each has its own colors, shapes and atmosphere, and Noir is true black for OLED screens.
+• A living screensaver after a few idle minutes shows a large clock, the weather and new titles from your library. On Android TV it can also be your TV's own screensaver.
+
+Made for the remote
+• Navigate with a D-pad, OK and Back everywhere, or use touch on your phone.
+• Live TV opens on the channel you were watching, with now and next from your provider's guide.
+• Movies and series show a rich preview with artwork, rating, year and running time, and real counts for every category.
+• Continue watching, favorites, recent channels and next episodes on Home.
+• Search, a program guide, a sleep timer, and audio tracks and subtitles when the stream provides them.
+• English and Arabic, with a full right-to-left layout.
+
+Smooth on every TV
+MoPlayer looks at your device's memory and processor and adapts effects, image sizes and buffering automatically, so entry-level Android TVs stay smooth too.
 
 Your source, your device
-Add source details directly or use the optional website QR handoff. Source information and the imported library are saved locally. The app does not operate a cloud viewing-history service. Google Play manages updates for the Play Store edition.
+Add source details directly or use the optional website QR handoff. Source information and the imported library are saved on the device. The app does not operate a cloud viewing-history service. Google Play manages updates for the Play Store edition.
 
 Important
 MoPlayer does not include or sell IPTV servers, channels, movies, series, playlists or media subscriptions. You must supply a lawful source and have permission to access its content. Catalog details, guide availability, stream quality and supported tracks depend on that source and your device. MoPlayer is not affiliated with source providers.

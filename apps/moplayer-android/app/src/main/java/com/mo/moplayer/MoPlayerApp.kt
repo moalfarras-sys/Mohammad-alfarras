@@ -96,8 +96,8 @@ class MoPlayerApp : Application(), Configuration.Provider {
 
     private companion object {
         const val LIBRARY_FORMAT_VERSION_CODE = 25
-        /** 3.0.1 decodes Xtream short-EPG text; older installs hold encoded rows. */
-        const val EPG_TEXT_VERSION_CODE = 35
+        /** 3.1.0 (code 36) decodes Xtream short-EPG text; older installs hold encoded rows. */
+        const val EPG_TEXT_VERSION_CODE = 36
     }
 
     override val workManagerConfiguration: Configuration

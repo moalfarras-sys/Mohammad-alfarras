@@ -12,8 +12,9 @@ release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
 `packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
 kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
 
-**3.0.1 / code 35 is on branch `fix/classic-3.0.1-live-perf`** (not yet released). It fixes
-the field reports "Live does not play, the app freezes, it is slow" and adds looks:
+**3.1.0 / code 36 is on branch `fix/classic-3.0.1-live-perf`** (PR #95, not yet released;
+it began as 3.0.1). It fixes the field reports "Live does not play, the app freezes, it is
+slow", and adds new looks and the living screensaver:
 
 - Live crash: upstream LibVLC 3.6+ is built with assertions, and
   `demux/adaptive/playlist/SegmentList.cpp` `assert(duration)` aborts the whole app when a
@@ -32,6 +33,14 @@ the field reports "Live does not play, the app freezes, it is slow" and adds loo
   corner radius, edge strength, sky behaviour and a sky grade (`ClassicAppearance`); Home
   cards, spotlight, dock, panels and the weather sky read these properties, so a new look
   needs no special cases. Room is at version 9 (migrations 7→8→9 adopted from the agent WIP).
+- Living screensaver (`ui/living/screensaver`): after `TvUiPreferences.screensaverMinutes` idle
+  on Home (default 5, Settings > Interface) the scene shows Home's sky and weather, a large
+  clock and new titles (backdrop fade or floating poster). OK opens details; other keys return
+  with focus kept (Home is set to alpha 0, never INVISIBLE, so focus survives). Text drifts
+  every minute for OLED. `LivingDreamService` offers the same scene as the system screensaver;
+  start it on the TV emulator with `adb shell settings put secure screensaver_components
+  com.mo.moplayer.debug/com.mo.moplayer.ui.living.screensaver.LivingDreamService` and
+  `adb shell am start -a com.google.android.pano.action.SLEEP`, then delete the setting again.
 
 ## 1. Product direction
 

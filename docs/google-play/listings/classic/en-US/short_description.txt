@@ -1,1 +1,1 @@
-A TV-friendly IPTV player for your own M3U and Xtream sources.
+A living TV home for your own M3U and Xtream sources.

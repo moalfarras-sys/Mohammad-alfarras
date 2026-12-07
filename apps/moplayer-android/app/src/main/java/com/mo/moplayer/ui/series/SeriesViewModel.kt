@@ -33,6 +33,10 @@ class SeriesViewModel @Inject constructor(
     private val _categories = MutableLiveData<List<CategoryEntity>>()
     val categories: LiveData<List<CategoryEntity>> = _categories
 
+    /** Titles per category id; "all" holds the library total. */
+    private val _categoryCounts = MutableLiveData<Map<String, Int>>(emptyMap())
+    val categoryCounts: LiveData<Map<String, Int>> = _categoryCounts
+
     private val _selectedCategory = MutableLiveData<CategoryEntity?>()
     val selectedCategory: LiveData<CategoryEntity?> = _selectedCategory
 
@@ -105,6 +109,7 @@ class SeriesViewModel @Inject constructor(
                             )
                             val visibleCategories =
                                 if (totalSeries > 0) listOf(allCategory) + filteredCategories else cats
+                            _categoryCounts.value = counts + ("all" to totalSeries)
                             _categories.value = visibleCategories
                             val selected = _selectedCategory.value
                             val nextSelection = when {

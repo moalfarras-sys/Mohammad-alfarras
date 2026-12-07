@@ -10,6 +10,22 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- The focused title's backdrop as soft ambience over the whole screen -->
+    <ImageView
+        android:id="@+id/ivAmbientBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:scaleType="centerCrop"
+        tools:ignore="ContentDescription" />
+
+    <View
+        android:id="@+id/ambientScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_browse_ambient_scrim"
+        android:visibility="invisible" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -18,7 +34,7 @@
         <!-- Left Sidebar - Categories -->
         <LinearLayout
             android:id="@+id/categorySidebar"
-            android:layout_width="258dp"
+            android:layout_width="@dimen/browse_rail_width"
             android:layout_height="match_parent"
             android:layout_margin="@dimen/spacing_12"
             android:background="@drawable/bg_premium_clean_panel"
@@ -31,12 +47,25 @@
                 android:id="@+id/tvScreenTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_md"
+                android:paddingHorizontal="6dp"
                 android:text="@string/movies_title"
                 android:textColor="@color/cinematic_text_primary"
-                android:textSize="24sp"
+                android:textSize="@dimen/browse_header_size"
                 android:textStyle="bold"
                 android:fontFamily="@font/ui_body_medium" />
+
+            <!-- Library size, e.g. "21,000 titles" -->
+            <TextView
+                android:id="@+id/tvScreenCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_md"
+                android:paddingHorizontal="6dp"
+                android:textColor="@color/htc_text_tertiary"
+                android:textSize="@dimen/browse_count_size"
+                android:visibility="gone"
+                tools:text="21,000 titles"
+                tools:visibility="visible" />
 
             <!-- Category List -->
             <androidx.recyclerview.widget.RecyclerView
@@ -91,7 +120,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/htc_text_primary"
-                    android:textSize="24sp"
+                    android:textSize="@dimen/browse_header_size"
                     android:textStyle="bold"
                     tools:text="Action Movies" />
 
@@ -99,10 +128,13 @@
                     android:id="@+id/tvItemCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/spacing_lg"
-                    android:textColor="@color/htc_text_tertiary"
-                    android:textSize="14sp"
-                    tools:text="245 movies" />
+                    android:layout_marginEnd="@dimen/spacing_md"
+                    android:background="@drawable/bg_browse_count_pill"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/htc_text_secondary"
+                    android:textSize="@dimen/browse_count_size"
+                    tools:text="245 titles" />
 
                 <!-- Search Button -->
                 <ImageButton

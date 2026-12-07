@@ -1095,4 +1095,16 @@
     <string name="transport_pause">إيقاف مؤقت</string>
     <string name="transport_prev_channel">القناة السابقة</string>
     <string name="transport_next_channel">القناة التالية</string>
+
+    <!-- Library browser -->
+    <string name="runtime_hours_minutes">%1$d س %2$02d د</string>
+    <string name="runtime_minutes">%1$d دقيقة</string>
+    <plurals name="browse_title_count">
+        <item quantity="zero">%s عنوان</item>
+        <item quantity="one">عنوان واحد</item>
+        <item quantity="two">عنوانان</item>
+        <item quantity="few">%s عناوين</item>
+        <item quantity="many">%s عنوانًا</item>
+        <item quantity="other">%s عنوان</item>
+    </plurals>
 </resources>

@@ -1347,7 +1347,15 @@ class IptvRepository @Inject constructor(
         }
     }
 
-    suspend fun refreshMovieDetails(movie: MovieEntity): Resource<MovieEntity> = withContext(Dispatchers.IO) {
+    /**
+     * Fetches a film's full details (plot, runtime, credits, backdrop). With [persist] false
+     * nothing is written: the library preview uses that, because a write to `movies`
+     * invalidates the paged grid the viewer is browsing.
+     */
+    suspend fun refreshMovieDetails(
+        movie: MovieEntity,
+        persist: Boolean = true
+    ): Resource<MovieEntity> = withContext(Dispatchers.IO) {
         try {
             val server = serverDao.getServerById(movie.serverId)
                 ?: return@withContext Resource.Error("Server not found")
@@ -1396,6 +1404,7 @@ class IptvRepository @Inject constructor(
                     ?: movie.addedTimestamp
             )
 
+            if (!persist) return@withContext Resource.Success(enriched)
             movieDao.updateMovie(enriched)
             contentSearchDao.upsertAll(
                 listOf(

@@ -18,6 +18,14 @@ class CategoryAdapter(
 ) : ListAdapter<CategoryEntity, CategoryAdapter.CategoryViewHolder>(CategoryDiffCallback()) {
 
     private var selectedCategoryId: String = "all"
+    private var counts: Map<String, Int> = emptyMap()
+
+    /** Shows how many titles each category holds (Latin digits in every language). */
+    fun setCounts(newCounts: Map<String, Int>) {
+        if (counts == newCounts) return
+        counts = newCounts
+        notifyItemRangeChanged(0, itemCount)
+    }
     private var themeColor: Int = 0xFF00E5FF.toInt()
 
     fun updateThemeColor(color: Int) {
@@ -66,6 +74,10 @@ class CategoryAdapter(
 
             val isSelected = category.categoryId == selectedCategoryId
             binding.root.isSelected = isSelected
+
+            val count = counts[category.categoryId] ?: 0
+            binding.tvCategoryCount.visibility = if (count > 0) View.VISIBLE else View.GONE
+            if (count > 0) binding.tvCategoryCount.text = formatCount(count)
 
             // Update text color based on selection
             val textColor = if (isSelected) {
@@ -116,5 +128,8 @@ class CategoryAdapter(
 
     companion object {
         private const val VIEW_TYPE_MOVIE_SERIES_CATEGORY = 101
+
+        fun formatCount(count: Int): String =
+            java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(count)
     }
 }

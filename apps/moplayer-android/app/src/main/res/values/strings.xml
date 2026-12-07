@@ -1121,4 +1121,12 @@
     <string name="transport_pause">Pause</string>
     <string name="transport_prev_channel">Previous channel</string>
     <string name="transport_next_channel">Next channel</string>
+
+    <!-- Library browser -->
+    <string name="runtime_hours_minutes">%1$dh %2$02dm</string>
+    <string name="runtime_minutes">%1$d min</string>
+    <plurals name="browse_title_count">
+        <item quantity="one">%s title</item>
+        <item quantity="other">%s titles</item>
+    </plurals>
 </resources>

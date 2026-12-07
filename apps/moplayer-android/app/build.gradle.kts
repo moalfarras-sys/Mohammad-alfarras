@@ -229,8 +229,13 @@ dependencies {
     // Lottie Animation
     implementation(libs.lottie)
 
-    // VLC Player
-    implementation(libs.vlc.android)
+    // VLC Player. The upstream Maven binary contains GPL native modules (DVD and others), so the
+    // Google Play edition uses the audited LGPL build that MoPlayer Pro's Play flavor ships, with
+    // its published corresponding source; see
+    // ../moplayer-pro-android/third_party/libvlc/README.md. It omits DVD, Live555 and legacy
+    // Real RTSP; HTTP(S), HLS, MPEG-TS and FFmpeg decoding remain. Sideload keeps upstream.
+    add("playImplementation", files("../../moplayer-pro-android/app/libs/libvlc-moplayer-lgpl-3.7.6.aar"))
+    add("sideloadImplementation", libs.vlc.android)
 
     // Media3 ExoPlayer (modern primary player; VLC stays as fallback)
     implementation(libs.media3.exoplayer)

@@ -291,6 +291,29 @@ class ClassicHomeVisualTest {
                         scenario.onActivity { assertNotNull("Lost remote focus $language/$size", it.currentFocus) }
                     }
                     scenario.onActivity { assertEquals("Settings unreachable from dock $language/$size", R.id.dockSettings, it.currentFocus?.id) }
+                    if (size == DisplayScale.InterfaceSize.STANDARD) {
+                        // Living screensaver: covers Home, swallows the key that closes it and gives focus back.
+                        scenario.onActivity { it.showScreensaverNow() }
+                        SystemClock.sleep(2_500)
+                        scenario.onActivity {
+                            assertTrue("Screensaver did not open $language", it.isScreensaverShowing())
+                        }
+                        if (args.getString("screenshots") == "true") {
+                            val shot = instrumentation.uiAutomation.takeScreenshot()
+                            File(context.getExternalFilesDir(null), "classic-home-screensaver-$language.png").outputStream().use {
+                                shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                            shot.recycle()
+                        }
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
+                        instrumentation.waitForIdleSync()
+                        scenario.onActivity { activity ->
+                            assertFalse("Screensaver ignored the remote $language", activity.isScreensaverShowing())
+                            val homeRoot = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+                            assertEquals("Home stayed hidden $language", 1f, homeRoot.alpha, 0.001f)
+                            assertEquals("Closing key leaked to Home or focus was lost $language", R.id.dockSettings, activity.currentFocus?.id)
+                        }
+                    }
                     if (args.getString("weatherGallery") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         captureWeatherGallery(scenario)

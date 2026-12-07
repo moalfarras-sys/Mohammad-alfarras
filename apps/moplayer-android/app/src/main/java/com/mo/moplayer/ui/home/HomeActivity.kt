@@ -83,6 +83,7 @@ class HomeActivity : BaseTvActivity() {
     private lateinit var ambientController: HomeAmbientController
     private lateinit var focusController: HomeFocusController
     private lateinit var spotlightController: HomeSpotlightController
+    private lateinit var screensaverController: com.mo.moplayer.ui.home.controllers.HomeScreensaverController
 
     private var newContentObserverJob: Job? = null
     private var homeRowsEmpty = true
@@ -178,6 +179,28 @@ class HomeActivity : BaseTvActivity() {
             onSpotlightLongPress = ::showContentContextMenu,
             onFocusMapDirty = { focusController.setupFocusMap() }
         )
+
+        screensaverController = com.mo.moplayer.ui.home.controllers.HomeScreensaverController(
+            activity = this,
+            homeRoot = binding.root,
+            tvUiPreferences = tvUiPreferences,
+            weatherService = weatherService,
+            chrome = chromeController,
+            appearance = { themeManager.appearance.value },
+            accentColor = { themeManager.currentAccentColor.value },
+            candidates = {
+                if (::contentAdapter.isInitialized) contentAdapter.currentList.flatMap { it.items } else emptyList()
+            },
+            isAllowed = { item ->
+                val server = repository.getActiveServerSync()
+                server == null || !parentalLockManager.isContentBlocked(server.id, parentalContentType(item), parentalContentId(item))
+            },
+            onOpen = ::openScreensaverTitle,
+            onVisibilityChanged = { showing ->
+                chromeController.setSkyRunning(!showing && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+            }
+        )
+        screensaverController.setup()
 
         lifecycle.addObserver(startupController)
         lifecycle.addObserver(chromeController)
@@ -888,6 +911,7 @@ class HomeActivity : BaseTvActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::screensaverController.isInitialized && screensaverController.handleKey(event)) return true
         if (event.action == KeyEvent.ACTION_DOWN) {
             focusController.onUserKeyDown()
         }
@@ -914,9 +938,44 @@ class HomeActivity : BaseTvActivity() {
         focusController.setupFocusMap()
         focusController.onResumed()
         observeNewContent()
+        screensaverController.onResume()
+    }
+
+    override fun onPause() {
+        screensaverController.onPause()
+        super.onPause()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (::screensaverController.isInitialized) screensaverController.onUserInteraction()
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (::screensaverController.isInitialized && screensaverController.handleTouch(ev)) return true
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /** Shows the screensaver immediately; used by instrumentation tests. */
+    @androidx.annotation.VisibleForTesting
+    fun showScreensaverNow() = screensaverController.show()
+
+    @androidx.annotation.VisibleForTesting
+    fun isScreensaverShowing(): Boolean = screensaverController.isShowing
+
+    /** OK on the screensaver opens the title's details, never straight playback. */
+    private fun openScreensaverTitle(item: ContentItem) {
+        when (item.type) {
+            ContentType.MOVIE -> startActivity(Intent(this, com.mo.moplayer.ui.movies.MovieDetailActivity::class.java)
+                .putExtra(com.mo.moplayer.ui.movies.MovieDetailActivity.EXTRA_MOVIE_ID, item.id))
+            ContentType.SERIES -> startActivity(Intent(this, SeriesDetailActivity::class.java)
+                .putExtra(SeriesDetailActivity.EXTRA_SERIES_ID, item.id))
+            else -> Unit
+        }
     }
 
     override fun onDestroy() {
+        if (::screensaverController.isInitialized) screensaverController.release()
         super.onDestroy()
         newContentObserverJob?.cancel()
         newContentObserverJob = null

@@ -1108,6 +1108,20 @@
     <!-- Library browser -->
     <string name="runtime_hours_minutes">%1$d س %2$02d د</string>
     <string name="runtime_minutes">%1$d دقيقة</string>
+    <string name="screensaver_eyebrow">جديد في مكتبتك</string>
+    <string name="screensaver_key_ok">OK</string>
+    <string name="screensaver_hint_open">فتح</string>
+    <string name="screensaver_hint_return">أي زر آخر يعيدك إلى MoPlayer</string>
+    <string name="settings_screensaver">شاشة التوقف الحية</string>
+    <string name="settings_screensaver_off">متوقفة</string>
+    <plurals name="settings_screensaver_after">
+        <item quantity="zero">بعد %d دقيقة</item>
+        <item quantity="one">بعد دقيقة واحدة</item>
+        <item quantity="two">بعد دقيقتين</item>
+        <item quantity="few">بعد %d دقائق</item>
+        <item quantity="many">بعد %d دقيقة</item>
+        <item quantity="other">بعد %d دقيقة</item>
+    </plurals>
     <plurals name="browse_title_count">
         <item quantity="zero">%s عنوان</item>
         <item quantity="one">عنوان واحد</item>

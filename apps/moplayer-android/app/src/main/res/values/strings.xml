@@ -1134,6 +1134,16 @@
     <!-- Library browser -->
     <string name="runtime_hours_minutes">%1$dh %2$02dm</string>
     <string name="runtime_minutes">%1$d min</string>
+    <string name="screensaver_eyebrow">NEW IN YOUR LIBRARY</string>
+    <string name="screensaver_key_ok">OK</string>
+    <string name="screensaver_hint_open">Open</string>
+    <string name="screensaver_hint_return">Any other key returns to MoPlayer</string>
+    <string name="settings_screensaver">Living screensaver</string>
+    <string name="settings_screensaver_off">Off</string>
+    <plurals name="settings_screensaver_after">
+        <item quantity="one">After %d minute</item>
+        <item quantity="other">After %d minutes</item>
+    </plurals>
     <plurals name="browse_title_count">
         <item quantity="one">%s title</item>
         <item quantity="other">%s titles</item>

@@ -1176,7 +1176,7 @@
                             android:focusable="true"
                             android:nextFocusLeft="@id/rvCategories"
                             android:nextFocusUp="@id/optionAnimationToggle"
-                            android:nextFocusDown="@id/optionPosterSize">
+                            android:nextFocusDown="@id/optionScreensaver">
 
                             <LinearLayout
                                 android:layout_width="0dp"
@@ -1211,7 +1211,7 @@
                         </LinearLayout>
 
                         <LinearLayout
-                            android:id="@+id/optionPosterSize"
+                            android:id="@+id/optionScreensaver"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_sm"
@@ -1223,6 +1223,53 @@
                             android:focusable="true"
                             android:nextFocusLeft="@id/rvCategories"
                             android:nextFocusUp="@id/optionClockFormat"
+                            android:nextFocusDown="@id/optionPosterSize">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/settings_screensaver"
+                                    android:textColor="@color/htc_text_primary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:id="@+id/tvScreensaverValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/htc_text_tertiary"
+                                    android:textSize="14sp"
+                                    tools:text="After 5 minutes" />
+
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/htc_text_tertiary"
+                                tools:ignore="ContentDescription" />
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/optionPosterSize"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_sm"
+                            android:tag="living_control"
+                            android:background="@drawable/selector_card_focus"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="@dimen/settings_card_padding"
+                            android:focusable="true"
+                            android:nextFocusLeft="@id/rvCategories"
+                            android:nextFocusUp="@id/optionScreensaver"
                             android:nextFocusDown="@id/optionLayoutStyle">
 
                             <LinearLayout

@@ -74,8 +74,13 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
         private val ANIMATIONS_ENABLED_KEY = booleanPreferencesKey("animations_enabled")
         private val PLAYER_AUTO_HIDE_SECONDS_KEY = intPreferencesKey("player_auto_hide_seconds")
         private val CLOCK_FORMAT_KEY = intPreferencesKey("clock_format")
+        private val SCREENSAVER_MINUTES_KEY = intPreferencesKey("screensaver_minutes")
 
         const val PLAYER_AUTO_HIDE_DEFAULT_SECONDS = 4
+
+        /** Idle minutes before Home shows the living screensaver; 0 turns it off. */
+        val SCREENSAVER_CHOICES = listOf(0, 2, 5, 10, 20)
+        const val SCREENSAVER_DEFAULT_MINUTES = 5
     }
 
     val posterSize: Flow<PosterSize> = context.tvUiDataStore.data.map { prefs ->
@@ -100,6 +105,17 @@ class TvUiPreferences @Inject constructor(@ApplicationContext private val contex
 
     val clockFormat: Flow<ClockFormat> = context.tvUiDataStore.data.map { prefs ->
         ClockFormat.fromStorage(prefs[CLOCK_FORMAT_KEY] ?: ClockFormat.HOUR_24.storageValue)
+    }
+
+    val screensaverMinutes: Flow<Int> = context.tvUiDataStore.data.map { prefs ->
+        (prefs[SCREENSAVER_MINUTES_KEY] ?: SCREENSAVER_DEFAULT_MINUTES).takeIf { it in SCREENSAVER_CHOICES }
+            ?: SCREENSAVER_DEFAULT_MINUTES
+    }
+
+    suspend fun setScreensaverMinutes(minutes: Int) {
+        context.tvUiDataStore.edit { prefs ->
+            prefs[SCREENSAVER_MINUTES_KEY] = minutes.takeIf { it in SCREENSAVER_CHOICES } ?: SCREENSAVER_DEFAULT_MINUTES
+        }
     }
 
     suspend fun setPosterSize(size: PosterSize) {

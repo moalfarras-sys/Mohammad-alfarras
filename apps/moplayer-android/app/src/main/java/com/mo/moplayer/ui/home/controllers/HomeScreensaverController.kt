@@ -107,8 +107,9 @@ class HomeScreensaverController(
         saver.visibility = View.VISIBLE
         saver.alpha = 0f
         saver.animate().alpha(1f).setDuration(if (saver.state.motion) 600L else 0L).withEndAction {
-            // Covered completely: Home need not draw or animate underneath.
-            if (isShowing) homeRoot.visibility = View.INVISIBLE
+            // Covered completely: a fully transparent Home is skipped by the renderer, and unlike
+            // INVISIBLE it keeps the focused view, so closing returns exactly where the user was.
+            if (isShowing) homeRoot.alpha = 0f
         }.start()
         saver.state.running = true
         saver.state.sky.running = true
@@ -161,7 +162,7 @@ class HomeScreensaverController(
         saver.animate().cancel()
         saver.state.running = false
         saver.state.sky.running = false
-        homeRoot.visibility = View.VISIBLE
+        homeRoot.alpha = 1f
         saver.visibility = View.GONE
         onVisibilityChanged(false)
         if (restore) restoreFocus?.takeIf { it.isAttachedToWindow && it.isShown }?.requestFocus()
@@ -210,7 +211,13 @@ class HomeScreensaverController(
             genre?.split(',', '/', '|')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
             rating?.takeIf { it > 0 }?.let { add("★ " + String.format(Locale.US, "%.1f", it)) }
         }
-        return ScreensaverSlide(id = "${type.name}:$id", title = title, meta = parts.joinToString("  ·  "), imageUrl = artFor(this))
+        return ScreensaverSlide(
+            id = "${type.name}:$id",
+            title = title,
+            meta = parts.joinToString("  ·  "),
+            backdropUrl = backdropUrl?.takeIf { it.isNotBlank() },
+            posterUrl = posterUrl?.takeIf { it.isNotBlank() }
+        )
     }
 
     private companion object {

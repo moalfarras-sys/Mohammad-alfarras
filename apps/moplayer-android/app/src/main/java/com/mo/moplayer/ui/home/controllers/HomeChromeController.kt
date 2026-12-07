@@ -352,6 +352,8 @@ class HomeChromeController(
             livingMode = state.mode.livingSky
         )
         sky.setRendering(layer, quality, lightning = !state.disableLightning)
+        lastSkyQuality = quality
+        lastLightning = !state.disableLightning
         sky.setBaseColor(state.mode.background)
         sky.setGrade(state.mode.glow, state.mode.skyGrade)
         sky.visibility = if (showSky) View.VISIBLE else View.GONE
@@ -378,6 +380,7 @@ class HomeChromeController(
 
         val data = state.weatherData
         val category = data?.let { weatherService.getWeatherCategory(it.conditionCode) }
+        lastWeather = data
         sky.setConditions(
             if (data == null || category == null) {
                 // No reading yet: show only the real time of day, never invented precipitation.
@@ -395,7 +398,7 @@ class HomeChromeController(
                     cloud = data.cloud,
                     humidity = data.humidity
                 )
-            }
+            }.also { lastSkyConditions = it }
         )
         val isPrecipitation = category == WeatherService.WeatherCategory.RAINY ||
             category == WeatherService.WeatherCategory.STORMY
@@ -417,6 +420,16 @@ class HomeChromeController(
     }
 
     private var lastSkyState: Pair<WeatherState, Boolean>? = null
+
+    /** What Home's sky last showed, so the screensaver continues the same sky and weather. */
+    var lastSkyConditions: SkyConditions? = null
+        private set
+    var lastSkyQuality: SkyQuality = SkyQuality.STATIC
+        private set
+    var lastLightning: Boolean = true
+        private set
+    var lastWeather: WeatherService.WeatherData? = null
+        private set
 
     /** Re-decides the sky layer after the background profile showed or hid the photo. */
     fun refreshSkyLayer() {

@@ -6,10 +6,14 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,19 +83,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** One title the screensaver can show; [imageUrl] prefers a wide backdrop over a poster. */
+/** One title the screensaver can show: a wide backdrop when the provider has one, else its poster. */
 data class ScreensaverSlide(
     val id: String,
     val title: String,
     val meta: String?,
-    val imageUrl: String?
+    val backdropUrl: String?,
+    val posterUrl: String?
 )
 
 data class ScreensaverWeather(
     val temperature: Int,
     val condition: String,
     val place: String,
-    @DrawableRes val icon: Int
+    @param:DrawableRes val icon: Int
 )
 
 /** Inputs for one screensaver surface. Mutate on the main thread. */
@@ -149,7 +155,7 @@ fun LivingScreensaver(state: ScreensaverState) {
     BoxWithConstraints(Modifier.fillMaxSize().background(ground)) {
         val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
         if (state.showSky) {
-            state.sky.horizonPx = heightPx * 0.8f
+            SideEffect { state.sky.horizonPx = heightPx * 0.8f }
             LivingSky(state.sky, Modifier.fillMaxSize())
         }
 
@@ -159,8 +165,10 @@ fun LivingScreensaver(state: ScreensaverState) {
             modifier = Modifier.fillMaxSize(),
             label = "screensaver_art"
         ) { slide ->
-            val url = slide?.imageUrl
-            if (url != null) Artwork(url, state.artWidthPx, rtl)
+            when {
+                slide?.backdropUrl != null -> Artwork(slide.backdropUrl, state.artWidthPx, rtl)
+                slide?.posterUrl != null -> PosterCard(slide.posterUrl, state.artWidthPx, state.motion, state.slideSeconds)
+            }
         }
 
         // Legibility: darken behind the text column and along the bottom edge only.
@@ -293,6 +301,44 @@ private fun KeyHint(key: String, label: String, accent: Color, family: FontFamil
         }
         Spacer(Modifier.width(8.dp))
         Text(label, style = TextStyle(fontFamily = family, fontSize = 16.sp, color = Color.White.copy(alpha = 0.82f)))
+    }
+}
+
+/** A poster floating in the sky on the end side, slowly drawing closer while it is shown. */
+@Composable
+private fun PosterCard(url: String, artWidthPx: Int, motion: Boolean, seconds: Int) {
+    val width = (artWidthPx * 3 / 8).coerceIn(320, 520)
+    val bitmap = rememberArtwork(url, width, width * 3 / 2)
+    val zoom = remember(url) { Animatable(1f) }
+    LaunchedEffect(url, motion) {
+        if (motion) zoom.animateTo(1.06f, tween(seconds * 1_000, easing = LinearEasing))
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (bitmap != null) {
+            val shape = RoundedCornerShape(18.dp)
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 104.dp, bottom = 24.dp)
+                    .fillMaxHeight(0.64f)
+                    .aspectRatio(2f / 3f)
+                    .graphicsLayer {
+                        scaleX = zoom.value
+                        scaleY = zoom.value
+                        shadowElevation = 28.dp.toPx()
+                        this.shape = shape
+                        clip = true
+                    }
+            ) {
+                Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f))
+                    )
+                )
+                Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.16f), shape))
+            }
+        }
     }
 }
 

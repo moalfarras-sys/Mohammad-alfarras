@@ -131,6 +131,9 @@ class ClassicComposeAppearanceTest {
     private fun capture(language: String, mode: ClassicAppearance) {
         if (InstrumentationRegistry.getArguments().getString("screenshots") != "true") return
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // The description cross-fades; let the new scene settle before the shot.
+        compose.waitForIdle()
+        SystemClock.sleep(700)
         val shot = instrumentation.uiAutomation.takeScreenshot()
         val file = File(instrumentation.targetContext.getExternalFilesDir(null),
             "classic-compose-${mode.name.lowercase(java.util.Locale.ROOT)}-$language.png")

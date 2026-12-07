@@ -278,7 +278,7 @@ class HomeActivity : BaseTvActivity() {
 
         lifecycleScope.launch {
             combine(tvUiPreferences.posterSize, tvUiPreferences.animationsEnabled, themeManager.appearance) { posterSize, animationsEnabled, appearance ->
-                posterSize to (animationsEnabled && appearance != ClassicAppearance.PURE)
+                posterSize to (animationsEnabled && appearance.decorative)
             }.collect { (posterSize, animationsEnabled) ->
                 contentAdapter.updateUiPreferences(posterSize, animationsEnabled)
                 spotlightController.updateAnimationsEnabled(animationsEnabled)

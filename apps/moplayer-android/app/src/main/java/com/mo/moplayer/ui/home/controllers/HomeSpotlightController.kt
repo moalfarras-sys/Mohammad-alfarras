@@ -117,18 +117,14 @@ class HomeSpotlightController(
     fun updateAppearance(mode: ClassicAppearance) {
         appearance = mode
         val params = binding.btnSpotlightPill.layoutParams as LinearLayout.LayoutParams
-        val weight = when (mode) {
-            ClassicAppearance.CINEMA -> 0.56f
-            ClassicAppearance.GLASS -> 0.42f
-            ClassicAppearance.LIVING, ClassicAppearance.PURE -> 0.34f
-        }
+        val weight = mode.spotlightWeight
         if (params.weight != weight) {
             params.weight = weight
             binding.btnSpotlightPill.layoutParams = params
         }
-        if (mode == ClassicAppearance.PURE && binding.btnSpotlightPill.isVisible) {
+        if (!mode.decorative && binding.btnSpotlightPill.isVisible) {
             scheduleUpdate(null, fromUserFocus = false, delayMs = 0L)
-        } else if (mode != ClassicAppearance.PURE && currentItem == null && defaultSpotlightItem != null) {
+        } else if (mode.decorative && currentItem == null && defaultSpotlightItem != null) {
             scheduleUpdate(defaultSpotlightItem, fromUserFocus = false, delayMs = 0L)
         }
     }
@@ -194,7 +190,7 @@ class HomeSpotlightController(
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {
-        if (appearance == ClassicAppearance.PURE || item == null || activity.resources.configuration.screenWidthDp < 560) {
+        if (!appearance.decorative || item == null || activity.resources.configuration.screenWidthDp < 560) {
             debounceJob?.cancel()
             enrichJob?.cancel()
             currentItem = null

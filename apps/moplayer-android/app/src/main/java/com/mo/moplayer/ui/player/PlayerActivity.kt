@@ -1006,7 +1006,7 @@ class PlayerActivity : BaseTvActivity() {
     private fun applyPlayerTheme(accentColor: Int, appearance: ClassicAppearance) {
         val panelCorner22 = 22f
         val dock = FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
-        if (appearance != ClassicAppearance.PURE) {
+        if (appearance.decorative) {
             val highlight = androidx.core.graphics.ColorUtils.blendARGB(appearance.surface, accentColor, 0.18f)
             dock.orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
             dock.colors = intArrayOf(

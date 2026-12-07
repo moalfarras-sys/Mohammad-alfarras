@@ -925,6 +925,12 @@
     <string name="appearance_living_desc">سماء تتغيّر مع الطقس وساعة ميكانيكية.</string>
     <string name="appearance_glass_desc">أسطح أخف وخلفية بإضاءة ناعمة.</string>
     <string name="appearance_pure_desc">خلفية هادئة وحركة أقل.</string>
+    <string name="appearance_noir">Noir</string>
+    <string name="appearance_noir_desc">أسود حقيقي لشاشات OLED والغرف المظلمة، بحواف حادة وواضحة.</string>
+    <string name="appearance_sunset">Sunset</string>
+    <string name="appearance_sunset_desc">ضوء كهرماني دافئ وأسطح مستديرة ناعمة وسماء حية.</string>
+    <string name="appearance_neon">Neon</string>
+    <string name="appearance_neon_desc">بنفسجي عميق بزوايا حادة وحواف متوهجة.</string>
     <string name="appearance_motion_on">الحركة مفعّلة</string>
     <string name="appearance_motion_off">الحركة متوقفة</string>
     <string name="appearance_apply">تطبيق</string>
@@ -1089,6 +1095,9 @@
     <string name="pack_arctic">زجاج قطبي</string>
     <string name="pack_iris">سوسن ملكي</string>
     <string name="pack_mono">أحادي</string>
+    <string name="pack_oled">أسود OLED</string>
+    <string name="pack_golden">الساعة الذهبية</string>
+    <string name="pack_synth">ليل النيون</string>
     <string name="search_recent_title">عمليات البحث الأخيرة</string>
     <string name="source_import_summary">%1$s · %2$d مباشر · %3$d فيلم · %4$d مسلسل</string>
     <string name="transport_play">تشغيل</string>

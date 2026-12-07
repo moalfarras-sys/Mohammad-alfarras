@@ -292,9 +292,17 @@ private fun StepContent(
                         LivingOption(stringResource(mode.title),
                             Modifier.weight(1f),
                             subtitle = stringResource(mode.description), selected = d.mode == mode,
-                            leading = { Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Color(mode.surface)).border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(5.dp))) }
+                            leading = {
+                                val shape = RoundedCornerShape((mode.panelCornerDp * 0.4f).dp)
+                                Box(
+                                    Modifier.size(20.dp).clip(shape)
+                                        .background(Brush.linearGradient(listOf(Color(mode.background), Color(mode.surface), Color(mode.glow))))
+                                        .border(1.dp, Color.White.copy(alpha = 0.18f + mode.panelBorderAlpha * 0.6f), shape)
+                                )
+                            }
                         ) { set { copy(mode = mode) } }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             Text(stringResource(R.string.appearance_swatch_palette), color = LivingTokens.inkSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

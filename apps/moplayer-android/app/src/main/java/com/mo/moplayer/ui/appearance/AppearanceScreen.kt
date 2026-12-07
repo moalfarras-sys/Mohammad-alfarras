@@ -490,12 +490,7 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
         label = "scene_depth"
     )
     val spotlightWidthFraction by animateFloatAsState(
-        targetValue = when (appearance) {
-            ClassicAppearance.CINEMA -> 0.42f
-            ClassicAppearance.GLASS -> 0.34f
-            ClassicAppearance.LIVING -> 0.30f
-            ClassicAppearance.PURE -> 0f
-        },
+        targetValue = if (appearance.decorative) appearance.spotlightWeight * 0.76f else 0f,
         animationSpec = if (motion) tween(260) else snap(),
         label = "spotlight_fraction"
     )
@@ -572,10 +567,16 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                             ClassicAppearance.LIVING -> 0.34f
                             ClassicAppearance.GLASS -> 0.48f
                             ClassicAppearance.PURE -> 0.70f
+                            ClassicAppearance.NOIR -> 0.62f
+                            ClassicAppearance.SUNSET -> 0.40f
+                            ClassicAppearance.NEON -> 0.46f
                         }
 
-                        if (appearance != ClassicAppearance.PURE) {
-                            val orbColor = if (appearance == ClassicAppearance.CINEMA) Color(0xFFEFA46E) else accent
+                        if (appearance.atmosphere > 0f) {
+                            // Living and Glass glow in the chosen accent; the other themes keep their own light.
+                            val orbColor = if (appearance.livingSky && appearance != ClassicAppearance.SUNSET &&
+                                appearance != ClassicAppearance.NEON
+                            ) accent else Color(appearance.glow)
                             val orbCenter = Offset(w * 0.78f, h * horizon)
                             drawRect(
                                 Brush.radialGradient(
@@ -600,8 +601,53 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                                     strokeWidth = 2.dp.toPx()
                                 )
                             }
-                            drawPath(ridge0, surface.copy(alpha = if (appearance == ClassicAppearance.GLASS) 0.55f else 0.82f))
-                            drawPath(ridge1, base.copy(alpha = 0.86f))
+                            if (appearance == ClassicAppearance.SUNSET) {
+                                // A low, banded sun sitting on the horizon.
+                                val r = h * 0.26f
+                                val sunCenter = Offset(w * 0.72f, h * 0.62f)
+                                drawCircle(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFFFFD27A), orbColor, Color(0xFFE0533D)),
+                                        startY = sunCenter.y - r,
+                                        endY = sunCenter.y + r
+                                    ),
+                                    r,
+                                    sunCenter
+                                )
+                                for (band in 0..3) {
+                                    val y = sunCenter.y - r * 0.05f + band * r * 0.16f
+                                    drawLine(base, Offset(sunCenter.x - r, y), Offset(sunCenter.x + r, y), (1.2f + band) * 1.dp.toPx())
+                                }
+                            }
+                            if (appearance == ClassicAppearance.NEON) {
+                                // Glowing perspective floor instead of hills.
+                                val floorTop = h * 0.58f
+                                drawRect(base, Offset(0f, floorTop), Size(w, h - floorTop))
+                                val lineColor = orbColor.copy(alpha = 0.55f)
+                                drawLine(orbColor, Offset(0f, floorTop), Offset(w, floorTop), 1.6.dp.toPx())
+                                for (i in -6..6) {
+                                    drawLine(lineColor, Offset(w / 2f + i * w * 0.05f, floorTop), Offset(w / 2f + i * w * 0.22f, h), 1.dp.toPx())
+                                }
+                                var y = floorTop
+                                var step = (h - floorTop) * 0.08f
+                                while (y < h) {
+                                    drawLine(lineColor, Offset(0f, y), Offset(w, y), 1.dp.toPx())
+                                    y += step
+                                    step *= 1.45f
+                                }
+                            } else {
+                                drawPath(ridge0, surface.copy(alpha = if (appearance == ClassicAppearance.GLASS) 0.55f else 0.82f))
+                                drawPath(ridge1, base.copy(alpha = 0.86f))
+                            }
+                        } else if (appearance.decorative) {
+                            // Noir: one soft key light from above, nothing else.
+                            drawRect(
+                                Brush.radialGradient(
+                                    listOf(Color(appearance.glow).copy(alpha = 0.10f), Color.Transparent),
+                                    center = Offset(w * 0.5f, 0f),
+                                    radius = w * 0.55f
+                                )
+                            )
                         }
 
                         // Subtle diagonal raindrops in Living mode when motion is enabled
@@ -622,6 +668,8 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
 
                         // Morphing Home stage: Spotlight card + Poster shelves + Bottom TV Dock
                         val stageTop = h * 0.44f
+                        val cardCorner = CornerRadius((appearance.panelCornerDp * 0.42f).dp.toPx())
+                        val edgeAlpha = appearance.panelBorderAlpha
                         val startMargin = w * 0.045f
                         var shelfStartX = startMargin
                         if (spotlightWidthFraction > 0.01f) {
@@ -633,13 +681,13 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                                 ),
                                 topLeft = Offset(startMargin, stageTop),
                                 size = Size(spotW, spotH),
-                                cornerRadius = CornerRadius(8.dp.toPx())
+                                cornerRadius = cardCorner
                             )
                             drawRoundRect(
-                                color = accent.copy(alpha = 0.55f),
+                                color = accent.copy(alpha = (edgeAlpha + 0.25f).coerceAtMost(0.9f)),
                                 topLeft = Offset(startMargin, stageTop),
                                 size = Size(spotW, spotH),
-                                cornerRadius = CornerRadius(8.dp.toPx()),
+                                cornerRadius = cardCorner,
                                 style = Stroke(width = 1.2.dp.toPx())
                             )
                             // Mini spotlight CTA bar inside hero card
@@ -665,14 +713,23 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                                 color = surface.copy(alpha = if (appearance == ClassicAppearance.GLASS) 0.72f else 0.92f),
                                 topLeft = Offset(x, y),
                                 size = Size(cardW, cardH),
-                                cornerRadius = CornerRadius(6.dp.toPx())
+                                cornerRadius = cardCorner
                             )
+                            if (!isFocusedPoster && edgeAlpha >= 0.4f) {
+                                drawRoundRect(
+                                    color = accent.copy(alpha = edgeAlpha * 0.6f),
+                                    topLeft = Offset(x, y),
+                                    size = Size(cardW, cardH),
+                                    cornerRadius = cardCorner,
+                                    style = Stroke(width = 1.dp.toPx())
+                                )
+                            }
                             if (isFocusedPoster) {
                                 drawRoundRect(
                                     color = accent,
                                     topLeft = Offset(x, y),
                                     size = Size(cardW, cardH),
-                                    cornerRadius = CornerRadius(6.dp.toPx()),
+                                    cornerRadius = cardCorner,
                                     style = Stroke(width = 1.6.dp.toPx())
                                 )
                             }
@@ -730,7 +787,7 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                 }
             }
 
-            if (appearance != ClassicAppearance.PURE) {
+            if (appearance.showsSky) {
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -744,7 +801,7 @@ private fun TheatrePreview(appearance: ClassicAppearance, use24Hours: Boolean, m
                         Modifier
                             .size(9.dp)
                             .clip(CircleShape)
-                            .background(if (appearance == ClassicAppearance.CINEMA) Color(0xFFEFA46E) else accent)
+                            .background(if (appearance.livingSky) accent else Color(appearance.glow))
                     )
                     Text(
                         text = stringResource(R.string.appearance_preview_weather),

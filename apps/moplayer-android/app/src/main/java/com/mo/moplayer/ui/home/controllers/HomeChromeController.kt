@@ -327,7 +327,7 @@ class HomeChromeController(
     private fun applyLivingSky(state: WeatherState, weatherVisible: Boolean) {
         val sky = binding.livingSky
         val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
-        val showSky = weatherVisible && state.mode != ClassicAppearance.PURE &&
+        val showSky = weatherVisible && state.mode.showsSky &&
             !state.safeMode && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
         lastSkyState = state to weatherVisible
         if (!isVisualFxStarted()) {
@@ -349,7 +349,7 @@ class HomeChromeController(
             configuredQuality = state.quality,
             tier = DevicePerformance.tier(activity),
             motionAllowed = !state.reduceMotion,
-            livingMode = state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS
+            livingMode = state.mode.livingSky
         )
         sky.setRendering(layer, quality, lightning = !state.disableLightning)
         sky.setBaseColor(state.mode.background)

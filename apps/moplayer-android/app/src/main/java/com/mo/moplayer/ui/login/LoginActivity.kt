@@ -412,7 +412,7 @@ class LoginActivity : AppCompatActivity() {
                 binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
                 val effective = weatherService.resolveEffectiveQuality(quality)
                 val showSky = !crashSafeMode &&
-                    appearance != ClassicAppearance.PURE &&
+                    appearance.showsSky &&
                     weatherVisible &&
                     effective != WeatherService.EFFECT_QUALITY_OFF
                 binding.weatherOverlay.visibility = android.view.View.GONE
@@ -427,7 +427,7 @@ class LoginActivity : AppCompatActivity() {
                     configuredQuality = quality,
                     tier = com.mo.moplayer.util.DevicePerformance.tier(this@LoginActivity),
                     motionAllowed = !reducedVisuals && !reduceMotion,
-                    livingMode = appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS
+                    livingMode = appearance.livingSky
                 )
                 val animated = skyQuality != com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
                 binding.loginSky.setRendering(
@@ -1609,7 +1609,7 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setAnimationEnabled(true)
             binding.htcAnimatedBackground.resumeAnimation()
             val appearance = themeManager.appearance.value
-            val animatedSky = (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS) &&
+            val animatedSky = appearance.livingSky &&
                 lastWeatherEnabled &&
                 remoteWeatherEnabled &&
                 lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF

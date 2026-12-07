@@ -1140,6 +1140,8 @@
     <string name="screensaver_hint_return">Any other key returns to MoPlayer</string>
     <string name="settings_screensaver">Living screensaver</string>
     <string name="settings_screensaver_off">Off</string>
+    <string name="settings_screensaver_system">Use as TV screensaver</string>
+    <string name="dream_label">MoPlayer Living Sky</string>
     <plurals name="settings_screensaver_after">
         <item quantity="one">After %d minute</item>
         <item quantity="other">After %d minutes</item>

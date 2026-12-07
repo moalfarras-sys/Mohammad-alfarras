@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -116,6 +117,8 @@ class ScreensaverState {
     /** Artwork decode width; constrained TVs ask for less. */
     var artWidthPx by mutableIntStateOf(1280)
     var running by mutableStateOf(false)
+    /** Remote hints; the system screensaver closes on any key, so it hides them. */
+    var showHints by mutableStateOf(true)
     val sky = LivingSkyState(seed = 23L)
 
     val current: ScreensaverSlide? get() = slides.getOrNull(index)
@@ -206,8 +209,9 @@ fun LivingScreensaver(state: ScreensaverState) {
                     textDirection = TextDirection.Ltr
                 )
             )
+            val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
             Text(
-                text = dateText(now, rtl),
+                text = dateText(now, locale),
                 style = TextStyle(fontFamily = body, fontSize = 26.sp, color = Color.White.copy(alpha = 0.86f), shadow = shadow)
             )
             state.weather?.let { weather ->
@@ -273,8 +277,8 @@ fun LivingScreensaver(state: ScreensaverState) {
                 }
             }
 
-            Spacer(Modifier.height(30.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.showHints) Spacer(Modifier.height(30.dp))
+            if (state.showHints) Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.current != null) {
                     KeyHint(stringResource(R.string.screensaver_key_ok), stringResource(R.string.screensaver_hint_open), accent, body)
                     Spacer(Modifier.width(22.dp))
@@ -405,9 +409,9 @@ private const val MAX_DOTS = 8
 internal fun clockText(now: Long, use24Hours: Boolean): String =
     SimpleDateFormat(if (use24Hours) "HH:mm" else "h:mm", Locale.ROOT).format(Date(now))
 
-internal fun dateText(now: Long, arabic: Boolean): String {
+internal fun dateText(now: Long, interfaceLocale: Locale): String {
     // Month and day names follow the interface language; digits stay Latin like the rest of the app.
-    val locale = if (arabic) Locale.forLanguageTag("ar-u-nu-latn") else Locale.getDefault()
+    val locale = if (interfaceLocale.language == "ar") Locale.forLanguageTag("ar-u-nu-latn") else interfaceLocale
     return SimpleDateFormat("EEEE d MMMM", locale).format(Date(now))
 }
 

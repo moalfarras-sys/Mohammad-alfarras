@@ -78,6 +78,10 @@ class LivingDreamService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
             it.setViewTreeLifecycleOwner(this)
             it.setViewTreeSavedStateRegistryOwner(this)
         }
+        // The dream window follows the system language; the scene follows MoPlayer's.
+        val direction = resources.configuration.layoutDirection
+        window?.decorView?.layoutDirection = direction
+        saver.layoutDirection = direction
         view = saver
         setContentView(saver)
         val tier = DevicePerformance.tier(this)

@@ -2598,6 +2598,9 @@ class SettingsActivity : BaseTvActivity() {
         val labels = choices.map { screensaverLabel(it) }.toTypedArray()
         lifecycleScope.launch {
             val current = tvUiPreferences.screensaverMinutes.first()
+            // Android TV lets the viewer pick MoPlayer's sky as the system screensaver too.
+            val dreamSettings = android.content.Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)
+            val canPickSystem = dreamSettings.resolveActivity(packageManager) != null
             val dialog = AlertDialog.Builder(this@SettingsActivity, R.style.AlertDialogTheme)
                 .setTitle(R.string.settings_screensaver)
                 .setSingleChoiceItems(labels, choices.indexOf(current).coerceAtLeast(0)) { d, which ->
@@ -2605,6 +2608,12 @@ class SettingsActivity : BaseTvActivity() {
                     d.dismiss()
                 }
                 .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
+                .apply {
+                    if (canPickSystem) setNeutralButton(R.string.settings_screensaver_system) { d, _ ->
+                        d.dismiss()
+                        runCatching { startActivity(dreamSettings) }
+                    }
+                }
                 .create()
             dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
             dialog.show()

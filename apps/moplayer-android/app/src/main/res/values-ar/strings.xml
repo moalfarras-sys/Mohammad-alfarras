@@ -1114,6 +1114,8 @@
     <string name="screensaver_hint_return">أي زر آخر يعيدك إلى MoPlayer</string>
     <string name="settings_screensaver">شاشة التوقف الحية</string>
     <string name="settings_screensaver_off">متوقفة</string>
+    <string name="settings_screensaver_system">استخدامها كشاشة توقف للتلفزيون</string>
+    <string name="dream_label">سماء MoPlayer الحية</string>
     <plurals name="settings_screensaver_after">
         <item quantity="zero">بعد %d دقيقة</item>
         <item quantity="one">بعد دقيقة واحدة</item>

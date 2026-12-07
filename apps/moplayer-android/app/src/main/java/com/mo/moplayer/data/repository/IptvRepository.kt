@@ -288,6 +288,10 @@ class IptvRepository @Inject constructor(
     suspend fun deleteServer(serverId: Long) = withContext(Dispatchers.IO) {
         contentSearchDao.deleteByServer(serverId)
         serverSyncStateDao.deleteByServer(serverId)
+        // Watch history and favorites have no foreign key to the source: without this, Continue
+        // watching kept showing titles of a deleted source that could no longer be opened.
+        watchHistoryDao.deleteByContentPrefix("${serverId}_")
+        favoriteDao.deleteAllFavorites(serverId)
         serverDao.deleteServerById(serverId)
         // Clean up encrypted credentials
         credentialManager.deleteCredentials(serverId)
@@ -1429,6 +1433,14 @@ class IptvRepository @Inject constructor(
      * strings like "VGFsayBvZiB0aGUgVG93bg==" until the schedule rolled over. Decodes them in
      * place once after the update. Returns the number of repaired programmes.
      */
+    /**
+     * Before 3.1.0, deleting a source left its watch history and favorites behind, so Continue
+     * watching showed titles that could no longer open. Removes those leftovers once.
+     */
+    suspend fun pruneOrphanedPersonalData(): Int = withContext(Dispatchers.IO) {
+        watchHistoryDao.deleteOrphans() + favoriteDao.deleteOrphans()
+    }
+
     suspend fun repairEncodedEpgText(): Int = withContext(Dispatchers.IO) {
         val candidates = epgDao.getBase64ShapedTitles(System.currentTimeMillis() - 6 * 60 * 60 * 1000L)
         val repaired = com.mo.moplayer.data.util.XtreamEpgText.repairStored(

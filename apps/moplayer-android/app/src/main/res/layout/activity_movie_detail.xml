@@ -206,12 +206,19 @@
 
             </LinearLayout>
 
-            <ScrollView
-                android:id="@+id/movieInfoScroll"
+            <!-- Takes the free height; the plot card inside fits short text and scrolls long text. -->
+            <FrameLayout
+                android:id="@+id/movieInfoSlot"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:layout_marginVertical="16dp"
+                android:layout_marginVertical="16dp">
+
+            <ScrollView
+                android:id="@+id/movieInfoScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
                 android:background="@drawable/selector_cinematic_card"
                 android:tag="appearance_card"
                 android:padding="12dp"
@@ -269,6 +276,7 @@
                     </LinearLayout>
                 </LinearLayout>
             </ScrollView>
+            </FrameLayout>
 
             <!-- Action Buttons -->
             <androidx.constraintlayout.widget.ConstraintLayout

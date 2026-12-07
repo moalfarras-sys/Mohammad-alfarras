@@ -100,6 +100,19 @@ interface WatchHistoryDao {
     /**
      * Delete history for specific content
      */
+    /** Every entry of one source; content ids start with "<serverId>_" (exact prefix, no LIKE wildcards). */
+    @Query("DELETE FROM watch_history WHERE substr(contentId, 1, length(:prefix)) = :prefix")
+    suspend fun deleteByContentPrefix(prefix: String)
+
+    /** Entries whose "<serverId>_" prefix names a source that no longer exists. */
+    @Query("""
+        DELETE FROM watch_history
+        WHERE instr(contentId, '_') > 1
+          AND substr(contentId, 1, instr(contentId, '_') - 1) NOT GLOB '*[^0-9]*'
+          AND CAST(substr(contentId, 1, instr(contentId, '_') - 1) AS INTEGER) NOT IN (SELECT id FROM servers)
+    """)
+    suspend fun deleteOrphans(): Int
+
     @Query("DELETE FROM watch_history WHERE contentId = :contentId")
     suspend fun deleteByContentId(contentId: String)
     

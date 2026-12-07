@@ -142,6 +142,8 @@ class ClassicStoreScreenshotsTest {
         lateinit var theme: ThemeManager
         var previousLook: ClassicAppearance? = null
         lateinit var weather: WeatherService
+        lateinit var football: com.mo.moplayer.data.football.FootballService
+        var previousFootball: Boolean? = null
         try {
             enrich(db, repository, source, ar, historyIds)
             DisplayScale.setLanguage(context, language)
@@ -151,12 +153,12 @@ class ClassicStoreScreenshotsTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)).use { home ->
                 home.onActivity { theme = it.themeManager; weather = it.weatherService }
                 previousLook = theme.appearance.value
+                home.onActivity { football = it.footballService }
                 runBlocking {
                     theme.setAppearance(ClassicAppearance.LIVING)
-                    if (!weather.weatherDebugEnabled.first()) {
-                        weather.applyWeatherDebugOverride(WeatherService.WeatherDebugOverride(
-                            WeatherService.WeatherCategory.CLEAR, true, 21, 21, 45, 9.0, 230, 14.0, 0.0, 20))
-                    }
+                    // Store images must not show real club names; the widget is the viewer's choice.
+                    previousFootball = football.footballWidgetEnabled.first()
+                    football.setFootballWidgetEnabled(false)
                 }
                 waitFor(home) { a -> (a.findViewById<RecyclerView>(R.id.rvContent).adapter?.itemCount ?: 0) > 0 }
                 SystemClock.sleep(3_500)
@@ -204,7 +206,7 @@ class ClassicStoreScreenshotsTest {
             if (!keep) {
                 runBlocking {
                     previousLook?.let { theme.setAppearance(it) }
-                    runCatching { weather.clearWeatherDebugOverride() }
+                    previousFootball?.let { football.setFootballWidgetEnabled(it) }
                     historyIds.forEach { db.watchHistoryDao().deleteById(it) }
                     repository.deleteServer(source)
                     previousSource?.let { repository.setActiveServer(it.id) }
@@ -216,12 +218,12 @@ class ClassicStoreScreenshotsTest {
     }
 
     private fun movieId(db: MoPlayerDatabase, source: Long, name: String): String = runBlocking {
-        db.movieDao().getAllMoviesList(source).first { it.name == name }.movieId
+        db.movieDao().getAllMovies(source).first().first { it.name == name }.movieId
     }
 
     private fun enrich(db: MoPlayerDatabase, repository: IptvRepository, source: Long, ar: Boolean, historyIds: MutableList<String>) = runBlocking {
         val genre = if (ar) "وثائقي • طبيعة" else "Documentary, Nature"
-        val movies = db.movieDao().getAllMoviesList(source)
+        val movies = db.movieDao().getAllMovies(source).first()
         val byName = films.associateBy { if (ar) it.ar else it.en }
         val now = System.currentTimeMillis()
         movies.forEachIndexed { index, movie ->
@@ -231,7 +233,10 @@ class ClassicStoreScreenshotsTest {
             } else {
                 "A quiet journey through ${t.en.lowercase()}: light shifting from dawn to dusk and the sounds of nature, with no narrator and no rush."
             }
+            val poster = android.net.Uri.fromFile(File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir,
+                "store-scenes/${t.scene}-${if (t.left) "l" else "r"}-poster.jpg")).toString()
             db.movieDao().updateMovie(movie.copy(
+                streamIcon = poster,
                 plot = plot, year = t.year, releaseDate = "${t.year}-0${1 + index % 9}-12", genre = genre, rating = t.rating,
                 durationSeconds = t.minutes * 60, duration = "${t.minutes} min",
                 director = if (ar) "استوديو MoPlayer" else "MoPlayer Studio",
@@ -241,7 +246,9 @@ class ClassicStoreScreenshotsTest {
                 addedTimestamp = now - index * 3_600_000L
             ))
         }
-        val first = movies.firstOrNull { it.name == (if (ar) films[3].ar else films[3].en) }
+        // The same one-time cleanup users get on update: no titles of deleted sources.
+        repository.pruneOrphanedPersonalData()
+        val first = db.movieDao().getAllMovies(source).first().firstOrNull { it.name == (if (ar) films[3].ar else films[3].en) }
         if (first != null) {
             val id = "${first.movieId}_MOVIE"
             historyIds += id
@@ -276,7 +283,10 @@ class ClassicStoreScreenshotsTest {
         val programmes = if (ar) listOf("صباح الغابة", "الساحل عند الغروب", "قمم الثلج", "ليلة الشفق", "رمال متحركة", "حكايات الوادي") else
             listOf("Forest Morning", "Coast at Sunset", "Snow Peaks", "Aurora Night", "Shifting Sands", "Canyon Stories")
         val next = if (ar) "جولة في الطبيعة" else "Nature Walk"
-        val list = db.channelDao().getAllChannels(source).first()
+        val list = db.channelDao().getAllChannels(source).first().map { ch ->
+            val logo = File(cache, "store-scenes/logo-${ch.name.replace(' ', '-')}.jpg")
+            ch.copy(streamIcon = android.net.Uri.fromFile(logo).toString()).also { db.channelDao().updateChannel(it) }
+        }
         db.epgDao().insertAll(list.flatMapIndexed { i, ch ->
             val start = now - (12 + i * 4) * 60_000L
             val end = start + 55 * 60_000L

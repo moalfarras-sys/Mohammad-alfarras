@@ -61,6 +61,14 @@ class ClassicPlayerVisualTest {
                 capture("$language-error", 300)
             }
         } finally {
+            // The player saves progress for these fixture titles; never leave them in Continue watching.
+            runBlocking {
+                val db = com.mo.moplayer.data.repository.IptvRepository::class.java.getDeclaredField("database").run {
+                    isAccessible = true
+                    get((context.applicationContext as MoPlayerApp).iptvRepository) as com.mo.moplayer.data.local.MoPlayerDatabase
+                }
+                for (type in listOf("MOVIE", "CHANNEL")) db.watchHistoryDao().deleteByContentId("classic-visual-$type")
+            }
             runBlocking { preferences.setPlayerType(previousEngine) }
             DisplayScale.setLanguage(context, previousLanguage)
             video.delete()

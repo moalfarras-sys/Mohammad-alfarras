@@ -39,8 +39,9 @@ expected name with Arabic digits.
    of the real app with synthetic data only (`ClassicHomeVisualTest -e themeGallery true`,
    `ClassicSurfaceVisualTest -e screenshots true`). No real provider content.
 5. App content: Data safety per `docs/google-play/DATA_SAFETY.md` (weather uses an IP
-   location lookup and Open-Meteo), no ads, content rating questionnaire, target audience
-   18+ (user-supplied sources), and app access instructions from `APP_REVIEW.md`.
+   location lookup and Open-Meteo), no ads, the content rating and target audience
+   questionnaires (answer them as the owner did for Pro, adjusted for Classic's features),
+   and app access instructions from `APP_REVIEW.md`.
 6. Android TV: opt in under Advanced settings > Form factors. The bundle declares
    Leanback, optional touchscreen and a TV banner.
 7. Testing: a new personal developer account needs a **closed test with at least 12

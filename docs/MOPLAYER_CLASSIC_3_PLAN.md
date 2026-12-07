@@ -6,11 +6,32 @@ out of scope here. Read `apps/moplayer-android/AGENTS.md` before editing; it hol
 binding engineering rules. This file is the product plan: where 3.0 stands, what is next,
 and how to verify it.
 
-Last updated: 2026-12-06. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
+Last updated: 2026-12-07. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
 release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
 `supabase/migrations/20261206120000_moplayer_classic_300_release.sql`), website fallback in
 `packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
 kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
+
+**3.0.1 / code 35 is on branch `fix/classic-3.0.1-live-perf`** (not yet released). It fixes
+the field reports "Live does not play, the app freezes, it is slow" and adds looks:
+
+- Live crash: upstream LibVLC 3.6+ is built with assertions, and
+  `demux/adaptive/playlist/SegmentList.cpp` `assert(duration)` aborts the whole app when a
+  refreshed live HLS playlist skips media-sequence numbers (a late refresh on a slow TV).
+  `ui/player/engine/LiveStreamRouting.kt` sends Xtream live `.m3u8` to LibVLC as `.ts`
+  when the provider allows TS, and HLS-only providers to Media3. Reproduce with
+  `scripts/qa/mock_xtream_server.py --hls-jump-every 3`.
+- Xtream short EPG titles and descriptions arrive base64-encoded; `XtreamEpgText` decodes
+  them only when most of a response decodes to readable UTF-8.
+- Live TV opens with focus on the playing channel; movie details no longer wait behind a
+  spinner for the provider; LOW-tier TVs get a still sky under "Auto" effects
+  (`SkyQualityPolicy`), no endless spotlight drift and a background LibVLC preload.
+- Movies and Series browser: hero preview (backdrop, overlapping poster, rating, year and
+  runtime chips, plot, credits), ambient backdrop, real per-category counts.
+- Seven looks (Cinema, Living, Glass, Pure, Noir, Sunset, Neon). Each look defines palette,
+  corner radius, edge strength, sky behaviour and a sky grade (`ClassicAppearance`); Home
+  cards, spotlight, dock, panels and the weather sky read these properties, so a new look
+  needs no special cases. Room is at version 9 (migrations 7→8→9 adopted from the agent WIP).
 
 ## 1. Product direction
 
@@ -110,8 +131,8 @@ node scripts/run-gradle.mjs classic assembleSideloadDebug assembleSideloadDebugA
 Build release APKs in a separate Gradle invocation from debug tasks. The Gradle JVM is
 pinned to `-Duser.language=en -Duser.country=US` in `apps/moplayer-android/gradle.properties`:
 with the Arabic system locale Room generated `RoomOpenDelegate(٧, ...)` and release builds
-failed. If a resource merge reports "no data file for changedFile", rebuild with
-`--rerun-tasks`. Install with
+failed. If a resource merge reports "no data file for changedFile", rerun only the failing
+task with `--rerun` (for example `:app:mergePlayDebugResources --rerun`). Install with
 `adb install -r` from `apps/moplayer-android/build-output/app/outputs/apk/...`
 (`connectedAndroidTest` uninstalls the app and deletes screenshots). Debug package is
 `com.mo.moplayer.debug`; its runner is
@@ -121,7 +142,16 @@ Visual suites (pass `-e screenshots true`, pull `/sdcard/Android/data/com.mo.mop
 `ClassicHomeVisualTest` (`-e weatherGallery true`), `ClassicLoginVisualTest`,
 `ClassicLivingSetupTest` (`-e language en|ar`), `ClassicPlayerVisualTest` (push a
 credential-free H.264 clip to `/data/local/tmp/classic-player-fixture.mp4`),
-`ClassicSurfaceVisualTest` (every library and settings screen).
+`ClassicSurfaceVisualTest` (every library and settings screen; `-e appearance NEON` captures
+one look, `-e screens movies,live` limits the screens), `ClassicComposeAppearanceTest`
+(Appearance preview of every look) and `ClassicHomeVisualTest -e themeGallery true` (Home
+in every look).
+
+Large-provider QA: `python3 scripts/qa/mock_xtream_server.py --port 18900` serves a
+deterministic Xtream catalog (13,500 channels, 21,000 movies, 11,000 series, XMLTV, real
+HLS/TS/MP4 media). `adb reverse tcp:18900 tcp:18900`, then sign in at
+`http://127.0.0.1:18900` with `qa` / `qa`. Options: `--latency-ms`, `--bandwidth-kbps`,
+`--formats m3u8` (HLS-only provider), `--hls-jump-every N` (late playlist refreshes).
 
 Real TV: the TCL test set is reachable with `adb connect 192.168.3.80:5555`
 (armeabi-v7a, 2 GB, Android 11). Before installing a release APK, compare
@@ -158,7 +188,7 @@ Publish only when the owner asks. Each step is checked before the next one start
    APK from its GitHub release, import a playlist with live, `/movie/` and `/series/` entries
    (serve it with `python3 -m http.server` and `adb reverse`), then `adb install -r` the new
    universal APK. The app must open without a Room migration error and keep the library.
-   Room is at version 7; add a `Migration` for every schema change.
+   Room is at version 9; add a `Migration` for every schema change.
 4. Section 5 verification, the full instrumentation suite and the release tour on the TV
    emulator (`classic_tv_tour.py`), then `adb install -r` on the TCL TV and its tour.
 5. `gh release create moplayer-android-<version>` with the three sideload APKs, the notes and

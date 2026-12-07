@@ -101,7 +101,19 @@ class ClassicSurfaceVisualTest {
         screens += listOf(
             Screen("movies-rows", Intent(context, MoviesActivity::class.java), R.id.rvMovies, wide = true),
             Screen("series-rows", Intent(context, SeriesActivity::class.java), R.id.rvMovies, wide = true))
+        // Optional: -e appearance NEON captures the screens in one look; -e screens movies,live limits them.
+        val args = InstrumentationRegistry.getArguments()
+        val look = args.getString("appearance")?.let { com.mo.moplayer.ui.common.design.ClassicAppearance.fromStorage(it) }
+        args.getString("screens")?.split(',')?.map { it.trim() }?.toSet()?.let { only -> screens.retainAll { it.name in only } }
+        var theme: com.mo.moplayer.util.ThemeManager? = null
+        var previousLook: com.mo.moplayer.ui.common.design.ClassicAppearance? = null
+        val suffix = look?.let { "-" + it.name.lowercase(java.util.Locale.ROOT) }.orEmpty()
         try {
+            if (look != null) {
+                ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { theme = it.themeManager } }
+                previousLook = theme?.appearance?.value
+                runBlocking { theme?.setAppearance(look) }
+            }
             instrumentation.setInTouchMode(false)
             DisplayScale.setInterfaceSize(context, DisplayScale.InterfaceSize.LARGE)
             for (language in listOf("en", "ar")) {
@@ -143,7 +155,7 @@ class ClassicSurfaceVisualTest {
                         instrumentation.uiAutomation.waitForIdle(100, 3_000)
                         if (InstrumentationRegistry.getArguments().getString("screenshots") == "true") {
                             val image = instrumentation.uiAutomation.takeScreenshot()
-                            File(context.getExternalFilesDir(null), "classic-surface-${screen.name}-$language.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                            File(context.getExternalFilesDir(null), "classic-surface-${screen.name}-$language$suffix.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
                             image.recycle()
                         }
                         scenario.onActivity { activity ->
@@ -182,6 +194,7 @@ class ClassicSurfaceVisualTest {
                 }
             }
         } finally {
+            previousLook?.let { runBlocking { theme?.setAppearance(it) } }
             runBlocking { db.favoriteDao().deleteAllFavorites(source); repository.deleteServer(source); previousSource?.let { repository.setActiveServer(it.id) } }
             runBlocking { db.watchHistoryDao().deleteById("${movie.movieId}_MOVIE") }
             directory.deleteRecursively()

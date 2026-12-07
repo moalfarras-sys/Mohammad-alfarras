@@ -46,4 +46,23 @@ class XtreamEpgTextTest {
         assertNull(XtreamEpgText.decode(null))
         assertNull(XtreamEpgText.decode("   "))
     }
+
+    private data class Row(val channel: Int, val title: String, val description: String?)
+
+    @Test
+    fun repairsStoredEncodedRowsPerChannelOnly() {
+        val rows = listOf(
+            Row(1, "VGFsayBvZiB0aGUgVG93bg==", "TGF0ZSBuZXdz"),  // Talk of the Town / Late news
+            Row(1, "TW9ybmluZyBTaG93", null),                    // Morning Show
+            Row(2, "Kids", "Plain text"),                         // plain channel, base64-shaped title
+            Row(2, "News", null)
+        )
+        val repaired = XtreamEpgText.repairStored(
+            rows, { it.channel }, { it.title }, { it.description }
+        ) { row, title, description -> row.copy(title = title, description = description) }
+        assertEquals(
+            listOf(Row(1, "Talk of the Town", "Late news"), Row(1, "Morning Show", null)),
+            repaired
+        )
+    }
 }

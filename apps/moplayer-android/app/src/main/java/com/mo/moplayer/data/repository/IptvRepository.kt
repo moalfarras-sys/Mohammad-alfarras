@@ -1424,6 +1424,24 @@ class IptvRepository @Inject constructor(
         }
     }
 
+    /**
+     * Builds before 3.0.1 stored Xtream short-EPG titles still base64-encoded, so Live TV showed
+     * strings like "VGFsayBvZiB0aGUgVG93bg==" until the schedule rolled over. Decodes them in
+     * place once after the update. Returns the number of repaired programmes.
+     */
+    suspend fun repairEncodedEpgText(): Int = withContext(Dispatchers.IO) {
+        val candidates = epgDao.getBase64ShapedTitles(System.currentTimeMillis() - 6 * 60 * 60 * 1000L)
+        val repaired = com.mo.moplayer.data.util.XtreamEpgText.repairStored(
+            candidates,
+            channelOf = { it.serverId to it.streamId },
+            titleOf = { it.title },
+            descriptionOf = { it.description },
+            copy = { row, title, description -> row.copy(title = title, description = description) }
+        )
+        repaired.chunked(500).forEach { epgDao.insertAll(it) }
+        repaired.size
+    }
+
     suspend fun refreshSeriesDetails(
         series: SeriesEntity,
         force: Boolean = false

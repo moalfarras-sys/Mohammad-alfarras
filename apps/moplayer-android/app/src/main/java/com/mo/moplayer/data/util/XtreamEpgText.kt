@@ -41,6 +41,25 @@ object XtreamEpgText {
         return present.count { decodeOrNull(it) != null } * 2 > present.size
     }
 
+    /**
+     * Decoded copies of stored rows that older builds saved still encoded. Rows are judged per
+     * channel with the same majority rule as a fresh response, so one plain title that happens
+     * to look like base64 ("Kids") is never rewritten. Rows that need no change are dropped.
+     */
+    fun <T> repairStored(
+        rows: List<T>,
+        channelOf: (T) -> Any,
+        titleOf: (T) -> String,
+        descriptionOf: (T) -> String?,
+        copy: (T, String, String?) -> T
+    ): List<T> = rows.groupBy(channelOf).values.flatMap { group ->
+        if (!looksEncoded(group.map(titleOf))) return@flatMap emptyList()
+        group.mapNotNull { row ->
+            val title = decodeOrNull(titleOf(row)) ?: return@mapNotNull null
+            copy(row, title, decode(descriptionOf(row)))
+        }
+    }
+
     // java.util.Base64 needs API 26 (Classic supports 24) and android.util.Base64 is not
     // available in JVM tests, so standard base64 is decoded here.
     private fun base64Bytes(text: String): ByteArray? {

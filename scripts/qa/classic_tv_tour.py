@@ -52,13 +52,14 @@ def home():
 
 
 home(); shot("01-home", 1)
-for rid, name in [("dockMovies", "04-movies"), ("dockSeries", "06-series"),
+for rid, name in [("dockLive", "02-live"), ("dockMovies", "04-movies"), ("dockSeries", "06-series"),
                   ("dockFavorites", "08-favorites"), ("dockSearch", "09-search"), ("dockSettings", "10-settings")]:
     home()
     if tap_id(rid):
         shot(name, 4)
         if name == "02-live":
-            key("KEYCODE_DPAD_CENTER"); shot("03-live-play", 7); key("KEYCODE_BACK"); time.sleep(1.5)
+            # The dock was tapped, so the TV is in touch mode: tap the first channel to play it.
+            tap_id("channelContainer"); shot("03-live-play", 9); key("KEYCODE_BACK"); time.sleep(1.5)
         if name == "04-movies":
             key("KEYCODE_DPAD_RIGHT", 2); key("KEYCODE_DPAD_CENTER"); shot("05-movie-detail", 4)
         if name == "06-series":

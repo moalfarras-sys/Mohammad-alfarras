@@ -61,7 +61,7 @@ class MoPlayerApp : Application(), Configuration.Provider {
             runCatching { ServerSyncWorker.schedule(this@MoPlayerApp) }
                 .onFailure { android.util.Log.e("MoPlayerApp", "Server sync schedule failed: ${it.message}", it) }
             refreshLibraryAfterUpdate()
-            // Live TV always plays through LibVLC. Loading its ~40 MB native libraries here, once
+            // Live TV plays through LibVLC for most providers. Loading its ~40 MB native libraries here, once
             // start-up has settled, keeps that one-time cost off the main thread of the first
             // channel open, which froze the screen on slow TVs.
             delay(3_500L)
@@ -81,6 +81,13 @@ class MoPlayerApp : Application(), Configuration.Provider {
         if (lastCode in 1 until LIBRARY_FORMAT_VERSION_CODE || (lastCode == 0 && hasExistingInstallData())) {
             runCatching { ServerSyncWorker.syncNow(this, force = true) }
         }
+        if (lastCode in 1 until EPG_TEXT_VERSION_CODE || (lastCode == 0 && hasExistingInstallData())) {
+            appScope.launch(Dispatchers.IO) {
+                runCatching { iptvRepository.repairEncodedEpgText() }
+                    .onSuccess { if (it > 0) android.util.Log.i("MoPlayerApp", "Decoded $it stored EPG titles") }
+                    .onFailure { android.util.Log.e("MoPlayerApp", "EPG text repair failed: ${it.message}", it) }
+            }
+        }
         if (lastCode != current) prefs.edit().putInt("last_version_code", current).apply()
     }
 
@@ -89,6 +96,8 @@ class MoPlayerApp : Application(), Configuration.Provider {
 
     private companion object {
         const val LIBRARY_FORMAT_VERSION_CODE = 25
+        /** 3.0.1 decodes Xtream short-EPG text; older installs hold encoded rows. */
+        const val EPG_TEXT_VERSION_CODE = 35
     }
 
     override val workManagerConfiguration: Configuration

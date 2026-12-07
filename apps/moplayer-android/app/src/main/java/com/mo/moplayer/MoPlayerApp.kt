@@ -86,6 +86,9 @@ class MoPlayerApp : Application(), Configuration.Provider {
                 runCatching { iptvRepository.repairEncodedEpgText() }
                     .onSuccess { if (it > 0) android.util.Log.i("MoPlayerApp", "Decoded $it stored EPG titles") }
                     .onFailure { android.util.Log.e("MoPlayerApp", "EPG text repair failed: ${it.message}", it) }
+                runCatching { iptvRepository.pruneOrphanedPersonalData() }
+                    .onSuccess { if (it > 0) android.util.Log.i("MoPlayerApp", "Removed $it entries of deleted sources") }
+                    .onFailure { android.util.Log.e("MoPlayerApp", "Orphan cleanup failed: ${it.message}", it) }
             }
         }
         if (lastCode != current) prefs.edit().putInt("last_version_code", current).apply()

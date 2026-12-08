@@ -21,7 +21,7 @@ import com.mo.moplayer.data.local.entity.*
         ServerSyncStateEntity::class,
         ContentSearchEntity::class
     ],
-    version = 7,
+    version = 9,
     exportSchema = false
 )
 abstract class MoPlayerDatabase : RoomDatabase() {
@@ -53,6 +53,28 @@ abstract class MoPlayerDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_movies_serverOrder` ON `movies` (`serverOrder`)")
                 db.execSQL("ALTER TABLE series ADD COLUMN serverOrder INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_series_serverOrder` ON `series` (`serverOrder`)")
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_epg_listings_serverId_streamId_startTime_endTime` ON `epg_listings` (`serverId`, `streamId`, `startTime`, `endTime`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_channels_serverId_categoryId_customOrder` ON `channels` (`serverId`, `categoryId`, `customOrder`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_channels_serverId_customOrder` ON `channels` (`serverId`, `customOrder`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_watch_history_completed_lastWatched` ON `watch_history` (`completed`, `lastWatched`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_watch_history_lastWatched` ON `watch_history` (`lastWatched`)")
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `content_search_index`")
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE IF NOT EXISTS `content_search_index` USING FTS4(" +
+                        "`uniqueId` TEXT NOT NULL, `serverId` INTEGER NOT NULL, `contentId` TEXT NOT NULL, " +
+                        "`contentType` TEXT NOT NULL, `title` TEXT NOT NULL, `subtitle` TEXT, `posterUrl` TEXT, " +
+                        "notindexed=`uniqueId`, notindexed=`serverId`, notindexed=`contentId`, notindexed=`contentType`, notindexed=`subtitle`, notindexed=`posterUrl`)"
+                )
             }
         }
     }

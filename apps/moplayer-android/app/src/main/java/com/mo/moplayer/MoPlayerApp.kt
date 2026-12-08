@@ -6,6 +6,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.util.CrashGuard
+import com.mo.moplayer.util.DisplayScale
 import com.mo.moplayer.util.ImageCacheManager
 import com.mo.moplayer.util.RecyclerViewOptimizer
 import com.mo.moplayer.util.TvNavigationManager
@@ -14,6 +15,7 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -21,41 +23,50 @@ import javax.inject.Inject
 class MoPlayerApp : Application(), Configuration.Provider {
 
     @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    lateinit var workerFactoryLazy: dagger.Lazy<HiltWorkerFactory>
 
     @Inject
-    lateinit var iptvRepository: IptvRepository
+    lateinit var iptvRepositoryLazy: dagger.Lazy<IptvRepository>
 
     @Inject
-    lateinit var imageCacheManager: ImageCacheManager
+    lateinit var imageCacheManagerLazy: dagger.Lazy<ImageCacheManager>
 
     @Inject
-    lateinit var recyclerViewOptimizer: RecyclerViewOptimizer
+    lateinit var recyclerViewOptimizerLazy: dagger.Lazy<RecyclerViewOptimizer>
+
+    val iptvRepository: IptvRepository
+        get() = iptvRepositoryLazy.get()
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
         CrashGuard.install(this)
-
-        // Initialize TV navigation manager
-        runCatching { TvNavigationManager.init(this) }
-            .onFailure { android.util.Log.e("MoPlayerApp", "TV navigation init failed: ${it.message}", it) }
         installDebugStrictMode()
 
-        // One-time migration: move plaintext credentials from Room to EncryptedSharedPreferences
-        appScope.launch {
+        // Prewarm tiny UI prefs off main thread, and defer heavy Keystore/Room/WorkManager
+        // initialization briefly so the first activity launch doesn't fight eMMC flash I/O.
+        appScope.launch(Dispatchers.IO) {
+            runCatching { DisplayScale.prewarm(this@MoPlayerApp) }
+            runCatching { CrashGuard.prewarm(this@MoPlayerApp) }
+            runCatching { com.mo.moplayer.util.ThemeManager.prewarm(this@MoPlayerApp) }
+            runCatching { TvNavigationManager.init(this@MoPlayerApp) }
+                .onFailure { android.util.Log.e("MoPlayerApp", "TV navigation init failed: ${it.message}", it) }
+            delay(1_500L)
             try {
                 iptvRepository.migrateCredentialsIfNeeded()
             } catch (throwable: Throwable) {
                 android.util.Log.e("MoPlayerApp", "Credential migration failed: ${throwable.message}", throwable)
             }
+            runCatching { ServerSyncWorker.schedule(this@MoPlayerApp) }
+                .onFailure { android.util.Log.e("MoPlayerApp", "Server sync schedule failed: ${it.message}", it) }
+            refreshLibraryAfterUpdate()
+            // Live TV plays through LibVLC for most providers. Loading its ~40 MB native libraries here, once
+            // start-up has settled, keeps that one-time cost off the main thread of the first
+            // channel open, which froze the screen on slow TVs.
+            delay(3_500L)
+            runCatching { com.mo.moplayer.util.NativeVlcLoader.ensureAvailable(this@MoPlayerApp) }
         }
-
-        // Schedule a conservative periodic sync; the worker skips fresh/local-only sources.
-        runCatching { ServerSyncWorker.schedule(this) }
-            .onFailure { android.util.Log.e("MoPlayerApp", "Server sync schedule failed: ${it.message}", it) }
-        refreshLibraryAfterUpdate()
     }
 
     /**
@@ -65,11 +76,20 @@ class MoPlayerApp : Application(), Configuration.Provider {
      */
     private fun refreshLibraryAfterUpdate() {
         val prefs = getSharedPreferences("app_version", MODE_PRIVATE)
-        val policy = StrictMode.allowThreadDiskReads()
-        val lastCode = try { prefs.getInt("last_version_code", 0) } finally { StrictMode.setThreadPolicy(policy) }
+        val lastCode = prefs.getInt("last_version_code", 0)
         val current = BuildConfig.VERSION_CODE
         if (lastCode in 1 until LIBRARY_FORMAT_VERSION_CODE || (lastCode == 0 && hasExistingInstallData())) {
             runCatching { ServerSyncWorker.syncNow(this, force = true) }
+        }
+        if (lastCode in 1 until EPG_TEXT_VERSION_CODE || (lastCode == 0 && hasExistingInstallData())) {
+            appScope.launch(Dispatchers.IO) {
+                runCatching { iptvRepository.repairEncodedEpgText() }
+                    .onSuccess { if (it > 0) android.util.Log.i("MoPlayerApp", "Decoded $it stored EPG titles") }
+                    .onFailure { android.util.Log.e("MoPlayerApp", "EPG text repair failed: ${it.message}", it) }
+                runCatching { iptvRepository.pruneOrphanedPersonalData() }
+                    .onSuccess { if (it > 0) android.util.Log.i("MoPlayerApp", "Removed $it entries of deleted sources") }
+                    .onFailure { android.util.Log.e("MoPlayerApp", "Orphan cleanup failed: ${it.message}", it) }
+            }
         }
         if (lastCode != current) prefs.edit().putInt("last_version_code", current).apply()
     }
@@ -79,25 +99,27 @@ class MoPlayerApp : Application(), Configuration.Provider {
 
     private companion object {
         const val LIBRARY_FORMAT_VERSION_CODE = 25
+        /** 3.1.0 (code 36) decodes Xtream short-EPG text; older installs hold encoded rows. */
+        const val EPG_TEXT_VERSION_CODE = 36
     }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(workerFactoryLazy.get())
             .build()
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        imageCacheManager.trimMemory(level)
+        imageCacheManagerLazy.get().trimMemory(level)
         if (level >= TRIM_MEMORY_BACKGROUND) {
-            recyclerViewOptimizer.clearPools()
+            recyclerViewOptimizerLazy.get().clearPools()
         }
     }
 
     override fun onLowMemory() {
         super.onLowMemory()
-        imageCacheManager.clearMemory()
-        recyclerViewOptimizer.clearPools()
+        imageCacheManagerLazy.get().clearMemory()
+        recyclerViewOptimizerLazy.get().clearPools()
     }
 
     private fun installDebugStrictMode() {

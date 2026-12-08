@@ -89,6 +89,32 @@ internal class SkySimulation(seed: Long) {
     private var ridgeKey = 0L
     private val tintCache = HashMap<Int, ColorFilter>()
 
+    private var cachedBgBrush: Brush? = null
+    private var cachedBgKey = 0L
+    private var cachedBloomBrush: Brush? = null
+    private var cachedBloomKey = 0L
+    private var cachedScrimBrush: Brush? = null
+    private var cachedScrimAlpha = -1f
+    private var cachedScrimHorizon = -1f
+    private var cachedRidgeFadeBrush: Brush? = null
+    private var cachedRidgeFadeKey = 0L
+
+    fun hasActiveMotion(layer: SkyLayer, quality: SkyQuality, activeRecipe: SkyRecipe = recipe): Boolean {
+        if (quality == SkyQuality.STATIC) return false
+        if (
+            activeRecipe.rain > 0f ||
+            activeRecipe.snow > 0f ||
+            activeRecipe.glassDrops > 0f ||
+            activeRecipe.storm ||
+            activeRecipe.fog >= 0.05f ||
+            activeRecipe.cloudCover >= 0.04f
+        ) {
+            return true
+        }
+        if (wiper >= 0f || flashTime >= 0f || shootingProgress >= 0f) return true
+        return layer == SkyLayer.FULL && activeRecipe.starVisibility >= 0.02f
+    }
+
     fun configure(
         width: Float,
         height: Float,
@@ -126,6 +152,10 @@ internal class SkySimulation(seed: Long) {
         sprites.release()
         sprites = SkySprites()
         tintCache.clear()
+        cachedBgBrush = null
+        cachedBloomBrush = null
+        cachedScrimBrush = null
+        cachedRidgeFadeBrush = null
     }
 
     private fun rainCount() = (MAX_RAIN * recipe.rain * quality.particleScale).roundToInt()
@@ -380,6 +410,7 @@ internal class SkySimulation(seed: Long) {
         drawSun(palette)
         drawMoon()
         drawRidges(palette)
+        drawChromeScrim(palette)
     }
 
     /** Everything that moves each frame, drawn above the cached scenery. */
@@ -391,7 +422,6 @@ internal class SkySimulation(seed: Long) {
             drawClouds(palette, backLayer = true, alphaScale = 1f)
             drawFog(palette, 1f)
             drawClouds(palette, backLayer = false, alphaScale = 1f)
-            drawChromeScrim(palette)
         } else {
             drawClouds(palette, backLayer = false, alphaScale = 0.55f)
             drawFog(palette, 0.7f)
@@ -405,28 +435,57 @@ internal class SkySimulation(seed: Long) {
 
     private fun DrawScope.drawGradient(p: SkyPalette) {
         val hz = (horizon / h).coerceIn(0.05f, 0.6f)
-        val brush = Brush.verticalGradient(
-            0f to Color(p.zenith),
-            hz * 0.55f to Color(p.mid),
-            hz to Color(p.horizon),
-            min(hz + 0.1f, 0.9f) to Color(SkyPalette.lerp(p.horizon, p.deep, 0.72f)),
-            min(hz + 0.42f, 0.97f) to Color(p.deep),
-            1f to Color(SkyPalette.lerp(p.deep, 0xFF000000.toInt(), 0.35f)),
-            startY = 0f,
-            endY = h
-        )
+        val bgKey = (h.toRawBits().toLong() shl 32) xor
+            (horizon.toRawBits().toLong() shl 16) xor
+            p.zenith.toLong() xor
+            (p.mid.toLong() shl 8) xor
+            (p.horizon.toLong() shl 16) xor
+            (p.deep.toLong() shl 24)
+        val existingBg = cachedBgBrush
+        val brush = if (existingBg != null && cachedBgKey == bgKey) {
+            existingBg
+        } else {
+            Brush.verticalGradient(
+                0f to Color(p.zenith),
+                hz * 0.55f to Color(p.mid),
+                hz to Color(p.horizon),
+                min(hz + 0.1f, 0.9f) to Color(SkyPalette.lerp(p.horizon, p.deep, 0.72f)),
+                min(hz + 0.42f, 0.97f) to Color(p.deep),
+                1f to Color(SkyPalette.lerp(p.deep, 0xFF000000.toInt(), 0.35f)),
+                startY = 0f,
+                endY = h
+            ).also {
+                cachedBgBrush = it
+                cachedBgKey = bgKey
+            }
+        }
         drawRect(brush)
         // Horizon bloom where the sun is low: warm light spreading along the ridge line.
         val bloom = recipe.sunVisibility * (1f - SkyMath.smoothstep(0.05f, 0.3f, SkyMath.sunHeight(conditions))) +
             0.25f * (1f - recipe.night)
         if (bloom > 0.02f) {
-            val sunX = w * (0.1f + 0.8f * SkyMath.arcProgress(conditions))
-            drawRect(
+            val arc = SkyMath.arcProgress(conditions)
+            val sunX = w * (0.1f + 0.8f * arc)
+            val bloomKey = (w.toRawBits().toLong() shl 32) xor
+                (horizon.toRawBits().toLong() shl 16) xor
+                p.glow.toLong() xor
+                ((bloom * 255f).roundToInt().toLong() shl 12) xor
+                ((arc * 255f).roundToInt().toLong() shl 20)
+            val existingBloom = cachedBloomBrush
+            val bloomBrush = if (existingBloom != null && cachedBloomKey == bloomKey) {
+                existingBloom
+            } else {
                 Brush.radialGradient(
                     listOf(Color(p.glow).copy(alpha = 0.55f * bloom.coerceAtMost(1f)), Color.Transparent),
                     center = Offset(sunX, horizon),
                     radius = w * 0.55f
-                ),
+                ).also {
+                    cachedBloomBrush = it
+                    cachedBloomKey = bloomKey
+                }
+            }
+            drawRect(
+                bloomBrush,
                 topLeft = Offset(0f, 0f),
                 size = androidx.compose.ui.geometry.Size(w, horizon * 2.2f)
             )
@@ -439,7 +498,10 @@ internal class SkySimulation(seed: Long) {
         val lum = (((mid shr 16) and 0xFF) * 0.299f + ((mid shr 8) and 0xFF) * 0.587f + (mid and 0xFF) * 0.114f) / 255f
         val a = ((lum - 0.22f) * 0.85f).coerceIn(0f, 0.42f)
         if (a < 0.02f) return
-        drawRect(
+        val existingScrim = cachedScrimBrush
+        val scrimBrush = if (existingScrim != null && abs(cachedScrimAlpha - a) < 0.005f && abs(cachedScrimHorizon - horizon) < 0.5f) {
+            existingScrim
+        } else {
             Brush.verticalGradient(
                 0f to Color(0xFF060B16).copy(alpha = a),
                 0.5f to Color(0xFF060B16).copy(alpha = a * 0.6f),
@@ -447,7 +509,14 @@ internal class SkySimulation(seed: Long) {
                 1f to Color.Transparent,
                 startY = 0f,
                 endY = horizon * 1.25f
-            ),
+            ).also {
+                cachedScrimBrush = it
+                cachedScrimAlpha = a
+                cachedScrimHorizon = horizon
+            }
+        }
+        drawRect(
+            scrimBrush,
             size = androidx.compose.ui.geometry.Size(w, horizon * 1.25f)
         )
     }
@@ -522,12 +591,20 @@ internal class SkySimulation(seed: Long) {
         val cy = horizon * 0.95f - sin(prog * PI.toFloat()) * horizon * 0.5f
         drawSprite(sprites.glow, cx, cy, r * 7f, r * 7f, 0.32f * vis, tint(0xFFB8C8F0.toInt()))
         drawCircle(MOON_DARK, r, Offset(cx, cy), alpha = 0.55f * vis)
-        buildMoonPath(cx, cy, r, recipe.moonPhase)
-        clipPath(moonLit) {
+        val illumination = SkyMath.moonIllumination(recipe.moonPhase)
+        if (illumination >= 0.96f) {
             drawCircle(MOON_LIGHT, r, Offset(cx, cy), alpha = vis)
             drawCircle(MOON_MARIA, r * 0.28f, Offset(cx - r * 0.25f, cy - r * 0.2f), alpha = 0.6f * vis)
             drawCircle(MOON_MARIA, r * 0.18f, Offset(cx + r * 0.3f, cy + r * 0.25f), alpha = 0.5f * vis)
             drawCircle(MOON_MARIA, r * 0.12f, Offset(cx + r * 0.05f, cy + r * 0.48f), alpha = 0.45f * vis)
+        } else if (illumination > 0.04f) {
+            buildMoonPath(cx, cy, r, recipe.moonPhase)
+            clipPath(moonLit) {
+                drawCircle(MOON_LIGHT, r, Offset(cx, cy), alpha = vis)
+                drawCircle(MOON_MARIA, r * 0.28f, Offset(cx - r * 0.25f, cy - r * 0.2f), alpha = 0.6f * vis)
+                drawCircle(MOON_MARIA, r * 0.18f, Offset(cx + r * 0.3f, cy + r * 0.25f), alpha = 0.5f * vis)
+                drawCircle(MOON_MARIA, r * 0.12f, Offset(cx + r * 0.05f, cy + r * 0.48f), alpha = 0.45f * vis)
+            }
         }
     }
 
@@ -573,8 +650,22 @@ internal class SkySimulation(seed: Long) {
             drawPath(ridgeCap, SNOW_CAP, style = Stroke(width = 1.4f * dp, cap = StrokeCap.Round, join = StrokeJoin.Round), alpha = 0.3f)
         }
         drawPath(ridgeNear, Color(p.ridgeNear))
+        val ridgeKey = (horizon.toRawBits().toLong() shl 24) xor p.ridgeNear.toLong() xor (p.deep.toLong() shl 8)
+        val existingRidge = cachedRidgeFadeBrush
+        val ridgeBrush = if (existingRidge != null && cachedRidgeFadeKey == ridgeKey) {
+            existingRidge
+        } else {
+            Brush.verticalGradient(
+                listOf(Color(p.ridgeNear), Color(p.deep)),
+                startY = horizon * 1.04f,
+                endY = horizon * 2.3f
+            ).also {
+                cachedRidgeFadeBrush = it
+                cachedRidgeFadeKey = ridgeKey
+            }
+        }
         drawRect(
-            Brush.verticalGradient(listOf(Color(p.ridgeNear), Color(p.deep)), startY = horizon * 1.04f, endY = horizon * 2.3f),
+            ridgeBrush,
             topLeft = Offset(0f, horizon * 1.04f),
             size = androidx.compose.ui.geometry.Size(w, h - horizon * 1.04f)
         )

@@ -951,6 +951,12 @@
     <string name="appearance_living_desc">A changing sky with weather effects and a mechanical clock.</string>
     <string name="appearance_glass_desc">Lighter surfaces with a softly illuminated backdrop.</string>
     <string name="appearance_pure_desc">A quiet backdrop and reduced motion.</string>
+    <string name="appearance_noir">Noir</string>
+    <string name="appearance_noir_desc">True black for OLED screens and dark rooms, with crisp edges.</string>
+    <string name="appearance_sunset">Sunset</string>
+    <string name="appearance_sunset_desc">Warm amber light, soft rounded surfaces and a living sky.</string>
+    <string name="appearance_neon">Neon</string>
+    <string name="appearance_neon_desc">Deep violet with sharp corners and glowing edges.</string>
     <string name="appearance_motion_on">Motion on</string>
     <string name="appearance_motion_off">Motion off</string>
     <string name="appearance_apply">Apply</string>
@@ -1115,10 +1121,33 @@
     <string name="pack_arctic">Arctic glass</string>
     <string name="pack_iris">Royal iris</string>
     <string name="pack_mono">Mono</string>
+    <string name="pack_oled">OLED black</string>
+    <string name="pack_golden">Golden hour</string>
+    <string name="pack_synth">Neon night</string>
     <string name="search_recent_title">Recent searches</string>
     <string name="source_import_summary">%1$s · %2$d live · %3$d movies · %4$d series</string>
     <string name="transport_play">Play</string>
     <string name="transport_pause">Pause</string>
     <string name="transport_prev_channel">Previous channel</string>
     <string name="transport_next_channel">Next channel</string>
+
+    <!-- Library browser -->
+    <string name="runtime_hours_minutes">%1$dh %2$02dm</string>
+    <string name="runtime_minutes">%1$d min</string>
+    <string name="screensaver_eyebrow">NEW IN YOUR LIBRARY</string>
+    <string name="screensaver_key_ok">OK</string>
+    <string name="screensaver_hint_open">Open</string>
+    <string name="screensaver_hint_return">Any other key returns to MoPlayer</string>
+    <string name="settings_screensaver">Living screensaver</string>
+    <string name="settings_screensaver_off">Off</string>
+    <string name="settings_screensaver_system">Use as TV screensaver</string>
+    <string name="dream_label">MoPlayer Living Sky</string>
+    <plurals name="settings_screensaver_after">
+        <item quantity="one">After %d minute</item>
+        <item quantity="other">After %d minutes</item>
+    </plurals>
+    <plurals name="browse_title_count">
+        <item quantity="one">%s title</item>
+        <item quantity="other">%s titles</item>
+    </plurals>
 </resources>

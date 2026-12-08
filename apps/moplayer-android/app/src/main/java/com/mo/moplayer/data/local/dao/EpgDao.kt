@@ -90,6 +90,13 @@ interface EpgDao {
     /**
      * Delete old EPG entries (cleanup)
      */
+    /** Rows whose title has base64's shape (no spaces, length divisible by 4) and still matter. */
+    @Query("""
+        SELECT * FROM epg_listings
+        WHERE endTime >= :since AND length(title) >= 4 AND length(title) % 4 = 0 AND instr(title, ' ') = 0
+    """)
+    suspend fun getBase64ShapedTitles(since: Long): List<EpgEntity>
+
     @Query("DELETE FROM epg_listings WHERE endTime < :beforeTimestamp")
     suspend fun deleteOldEpg(beforeTimestamp: Long)
     

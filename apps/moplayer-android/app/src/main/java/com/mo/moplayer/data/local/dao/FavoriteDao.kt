@@ -28,6 +28,9 @@ interface FavoriteDao {
     @Query("DELETE FROM favorites WHERE contentId = :contentId AND serverId = :serverId")
     suspend fun removeFavorite(serverId: Long, contentId: String)
     
+    @Query("DELETE FROM favorites WHERE serverId NOT IN (SELECT id FROM servers)")
+    suspend fun deleteOrphans(): Int
+
     @Query("DELETE FROM favorites WHERE serverId = :serverId")
     suspend fun deleteAllFavorites(serverId: Long)
 

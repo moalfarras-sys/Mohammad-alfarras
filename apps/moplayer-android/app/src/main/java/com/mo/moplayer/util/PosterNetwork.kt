@@ -1,13 +1,22 @@
 package com.mo.moplayer.util
 
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 internal fun posterHttpClient(): OkHttpClient {
+    val dispatcher = Dispatcher().apply {
+        maxRequests = 16
+        maxRequestsPerHost = 4
+    }
     // Keep Android's configured trust anchors and OkHttp's hostname validation.
     return OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
+        .dispatcher(dispatcher)
+        .connectionPool(ConnectionPool(6, 2, TimeUnit.MINUTES))
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(15, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()

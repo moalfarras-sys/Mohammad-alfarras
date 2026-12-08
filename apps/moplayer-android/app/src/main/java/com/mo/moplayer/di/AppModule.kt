@@ -80,7 +80,12 @@ object AppModule {
             MoPlayerDatabase.DATABASE_NAME
         )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-            .addMigrations(MoPlayerDatabase.MIGRATION_5_6, MoPlayerDatabase.MIGRATION_6_7)
+            .addMigrations(
+                MoPlayerDatabase.MIGRATION_5_6,
+                MoPlayerDatabase.MIGRATION_6_7,
+                MoPlayerDatabase.MIGRATION_7_8,
+                MoPlayerDatabase.MIGRATION_8_9
+            )
             // Legacy schemas before v5 did not ship schema files in this project. Preserve all
             // current v5 installs; only very old unknown schemas can fall back destructively.
             .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
@@ -136,9 +141,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideCastManager(@ApplicationContext context: Context): com.mo.moplayer.util.CastManager {
-        return com.mo.moplayer.util.CastManager(context).also { manager ->
-            runCatching { manager.initialize() }
-        }
+        return com.mo.moplayer.util.CastManager(context)
     }
     
     @Provides

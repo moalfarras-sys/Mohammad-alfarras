@@ -32,6 +32,12 @@ interface SeriesDao {
     
     @Query("SELECT * FROM series WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name")
     fun searchSeries(serverId: Long, query: String): Flow<List<SeriesEntity>>
+
+    @Query("SELECT * FROM series WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name LIMIT :limit")
+    suspend fun searchSeriesLimited(serverId: Long, query: String, limit: Int): List<SeriesEntity>
+
+    @Query("SELECT * FROM series WHERE seriesId IN (:seriesIds)")
+    suspend fun getSeriesByIds(seriesIds: List<String>): List<SeriesEntity>
     
     @Query("SELECT * FROM series WHERE serverId = :serverId ORDER BY lastModified DESC LIMIT :limit")
     fun getRecentlyAddedSeries(serverId: Long, limit: Int = 30): Flow<List<SeriesEntity>>

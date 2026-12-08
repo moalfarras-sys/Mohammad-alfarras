@@ -50,17 +50,39 @@ object DisplayScale {
     internal const val MIN_FONT_SCALE = 0.9f
     internal const val MAX_FONT_SCALE = 1.1f
 
-    fun interfaceSize(context: Context): InterfaceSize =
-        InterfaceSize.fromKey(prefs(context).getString(KEY_SIZE, null))
+    @Volatile
+    private var cachedInterfaceSize: InterfaceSize? = null
+
+    @Volatile
+    private var cachedLanguage: String? = null
+
+    fun prewarm(context: Context) {
+        val app = context.applicationContext ?: context
+        interfaceSize(app)
+        language(app)
+    }
+
+    fun interfaceSize(context: Context): InterfaceSize {
+        cachedInterfaceSize?.let { return it }
+        val resolved = InterfaceSize.fromKey(prefs(context).getString(KEY_SIZE, null))
+        cachedInterfaceSize = resolved
+        return resolved
+    }
 
     fun setInterfaceSize(context: Context, size: InterfaceSize) {
+        cachedInterfaceSize = size
         prefs(context).edit().putString(KEY_SIZE, size.key).apply()
     }
 
-    fun language(context: Context): String =
-        prefs(context).getString(KEY_LANGUAGE, LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
+    fun language(context: Context): String {
+        cachedLanguage?.let { return it }
+        val resolved = prefs(context).getString(KEY_LANGUAGE, LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
+        cachedLanguage = resolved
+        return resolved
+    }
 
     fun setLanguage(context: Context, language: String) {
+        cachedLanguage = language
         prefs(context).edit().putString(KEY_LANGUAGE, language).apply()
     }
 

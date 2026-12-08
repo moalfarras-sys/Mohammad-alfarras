@@ -13,11 +13,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Context.themeDataStore: DataStore<Preferences> by
     preferencesDataStore(name = "theme_settings")
@@ -100,13 +104,41 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
                         allowedAccents = ALL_ACCENTS
                     )
             )
+
+        private const val FAST_CACHE_PREFS = "moplayer_theme_fast_cache"
+        private const val FAST_CACHE_INITIALIZED_KEY = "initialized"
+        private const val FAST_KEY_APPEARANCE = "classic_appearance"
+        private const val FAST_KEY_THEME_ID = "active_theme_id"
+        private const val FAST_KEY_ACCENT_ID = "active_accent_id"
+
+        @Volatile
+        private var prewarmedFastPrefs: android.content.SharedPreferences? = null
+
+        fun prewarm(context: Context) {
+            fastPrefs(context).getBoolean(FAST_CACHE_INITIALIZED_KEY, false)
+        }
+
+        private fun fastPrefs(context: Context): android.content.SharedPreferences {
+            prewarmedFastPrefs?.let { return it }
+            val prefs = context.applicationContext.getSharedPreferences(FAST_CACHE_PREFS, Context.MODE_PRIVATE)
+            prewarmedFastPrefs = prefs
+            return prefs
+        }
     }
 
     private val appearanceKey = stringPreferencesKey("classic_appearance")
     private val _appearance = MutableStateFlow(ClassicAppearance.LIVING)
     val appearance: StateFlow<ClassicAppearance> = _appearance
 
+    private val themeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     suspend fun setAppearance(value: ClassicAppearance) {
+        withContext(Dispatchers.IO) {
+            fastPrefs(context).edit()
+                .putBoolean(FAST_CACHE_INITIALIZED_KEY, true)
+                .putString(FAST_KEY_APPEARANCE, value.name)
+                .commit()
+        }
         context.themeDataStore.edit { it[appearanceKey] = value.name }
         _appearance.value = value
     }
@@ -127,9 +159,25 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
     val themeName: Flow<String> = currentThemeName
 
     init {
-        runBlocking {
-            loadPersistedTheme()
+        if (!loadFromFastCacheSync()) {
+            themeScope.launch {
+                runCatching { loadPersistedTheme() }
+            }
         }
+    }
+
+    private fun loadFromFastCacheSync(): Boolean {
+        val prefs = fastPrefs(context)
+        if (!prefs.getBoolean(FAST_CACHE_INITIALIZED_KEY, false)) return false
+        _appearance.value = ClassicAppearance.fromStorage(prefs.getString(FAST_KEY_APPEARANCE, null))
+        val themeId = prefs.getString(FAST_KEY_THEME_ID, null)?.let { parseThemeId(it) } ?: DEFAULT_THEME_ID
+        val accentId = prefs.getString(FAST_KEY_ACCENT_ID, null)?.let { parseAccentId(it) } ?: DEFAULT_ACCENT_ID
+        val normalizedAccent = normalizeAccentForTheme(themeId, accentId)
+        _currentThemeId.value = themeId
+        _currentThemeName.value = THEMES.getValue(themeId).displayName
+        _currentAccentId.value = normalizedAccent
+        _currentAccentColor.value = ACCENT_OPTIONS.getValue(normalizedAccent).color
+        return true
     }
 
     suspend fun setActiveTheme(themeId: AppThemeId) {
@@ -248,11 +296,18 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
 
     private suspend fun loadPersistedTheme() {
         val prefs = context.themeDataStore.data.first()
-        _appearance.value = ClassicAppearance.fromStorage(prefs[appearanceKey])
+        val appearanceValue = ClassicAppearance.fromStorage(prefs[appearanceKey])
+        _appearance.value = appearanceValue
 
         val persistedThemeId = prefs[ACTIVE_THEME_ID_KEY]?.let { parseThemeId(it) }
         val persistedAccentId = prefs[ACTIVE_ACCENT_ID_KEY]?.let { parseAccentId(it) }
         if (persistedThemeId != null && persistedAccentId != null) {
+            fastPrefs(context).edit()
+                .putBoolean(FAST_CACHE_INITIALIZED_KEY, true)
+                .putString(FAST_KEY_APPEARANCE, appearanceValue.name)
+                .putString(FAST_KEY_THEME_ID, persistedThemeId.name)
+                .putString(FAST_KEY_ACCENT_ID, persistedAccentId.name)
+                .apply()
             applyThemeSelection(persistedThemeId, persistedAccentId, persist = false)
             return
         }
@@ -261,6 +316,10 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val legacyAccentColor = prefs[LEGACY_ACCENT_COLOR_KEY]
         val migratedAccent = findAccentIdByColor(legacyAccentColor) ?: accentIdFromName(legacyThemeName) ?: DEFAULT_ACCENT_ID
         val migratedTheme = themeIdFromName(legacyThemeName) ?: themeForAccent(migratedAccent)
+        fastPrefs(context).edit()
+            .putBoolean(FAST_CACHE_INITIALIZED_KEY, true)
+            .putString(FAST_KEY_APPEARANCE, appearanceValue.name)
+            .apply()
         applyThemeSelection(migratedTheme, migratedAccent, persist = true)
     }
 
@@ -274,6 +333,14 @@ class ThemeManager @Inject constructor(@ApplicationContext private val context: 
         val accent = ACCENT_OPTIONS.getValue(normalizedAccent)
 
         if (persist) {
+            withContext(Dispatchers.IO) {
+                fastPrefs(context).edit()
+                    .putBoolean(FAST_CACHE_INITIALIZED_KEY, true)
+                    .putString(FAST_KEY_APPEARANCE, _appearance.value.name)
+                    .putString(FAST_KEY_THEME_ID, themeId.name)
+                    .putString(FAST_KEY_ACCENT_ID, normalizedAccent.name)
+                    .commit()
+            }
             context.themeDataStore.edit { prefs ->
                 prefs[ACTIVE_THEME_ID_KEY] = themeId.name
                 prefs[ACTIVE_ACCENT_ID_KEY] = normalizedAccent.name

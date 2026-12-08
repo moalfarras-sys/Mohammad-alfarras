@@ -167,4 +167,19 @@
     <dimen name="login_brand_mark_width">260dp</dimen>
     <dimen name="login_brand_mark_height">122dp</dimen>
     <dimen name="login_brand_wordmark_size">38sp</dimen>
+
+    <!-- Library browser on TVs and tablets: four poster columns beside a rich preview. -->
+    <dimen name="browse_rail_width">204dp</dimen>
+    <dimen name="browse_preview_width">264dp</dimen>
+    <dimen name="browse_hero_height">146dp</dimen>
+    <dimen name="browse_preview_poster_width">84dp</dimen>
+    <dimen name="browse_preview_poster_height">126dp</dimen>
+    <dimen name="browse_preview_overlap">-54dp</dimen>
+    <dimen name="browse_title_size">19sp</dimen>
+    <dimen name="browse_plot_size">13sp</dimen>
+    <dimen name="browse_meta_size">12sp</dimen>
+    <dimen name="browse_credit_size">11.5sp</dimen>
+    <dimen name="browse_category_size">14sp</dimen>
+    <dimen name="browse_count_size">11sp</dimen>
+    <dimen name="browse_header_size">22sp</dimen>
 </resources>

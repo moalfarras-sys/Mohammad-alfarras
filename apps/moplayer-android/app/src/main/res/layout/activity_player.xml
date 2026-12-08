@@ -105,7 +105,7 @@
                 tools:text="Inception" />
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
@@ -137,15 +137,39 @@
 
                 <TextView
                     android:id="@+id/tvPlaybackMeta"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/cinematic_text_tertiary"
-                    android:textSize="13sp"
-                    tools:text="• Premier League • 67'" />
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/cinematic_text_primary"
+                    android:textSize="14sp"
+                    tools:text="Now • The Long Coast" />
             </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/liveProgramProgress"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="6dp"
+                android:importantForAccessibility="no"
+                android:max="100"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvUpcomingProgram"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textColor="@color/cinematic_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="Next • Northern Glow" />
         </LinearLayout>
 
         <!-- Active engine + resolution badge (tap/click to hot-swap Media3 / LibVLC) -->

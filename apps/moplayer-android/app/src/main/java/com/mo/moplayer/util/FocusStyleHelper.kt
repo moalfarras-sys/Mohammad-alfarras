@@ -184,19 +184,25 @@ object FocusStyleHelper {
     }
 
     fun createLivingControl(context: Context, accentColor: Int, appearance: ClassicAppearance = ClassicAppearance.LIVING): StateListDrawable {
-        val ink = appearance.surface
+        val ink = ColorUtils.blendARGB(appearance.background, appearance.surface, 0.72f)
         val outline = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.28f)
-        val radius = context.resources.getDimension(R.dimen.living_control_radius)
-        val strokeWidth = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        fun surface(accentWeight: Float, active: Boolean = false) = GradientDrawable().apply {
+        val density = context.resources.displayMetrics.density
+        val radius = appearance.panelCornerDp.coerceIn(8f, 16f) * density
+        val strokeWidth = (2 * density).toInt().coerceAtLeast(1)
+        val edgeWidth = density.toInt().coerceAtLeast(1)
+        val edge = ColorUtils.setAlphaComponent(Color.WHITE, (appearance.panelBorderAlpha * 130).toInt())
+        val tone = ColorUtils.blendARGB(accentColor, appearance.background, 0.5f)
+        fun surface(accentWeight: Float, active: Boolean = false) = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(ColorUtils.blendARGB(ink, tone, accentWeight), ink)
+        ).apply {
             cornerRadius = radius
-            setColor(ColorUtils.blendARGB(ink, accentColor, accentWeight))
-            if (active) setStroke(strokeWidth, outline)
+            setStroke(if (active) strokeWidth else edgeWidth, if (active) outline else edge)
         }
         return StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), surface(0.30f, active = true))
-            addState(intArrayOf(android.R.attr.state_focused), surface(0.16f, active = true))
-            addState(intArrayOf(android.R.attr.state_selected), surface(0.22f))
+            addState(intArrayOf(android.R.attr.state_pressed), surface(0.72f, active = true))
+            addState(intArrayOf(android.R.attr.state_focused), surface(0.42f, active = true))
+            addState(intArrayOf(android.R.attr.state_selected), surface(0.34f))
             addState(intArrayOf(), surface(0f))
         }
     }
@@ -225,14 +231,17 @@ object FocusStyleHelper {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val tintedFill = ColorUtils.blendARGB(appearance.panelBackground, accentColor, appearance.accentTintStrength)
+        val top = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(tintedFill, appearance.surface, 0.28f),
+            Color.alpha(tintedFill)
+        )
         val borderColor = ColorUtils.setAlphaComponent(
             ColorUtils.blendARGB(Color.WHITE, accentColor, 0.35f),
             (appearance.panelBorderAlpha * 255).toInt().coerceIn(24, 150)
         )
-        return GradientDrawable().apply {
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, tintedFill)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = cornerRadiusDp * density
-            setColor(tintedFill)
             setStroke((1.2f * density).toInt().coerceAtLeast(1), borderColor)
         }
     }
@@ -245,14 +254,17 @@ object FocusStyleHelper {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val tintedFill = ColorUtils.blendARGB(appearance.cardBackground, accentColor, appearance.accentTintStrength * 0.8f)
+        val top = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(tintedFill, appearance.surface, 0.20f),
+            Color.alpha(tintedFill)
+        )
         val borderColor = ColorUtils.setAlphaComponent(
             ColorUtils.blendARGB(Color.WHITE, accentColor, 0.25f),
             (appearance.panelBorderAlpha * 180).toInt().coerceIn(16, 110)
         )
-        return GradientDrawable().apply {
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, tintedFill)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = cornerRadiusDp * density
-            setColor(tintedFill)
             setStroke((1f * density).toInt().coerceAtLeast(1), borderColor)
         }
     }

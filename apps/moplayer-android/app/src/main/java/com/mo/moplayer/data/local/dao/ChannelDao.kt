@@ -4,6 +4,11 @@ import androidx.room.*
 import com.mo.moplayer.data.local.entity.ChannelEntity
 import kotlinx.coroutines.flow.Flow
 
+data class ChannelCategoryCount(
+    val categoryId: String,
+    val itemCount: Int
+)
+
 @Dao
 interface ChannelDao {
     
@@ -24,6 +29,12 @@ interface ChannelDao {
     
     @Query("SELECT * FROM channels WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name")
     fun searchChannels(serverId: Long, query: String): Flow<List<ChannelEntity>>
+
+    @Query("SELECT * FROM channels WHERE serverId = :serverId AND name LIKE '%' || :query || '%' ORDER BY name LIMIT :limit")
+    suspend fun searchChannelsLimited(serverId: Long, query: String, limit: Int): List<ChannelEntity>
+
+    @Query("SELECT * FROM channels WHERE channelId IN (:channelIds)")
+    suspend fun getChannelsByIds(channelIds: List<String>): List<ChannelEntity>
     
     @Query("SELECT * FROM channels WHERE serverId = :serverId ORDER BY addedAt DESC LIMIT :limit")
     fun getRecentlyAddedChannels(serverId: Long, limit: Int = 30): Flow<List<ChannelEntity>>
@@ -48,6 +59,21 @@ interface ChannelDao {
 
     @Query("SELECT COUNT(*) FROM channels WHERE serverId = :serverId AND categoryId = :categoryId")
     suspend fun getChannelCountByCategory(serverId: Long, categoryId: String): Int
+
+    @Query(
+        """
+        SELECT categoryId, COUNT(*) AS itemCount
+        FROM channels
+        WHERE serverId = :serverId
+          AND categoryId IS NOT NULL
+          AND categoryId != ''
+        GROUP BY categoryId
+        """
+    )
+    suspend fun getChannelCountsByCategory(serverId: Long): List<ChannelCategoryCount>
+
+    @Query("SELECT streamId FROM channels WHERE serverId = :serverId AND streamId > 0 ORDER BY customOrder, name LIMIT :limit")
+    suspend fun getTopStreamIds(serverId: Long, limit: Int): List<Int>
 
     // --- Stale-content pruning support ---
     @Query("SELECT epgChannelId, streamId, name FROM channels WHERE serverId = :serverId")

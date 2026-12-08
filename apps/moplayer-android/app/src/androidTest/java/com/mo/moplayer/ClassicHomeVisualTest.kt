@@ -254,8 +254,15 @@ class ClassicHomeVisualTest {
                         }
                     }
                     if (isWideScreen && language == "en" && size == DisplayScale.InterfaceSize.STANDARD) {
+                        // Reach the lens as a viewer would so the Home focus guard sees a remote key.
+                        repeat(3) { ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP) }
+                        var onNotification = false
                         scenario.onActivity { activity ->
-                            assertTrue(activity.findViewById<View>(R.id.btnLensOverview).requestFocus())
+                            onNotification = activity.currentFocus?.id == R.id.newContentBadge
+                        }
+                        if (onNotification) ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
+                        scenario.onActivity {
+                            assertEquals("Lens strip unreachable from content rows", R.id.btnLensOverview, it.currentFocus?.id)
                         }
                         ClassicRemoteInput.press(backward)
                         scenario.onActivity { assertEquals("Spotlight unreachable from lens strip", R.id.btnSpotlightPill, it.currentFocus?.id) }
@@ -291,9 +298,36 @@ class ClassicHomeVisualTest {
                         scenario.onActivity { assertNotNull("Lost remote focus $language/$size", it.currentFocus) }
                     }
                     scenario.onActivity { assertEquals("Settings unreachable from dock $language/$size", R.id.dockSettings, it.currentFocus?.id) }
+                    if (size == DisplayScale.InterfaceSize.STANDARD) {
+                        // Living screensaver: covers Home, swallows the key that closes it and gives focus back.
+                        scenario.onActivity { it.showScreensaverNow() }
+                        SystemClock.sleep(2_500)
+                        scenario.onActivity {
+                            assertTrue("Screensaver did not open $language", it.isScreensaverShowing())
+                        }
+                        if (args.getString("screenshots") == "true") {
+                            val shot = instrumentation.uiAutomation.takeScreenshot()
+                            File(context.getExternalFilesDir(null), "classic-home-screensaver-$language.png").outputStream().use {
+                                shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                            }
+                            shot.recycle()
+                        }
+                        ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
+                        instrumentation.waitForIdleSync()
+                        scenario.onActivity { activity ->
+                            assertFalse("Screensaver ignored the remote $language", activity.isScreensaverShowing())
+                            val homeRoot = activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+                            assertEquals("Home stayed hidden $language", 1f, homeRoot.alpha, 0.001f)
+                            assertEquals("Closing key leaked to Home or focus was lost $language", R.id.dockSettings, activity.currentFocus?.id)
+                        }
+                    }
                     if (args.getString("weatherGallery") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
                         captureWeatherGallery(scenario)
+                    }
+                    if (args.getString("themeGallery") == "true" && language == "en" &&
+                        size == DisplayScale.InterfaceSize.STANDARD) {
+                        captureThemeGallery(scenario)
                     }
                     if (args.getString("recordRain") == "true" && language == "ar" &&
                         size == DisplayScale.InterfaceSize.STANDARD) {
@@ -327,6 +361,29 @@ class ClassicHomeVisualTest {
             DisplayScale.setLanguage(context, previousLanguage)
         }
     }
+    /** One Home screenshot per look, restoring the user's look afterwards. */
+    private fun captureThemeGallery(scenario: ActivityScenario<HomeActivity>) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        lateinit var theme: com.mo.moplayer.util.ThemeManager
+        scenario.onActivity { theme = it.themeManager }
+        val previous = theme.appearance.value
+        try {
+            for (look in com.mo.moplayer.ui.common.design.ClassicAppearance.entries) {
+                runBlocking { theme.setAppearance(look) }
+                instrumentation.waitForIdleSync()
+                SystemClock.sleep(1_200)
+                val shot = instrumentation.uiAutomation.takeScreenshot()
+                File(instrumentation.targetContext.getExternalFilesDir(null),
+                    "classic-home-theme-${look.name.lowercase(java.util.Locale.ROOT)}.png").outputStream().use {
+                    shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                shot.recycle()
+            }
+        } finally {
+            runBlocking { theme.setAppearance(previous) }
+        }
+    }
+
     private fun captureWeatherGallery(scenario: ActivityScenario<HomeActivity>) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         lateinit var weather: WeatherService

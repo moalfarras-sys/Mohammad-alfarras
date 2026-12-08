@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mo.moplayer.R
@@ -84,6 +85,14 @@ class EpgGuideActivity : BaseTvActivity() {
         observeViewModel()
 
         binding.tvGuideClock.text = clockFmt.format(Date())
+        binding.guideHeader.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            val width = right - left
+            if (width != oldRight - oldLeft) {
+                val compact = width < 660 * resources.displayMetrics.density
+                binding.tvGuideClock.isVisible = !compact
+                binding.tvGuideChannelCount.isVisible = !compact
+            }
+        }
         binding.timeRuler.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
             val w = (r - l).toFloat()
             if (w > 0f && w != viewportWidthPx) {

@@ -7,7 +7,7 @@ nor an accepted draft is a published Play Store app.
 
 | Product | Package | Candidate | Target | Store artifact |
 | --- | --- | --- | --- | --- |
-| MoPlayer Classic | `com.mo.moplayer` | 3.0.0 / 34 | 36 | `bundlePlayRelease` AAB (not built for 3.0.0 yet) |
+| MoPlayer Classic | `com.mo.moplayer` | 3.1.0 / 36 | 36 | `bundlePlayRelease` AAB (built and preflighted locally; no Console app record observed yet) |
 | MoPlayer Pro | `com.moalfarras.moplayerpro` | 2.7.6 / 76 | 36 | `bundlePlayRelease` AAB |
 
 The public sideload releases are Classic 3.0.0/34 (published 2026-12-06) and Pro
@@ -32,7 +32,13 @@ preview lookup/WebViews. Its LibVLC and FFmpeg native dependencies have pinned
 source builds, exclusions, notices and verified public corresponding-source
 releases. Sideload's upstream LibVLC/legacy integrations are independently scoped.
 
-Classic targets API 36 and uses VLC 3.6.5 (compatible with Kotlin 2.0.21); its old
+Classic targets API 36. Since 3.1.0 its Play flavor links the same audited LGPL LibVLC
+3.7.6 AAR as Pro's Play flavor (`apps/moplayer-pro-android/app/libs/libvlc-moplayer-lgpl-3.7.6.aar`,
+sources and notices in `apps/moplayer-pro-android/third_party/libvlc/`); the upstream
+`libvlc-all` binary it replaced contains GPL native modules. Classic sideload keeps upstream
+`libvlc-all` 3.7.8. The 3.1.0/36 Play bundle's ARM `libvlc.so` hashes match the AAR, its
+30 VLC/live playback instrumentation tests pass on the API 36 TV emulator, and the
+preflight passed (AAB SHA-256 `eef6ad8d…1ddbf`, 98.9 MB). Classic's old
 3.5.1 ARM64 ELF libraries used 4KB alignment. The new native libraries and Pro's
 existing 3.7.6 are verified at 16KB LOAD alignment. Play native packaging is
 uncompressed/page-aligned. Pro disables APK splitting for AAB builds, resolving a

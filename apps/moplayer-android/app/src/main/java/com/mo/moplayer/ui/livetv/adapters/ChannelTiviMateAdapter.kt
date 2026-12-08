@@ -138,7 +138,12 @@ class ChannelTiviMateAdapter(
         }
     }
 
-    fun submitListWithCurrentChannel(list: List<ChannelEntity>?, channelId: String?) {
+    /** [onCommitted] runs once the list is applied (ListAdapter diffs off the main thread). */
+    fun submitListWithCurrentChannel(
+        list: List<ChannelEntity>?,
+        channelId: String?,
+        onCommitted: (() -> Unit)? = null
+    ) {
         try {
             val items = list?.map { channel ->
                 ChannelItem(
@@ -147,7 +152,9 @@ class ChannelTiviMateAdapter(
                 )
             }
             if (items != currentList) {
-                submitList(items)
+                submitList(items) { onCommitted?.invoke() }
+            } else {
+                onCommitted?.invoke()
             }
         } catch (e: Exception) {
             Log.e("ChannelAdapter", "Error submitting list", e)
@@ -195,7 +202,32 @@ class ChannelTiviMateAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
         private var remoteShortcutManager: RemoteShortcutManager? = null
         private var lastFocusColor: Int? = null
+        private var lastSurfaceAccent: Int? = null
+        private var lastSurfaceAppearance: ClassicAppearance? = null
+        private var lastIndicatorAccent: Int? = null
+        private var lastEpgDotColor: Int? = null
+        private var lastQualityLabel: String? = null
+        private var lastQualityAccent: Int? = null
+        private var lastFavState: Boolean? = null
         private var isCurrentlyPlaying: Boolean = false
+
+        private fun ensureContainerSurface(accentColor: Int) {
+            if (lastSurfaceAccent == accentColor && lastSurfaceAppearance == appearance) return
+            lastSurfaceAccent = accentColor
+            lastSurfaceAppearance = appearance
+            binding.channelContainer.background = FocusStyleHelper.createCardSurface(
+                context = binding.root.context,
+                accentColor = accentColor,
+                appearance = appearance,
+                cornerRadiusDp = 12f
+            )
+        }
+
+        private fun ensurePlayingIndicatorDrawable(accentColor: Int) {
+            if (lastIndicatorAccent == accentColor) return
+            lastIndicatorAccent = accentColor
+            binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(accentColor)
+        }
 
         fun updatePlayingState(isPlaying: Boolean) {
             if (bindingAdapterPosition == RecyclerView.NO_POSITION) {
@@ -207,24 +239,14 @@ class ChannelTiviMateAdapter(
                 val accentColor = themeManager.currentAccentColor.value
                 binding.nowPlayingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
                 binding.playingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
-                binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(accentColor)
+                ensurePlayingIndicatorDrawable(accentColor)
                 binding.channelContainer.isSelected = isPlaying
-
-                binding.root.post {
-                    if (bindingAdapterPosition != RecyclerView.NO_POSITION) {
-                        try {
-                            val context = binding.root.context
-                            binding.tvChannelNumber.setTextColor(
-                                if (isPlaying) accentColor
-                                else ContextCompat.getColor(context, R.color.htc_text_secondary)
-                            )
-                            if (!binding.channelContainer.hasFocus()) {
-                                binding.focusGlow.alpha = if (isPlaying) 0.3f else 0f
-                            }
-                        } catch (e: Exception) {
-                            Log.e("ChannelViewHolder", "Error in deferred playing state update", e)
-                        }
-                    }
+                binding.tvChannelNumber.setTextColor(
+                    if (isPlaying) accentColor
+                    else ContextCompat.getColor(binding.root.context, R.color.htc_text_secondary)
+                )
+                if (!binding.channelContainer.hasFocus()) {
+                    binding.focusGlow.alpha = if (isPlaying) 0.3f else 0f
                 }
             } catch (e: Exception) {
                 Log.e("ChannelViewHolder", "Error updating playing state at position $bindingAdapterPosition", e)
@@ -237,11 +259,14 @@ class ChannelTiviMateAdapter(
                 binding.epgDot.visibility = View.VISIBLE
                 binding.tvEpgTime.visibility = View.VISIBLE
                 binding.tvEpgTitle.visibility = View.VISIBLE
-                binding.epgDot.background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(accentColor)
+                if (lastEpgDotColor != accentColor) {
+                    lastEpgDotColor = accentColor
+                    binding.epgDot.background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(accentColor)
+                    }
+                    binding.tvEpgTime.setTextColor(accentColor)
                 }
-                binding.tvEpgTime.setTextColor(accentColor)
                 binding.tvEpgTime.text = epg.getStartTimeFormatted()
                 binding.tvEpgTitle.text = epg.title
             } else {
@@ -265,12 +290,7 @@ class ChannelTiviMateAdapter(
                 binding.tvChannelNumber.text = (position + 1).toString()
                 binding.tvChannelName.text = channel.name
 
-                binding.channelContainer.background = FocusStyleHelper.createCardSurface(
-                    context = context,
-                    accentColor = accentColor,
-                    appearance = appearance,
-                    cornerRadiusDp = 12f
-                )
+                ensureContainerSurface(accentColor)
 
                 if (!channel.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(context)) {
                     Glide.with(context)
@@ -313,20 +333,24 @@ class ChannelTiviMateAdapter(
                 val quality = parseQualityLabel(channel.name)
                 if (quality != null) {
                     binding.tvQuality.visibility = View.VISIBLE
-                    binding.tvQuality.text = quality
-                    val badgeColor = when (quality) {
-                        "8K", "4K" -> ContextCompat.getColor(context, R.color.htc_accent_gold)
-                        "FHD", "HEVC" -> accentColor
-                        else -> ColorUtils.blendARGB(Color.WHITE, accentColor, 0.35f)
+                    if (lastQualityLabel != quality || lastQualityAccent != accentColor) {
+                        lastQualityLabel = quality
+                        lastQualityAccent = accentColor
+                        binding.tvQuality.text = quality
+                        val badgeColor = when (quality) {
+                            "8K", "4K" -> ContextCompat.getColor(context, R.color.htc_accent_gold)
+                            "FHD", "HEVC" -> accentColor
+                            else -> ColorUtils.blendARGB(Color.WHITE, accentColor, 0.35f)
+                        }
+                        binding.tvQuality.setTextColor(badgeColor)
+                        binding.tvQuality.background = FocusStyleHelper.createBadgePill(
+                            accentColor = badgeColor,
+                            fillAlpha = 38,
+                            strokeAlpha = 135,
+                            cornerRadiusDp = 6f,
+                            density = context.resources.displayMetrics.density
+                        )
                     }
-                    binding.tvQuality.setTextColor(badgeColor)
-                    binding.tvQuality.background = FocusStyleHelper.createBadgePill(
-                        accentColor = badgeColor,
-                        fillAlpha = 38,
-                        strokeAlpha = 135,
-                        cornerRadiusDp = 6f,
-                        density = context.resources.displayMetrics.density
-                    )
                 } else {
                     binding.tvQuality.visibility = View.GONE
                 }
@@ -343,7 +367,7 @@ class ChannelTiviMateAdapter(
 
                 binding.nowPlayingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
                 binding.playingIndicator.visibility = if (isPlaying) View.VISIBLE else View.GONE
-                binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(accentColor)
+                ensurePlayingIndicatorDrawable(accentColor)
                 binding.channelContainer.isSelected = isPlaying
 
                 binding.tvChannelNumber.setTextColor(
@@ -420,17 +444,17 @@ class ChannelTiviMateAdapter(
 
         fun updateFocusColors(color: Int) {
             lastFocusColor = null
-            binding.channelContainer.background = FocusStyleHelper.createCardSurface(
-                context = binding.root.context,
-                accentColor = color,
-                appearance = appearance,
-                cornerRadiusDp = 12f
-            )
-            binding.playingIndicator.background = FocusStyleHelper.createSelectionIndicator(color)
+            lastSurfaceAccent = null
+            lastIndicatorAccent = null
+            lastEpgDotColor = null
+            lastQualityAccent = null
+            ensureContainerSurface(color)
+            ensurePlayingIndicatorDrawable(color)
             if (isCurrentlyPlaying) {
                 binding.tvChannelNumber.setTextColor(color)
             }
             if (binding.tvEpgTime.visibility == View.VISIBLE) {
+                lastEpgDotColor = color
                 binding.tvEpgTime.setTextColor(color)
                 binding.epgDot.background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -463,6 +487,8 @@ class ChannelTiviMateAdapter(
         }
 
         fun updateFavoriteState(isFavorite: Boolean) {
+            if (lastFavState == isFavorite) return
+            lastFavState = isFavorite
             binding.ivFavorite.setImageResource(
                 if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_border
             )

@@ -71,9 +71,15 @@ class ClassicSurfaceVisualTest {
         val movie = runBlocking { repository.getRecentlyAddedMovies(source, 1).first().first() }.copy(
             name = title, plot = plot, cast = "Local QA cast • " + title, director = "Local QA", genre = "Drama • دراما", year = "2026", duration = "120 min", rating = 8.5,
             youtubeTrailer = "local-qa-trailer")
+        val movieWithoutMetadata = movie.copy(
+            movieId = "${movie.movieId}_no_metadata", name = "MoPlayer local QA without metadata",
+            plot = null, cast = null, director = null, genre = null, year = null, releaseDate = null,
+            duration = null, durationSeconds = 0, rating = 0.0, youtubeTrailer = null
+        )
         val series = SeriesEntity("${source}_surface_series", source, 1, title, art, plot = plot, genre = "Drama", rating = 8.4)
         runBlocking {
             db.movieDao().updateMovie(movie)
+            db.movieDao().insertMovies(listOf(movieWithoutMetadata))
             db.movieDao().insertMovies((1..17).map { movie.copy(movieId = "${movie.movieId}_$it", name = "$it • $title") })
             db.seriesDao().insertSeries((1..11).map { series.copy(seriesId = "${series.seriesId}_$it", name = "$it • $title") })
             db.watchHistoryDao().insertOrUpdate(WatchHistoryEntity("${movie.movieId}_MOVIE", movie.movieId, "MOVIE", title, art, 60_000, 120_000, false))
@@ -97,11 +103,25 @@ class ClassicSurfaceVisualTest {
             Screen("live", Intent(context, LiveTvActivity::class.java), R.id.btnOpenGuide),
             Screen("archive", Intent(context, ArchiveActivity::class.java), R.id.btnBack),
             Screen("movie-detail", Intent(context, MovieDetailActivity::class.java).putExtra("movie_id", movie.movieId), R.id.btnPlay),
+            Screen("movie-detail-empty", Intent(context, MovieDetailActivity::class.java)
+                .putExtra("movie_id", movieWithoutMetadata.movieId), R.id.btnPlay),
             Screen("series-detail", Intent(context, SeriesDetailActivity::class.java).putExtra("series_id", series.seriesId), R.id.rvSeasons))
         screens += listOf(
             Screen("movies-rows", Intent(context, MoviesActivity::class.java), R.id.rvMovies, wide = true),
             Screen("series-rows", Intent(context, SeriesActivity::class.java), R.id.rvMovies, wide = true))
+        // Optional: -e appearance NEON captures the screens in one look; -e screens movies,live limits them.
+        val args = InstrumentationRegistry.getArguments()
+        val look = args.getString("appearance")?.let { com.mo.moplayer.ui.common.design.ClassicAppearance.fromStorage(it) }
+        args.getString("screens")?.split(',')?.map { it.trim() }?.toSet()?.let { only -> screens.retainAll { it.name in only } }
+        var theme: com.mo.moplayer.util.ThemeManager? = null
+        var previousLook: com.mo.moplayer.ui.common.design.ClassicAppearance? = null
+        val suffix = look?.let { "-" + it.name.lowercase(java.util.Locale.ROOT) }.orEmpty()
         try {
+            if (look != null) {
+                ActivityScenario.launch(SettingsActivity::class.java).use { s -> s.onActivity { theme = it.themeManager } }
+                previousLook = theme?.appearance?.value
+                runBlocking { theme?.setAppearance(look) }
+            }
             instrumentation.setInTouchMode(false)
             DisplayScale.setInterfaceSize(context, DisplayScale.InterfaceSize.LARGE)
             for (language in listOf("en", "ar")) {
@@ -143,7 +163,7 @@ class ClassicSurfaceVisualTest {
                         instrumentation.uiAutomation.waitForIdle(100, 3_000)
                         if (InstrumentationRegistry.getArguments().getString("screenshots") == "true") {
                             val image = instrumentation.uiAutomation.takeScreenshot()
-                            File(context.getExternalFilesDir(null), "classic-surface-${screen.name}-$language.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                            File(context.getExternalFilesDir(null), "classic-surface-${screen.name}-$language$suffix.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
                             image.recycle()
                         }
                         scenario.onActivity { activity ->
@@ -172,6 +192,10 @@ class ClassicSurfaceVisualTest {
                                 val synopsis = activity.findViewById<View>(R.id.movieInfoScroll)
                                 assertTrue("Long descriptions must scroll above pinned actions", synopsis.height > 0 && synopsis.canScrollVertically(1))
                             }
+                            if (screen.name == "movie-detail-empty") {
+                                assertEquals(View.GONE, activity.findViewById<View>(R.id.movieMetadata).visibility)
+                                assertEquals(View.GONE, activity.findViewById<View>(R.id.movieInfoScroll).visibility)
+                            }
                             if (screen.name == "series-detail" &&
                                 (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
                                 val second = activity.findViewById<RecyclerView>(R.id.rvSeasons).getChildAt(1).findViewById<TextView>(R.id.tvEpisodeCount)
@@ -182,6 +206,7 @@ class ClassicSurfaceVisualTest {
                 }
             }
         } finally {
+            previousLook?.let { runBlocking { theme?.setAppearance(it) } }
             runBlocking { db.favoriteDao().deleteAllFavorites(source); repository.deleteServer(source); previousSource?.let { repository.setActiveServer(it.id) } }
             runBlocking { db.watchHistoryDao().deleteById("${movie.movieId}_MOVIE") }
             directory.deleteRecursively()

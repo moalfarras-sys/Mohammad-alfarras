@@ -41,33 +41,24 @@ class MovieDetailViewModel @Inject constructor(
     fun loadMovie(movieId: String) {
         viewModelScope.launch {
             _isLoading.value = true
-            try {
-                // Get movie from database
-                val movieData = movieDao.getMovieById(movieId)
-                _movie.value = movieData
-
-                if (movieData != null) {
-                    currentServerId = movieData.serverId
-
-                    when (val refreshed = iptvRepository.refreshMovieDetails(movieData)) {
-                        is Resource.Success -> {
-                            refreshed.data?.let { _movie.value = it }
-                        }
-                        else -> Unit
-                    }
-
-                    // Check favorite status
-                    val favoriteStatus = iptvRepository.isFavorite(currentServerId, movieId).first()
-                    _isFavorite.value = favoriteStatus
-
-                    // Check watch history
-                    refreshWatchProgress(movieId)
-                }
+            val movieData = try {
+                movieDao.getMovieById(movieId)
             } catch (e: Exception) {
-                // Handle error
-            } finally {
-                _isLoading.value = false
+                null
             }
+            _movie.value = movieData
+            // The saved title is already usable: never hold the screen behind a slow provider.
+            _isLoading.value = false
+            if (movieData == null) return@launch
+            currentServerId = movieData.serverId
+            launch {
+                runCatching { iptvRepository.isFavorite(currentServerId, movieId).first() }
+                    .onSuccess { _isFavorite.value = it }
+            }
+            refreshWatchProgress(movieId)
+            // Plot, cast and runtime arrive quietly when the provider answers.
+            val refreshed = runCatching { iptvRepository.refreshMovieDetails(movieData) }.getOrNull()
+            if (refreshed is Resource.Success) refreshed.data?.let { _movie.value = it }
         }
     }
 

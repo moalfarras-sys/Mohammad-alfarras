@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
@@ -116,19 +117,16 @@ class HomeSpotlightController(
 
     fun updateAppearance(mode: ClassicAppearance) {
         appearance = mode
+        applySpotlightSurface()
         val params = binding.btnSpotlightPill.layoutParams as LinearLayout.LayoutParams
-        val weight = when (mode) {
-            ClassicAppearance.CINEMA -> 0.56f
-            ClassicAppearance.GLASS -> 0.42f
-            ClassicAppearance.LIVING, ClassicAppearance.PURE -> 0.34f
-        }
+        val weight = mode.spotlightWeight
         if (params.weight != weight) {
             params.weight = weight
             binding.btnSpotlightPill.layoutParams = params
         }
-        if (mode == ClassicAppearance.PURE && binding.btnSpotlightPill.isVisible) {
+        if (!mode.decorative && binding.btnSpotlightPill.isVisible) {
             scheduleUpdate(null, fromUserFocus = false, delayMs = 0L)
-        } else if (mode != ClassicAppearance.PURE && currentItem == null && defaultSpotlightItem != null) {
+        } else if (mode.decorative && currentItem == null && defaultSpotlightItem != null) {
             scheduleUpdate(defaultSpotlightItem, fromUserFocus = false, delayMs = 0L)
         }
     }
@@ -148,6 +146,7 @@ class HomeSpotlightController(
     fun applyAccentColor(color: Int) {
         accentColor = color
         applyFocusStrokeColor(color)
+        applySpotlightSurface()
         val highlight = ColorUtils.blendARGB(color, Color.WHITE, 0.35f)
         binding.spotlightEyebrow.setTextColor(highlight)
         binding.spotlightProgress.progressTintList = ColorStateList.valueOf(color)
@@ -194,7 +193,9 @@ class HomeSpotlightController(
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {
-        if (appearance == ClassicAppearance.PURE || item == null || activity.resources.configuration.screenWidthDp < 560) {
+        onArtwork?.invoke(item?.takeIf { appearance.decorative })
+        if (!appearance.decorative || item == null || activity.resources.configuration.screenWidthDp < 560) {
+            activeRequestSeq += 1L
             debounceJob?.cancel()
             enrichJob?.cancel()
             currentItem = null
@@ -226,23 +227,22 @@ class HomeSpotlightController(
         if (sameIdentity) return
 
         currentItem = item
+        val seq = ++activeRequestSeq
         debounceJob?.cancel()
+        enrichJob?.cancel()
         if (delayMs <= 0L || wasHidden) {
-            renderSpotlight(item, fromUserFocus)
+            renderSpotlight(item, fromUserFocus, seq)
         } else {
             debounceJob = activity.lifecycleScope.launch {
                 delay(delayMs)
                 if (!activity.isFinishing && !activity.isDestroyed) {
-                    renderSpotlight(item, fromUserFocus)
+                    renderSpotlight(item, fromUserFocus, seq)
                 }
             }
         }
     }
 
-    private fun renderSpotlight(item: ContentItem, fromUserFocus: Boolean) {
-        activeRequestSeq += 1L
-        val seq = activeRequestSeq
-
+    private fun renderSpotlight(item: ContentItem, fromUserFocus: Boolean, seq: Long) {
         bindMetadata(item, fromUserFocus, animateText = !wasInitialBlank())
         loadPosterArtwork(item, seq)
         enrichMetadataIfNeeded(item, seq)
@@ -345,8 +345,12 @@ class HomeSpotlightController(
         return parts
     }
 
+    /** Receives the title whose artwork the spotlight is about to show (already enriched). */
+    var onArtwork: ((ContentItem?) -> Unit)? = null
+
     private fun loadPosterArtwork(item: ContentItem, seq: Long) {
         val url = item.posterUrl?.takeIf { it.isNotBlank() }
+        if (currentItem?.id == item.id && currentItem?.type == item.type) onArtwork?.invoke(item)
         if (url != null && url == lastLoadedPosterUrl && item.type == lastLoadedType && binding.spotlightArt.drawable != null) {
             startDriftIfAppropriate(item.type)
             return
@@ -488,6 +492,8 @@ class HomeSpotlightController(
 
     private fun startDriftIfAppropriate(type: ContentType?) {
         if (!canAnimate() || type == ContentType.CHANNEL || type == null) return
+        // The endless zoom redraws the artwork every frame; low-tier TVs need an idle screen.
+        if (com.mo.moplayer.util.DevicePerformance.isLow(activity)) return
         stopDrift()
         driftAnimator = ValueAnimator.ofFloat(1.0f, 1.055f).apply {
             duration = 14_000L
@@ -599,8 +605,44 @@ class HomeSpotlightController(
 
     private fun applyFocusStrokeColor(color: Int) {
         val ringDrawable = binding.spotlightFocusRing.background?.mutate() as? GradientDrawable
-        val widthPx = (2.5f * activity.resources.displayMetrics.density).roundToInt().coerceAtLeast(2)
+        val density = activity.resources.displayMetrics.density
+        val widthPx = (2.5f * density).roundToInt().coerceAtLeast(2)
         ringDrawable?.setStroke(widthPx, ColorUtils.blendARGB(color, Color.WHITE, 0.25f))
+        ringDrawable?.cornerRadius = appearance.panelCornerDp * density
+    }
+
+    private var spotlightSurfaceKey: Pair<ClassicAppearance, Int>? = null
+
+    /** The spotlight card is the look's signature surface: its gradient, corner and edge. */
+    private fun applySpotlightSurface() {
+        val key = appearance to accentColor
+        if (spotlightSurfaceKey == key) return
+        spotlightSurfaceKey = key
+        val look = appearance
+        val density = activity.resources.displayMetrics.density
+        val lit = ColorUtils.blendARGB(look.surface, accentColor, look.accentTintStrength * 1.5f)
+        val billboard = look.homeStyle == com.mo.moplayer.ui.common.design.HomeStyle.BILLBOARD
+        // Billboard looks: the stage already shows the title, so the card turns to clear glass.
+        binding.spotlightArt.visibility = if (billboard) View.INVISIBLE else View.VISIBLE
+        binding.spotlightArtBack.visibility = if (billboard) View.INVISIBLE else View.VISIBLE
+        val colors = if (billboard) intArrayOf(
+            ColorUtils.setAlphaComponent(look.background, 0x14),
+            ColorUtils.setAlphaComponent(look.background, 0x40),
+            ColorUtils.setAlphaComponent(look.background, 0x99)
+        ) else intArrayOf(
+            ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.62f), 0xEB),
+            ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.24f), 0xF0),
+            ColorUtils.setAlphaComponent(look.background, 0xF5)
+        )
+        val edge = ColorUtils.setAlphaComponent(
+            ColorUtils.blendARGB(Color.WHITE, accentColor, 0.45f),
+            (look.panelBorderAlpha * 200).roundToInt().coerceIn(24, 150)
+        )
+        binding.btnSpotlightPill.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = look.panelCornerDp * density
+            setStroke(density.roundToInt().coerceAtLeast(1), edge)
+        }
+        applyFocusStrokeColor(accentColor)
     }
 
     private fun canAnimate(): Boolean {

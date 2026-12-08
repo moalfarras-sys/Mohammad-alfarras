@@ -90,9 +90,11 @@ class MoviesActivity : BaseTvActivity() {
         setupSearchButton()
         observeViewModel()
 
-        // Reserve the preview panel's space from the start: the grid keeps the same columns
-        // when the first card is focused instead of reflowing under the viewer.
-        previewBinding.previewPanel.visibility = View.INVISIBLE
+        previewBinding.previewPanel.clipToOutline = true
+        // Narrow phones keep the grid and drop the side preview. Elsewhere its space is reserved
+        // from the start, so the grid keeps its columns when the first card is focused.
+        previewEnabled = resources.configuration.screenWidthDp >= MIN_PREVIEW_SCREEN_DP
+        previewBinding.previewPanel.visibility = if (previewEnabled) View.INVISIBLE else View.GONE
         binding.animatedBackground.pauseAnimation()
         binding.root.postDelayed({ binding.animatedBackground.resumeAnimation() }, 320L)
     }
@@ -128,6 +130,7 @@ class MoviesActivity : BaseTvActivity() {
     }
     
     private fun showPreviewPanel() {
+        if (!previewEnabled) return
         if (!isPreviewVisible) {
             isPreviewVisible = true
             previewBinding.previewPanel.visibility = View.VISIBLE
@@ -159,41 +162,56 @@ class MoviesActivity : BaseTvActivity() {
         }
     }
     
-    private fun updateMoviePreview(movie: MovieEntity) {
+    private var previewBackdropJob: Job? = null
+    private var previewEnabled = true
+    private var detailsJob: Job? = null
+    /** Details fetched for the preview, kept in memory only (refreshMovieDetails(persist = false)). */
+    private val previewDetails = android.util.LruCache<String, MovieEntity>(96)
+    private val detailsRequested = HashSet<String>()
+    private var ambientUrl: String? = null
+
+    private fun updateMoviePreview(listed: MovieEntity) {
+        val movie = previewDetails.get(listed.movieId) ?: listed
         currentPreviewMovie = movie
         showPreviewPanel()
-        
-        // Load backdrop image with lazy loading and disk caching
-        lifecycleScope.launch {
-            delay(100) // Small delay for backdrop loading
+        requestDetailsIfMissing(movie)
+
+        val lowTier = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val backdropW = if (lowTier) 640 else 960
+        val backdropH = if (lowTier) 360 else 540
+        val posterW = if (lowTier) 240 else 360
+        val posterH = if (lowTier) 360 else 540
+
+        // Load backdrop image with debounced lazy loading, bounded decode size, and disk caching
+        previewBackdropJob?.cancel()
+        previewBackdropJob = lifecycleScope.launch {
+            delay(120)
             if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@MoviesActivity)) {
-                if (!movie.backdrop.isNullOrEmpty()) {
-                    Glide.with(this@MoviesActivity)
-                        .load(movie.backdrop)
-                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                        .centerCrop()
-                        .into(previewBinding.ivPreviewBackdrop)
-                } else if (!movie.streamIcon.isNullOrEmpty()) {
-                    Glide.with(this@MoviesActivity)
-                        .load(movie.streamIcon)
-                        .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                        .centerCrop()
-                        .into(previewBinding.ivPreviewBackdrop)
-                }
+                val url = movie.backdrop?.takeIf { it.isNotEmpty() } ?: movie.streamIcon?.takeIf { it.isNotEmpty() }
+                val cover = com.mo.moplayer.ui.common.PosterPlaceholderDrawable(movie.name)
+                Glide.with(this@MoviesActivity)
+                    .load(url)
+                    .override(backdropW, backdropH)
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                    .placeholder(cover)
+                    .error(cover)
+                    .centerCrop()
+                    .into(previewBinding.ivPreviewBackdrop)
+                updateAmbientBackdrop(url)
             }
         }
-        
-        // Load large poster with disk caching
-        if (!movie.streamIcon.isNullOrEmpty() && com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@MoviesActivity)) {
+
+        // Load large poster with bounded decode size and disk caching
+        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@MoviesActivity)) {
+            val cover = com.mo.moplayer.ui.common.PosterPlaceholderDrawable(movie.name)
             Glide.with(this)
-                .load(movie.streamIcon)
+                .load(movie.streamIcon?.takeIf { it.isNotEmpty() })
+                .override(posterW, posterH)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                .placeholder(R.drawable.ic_content_placeholder)
-                .error(R.drawable.ic_content_placeholder)
+                .placeholder(cover)
+                .error(cover)
                 .centerCrop()
                 .into(previewBinding.ivPreviewPoster)
-        } else {
-            previewBinding.ivPreviewPoster.setImageResource(R.drawable.ic_content_placeholder)
         }
         
         // Set title
@@ -202,7 +220,7 @@ class MoviesActivity : BaseTvActivity() {
         // Set rating
         if (movie.rating != null && movie.rating > 0) {
             previewBinding.ratingBadge.visibility = View.VISIBLE
-            previewBinding.tvPreviewRating.text = String.format("%.1f", movie.rating)
+            previewBinding.tvPreviewRating.text = String.format(java.util.Locale.US, "%.1f", movie.rating)
         } else {
             previewBinding.ratingBadge.visibility = View.GONE
         }
@@ -215,29 +233,31 @@ class MoviesActivity : BaseTvActivity() {
             previewBinding.tvPreviewYear.visibility = View.GONE
         }
         
-        // Set duration
-        if (!movie.duration.isNullOrEmpty()) {
-            previewBinding.tvPreviewDuration.visibility = View.VISIBLE
-            previewBinding.tvPreviewDuration.text = getString(R.string.preview_duration, movie.duration)
-        } else {
-            previewBinding.tvPreviewDuration.visibility = View.GONE
-        }
+        val minutes = com.mo.moplayer.util.runtimeMinutes(movie.durationSeconds, movie.duration)
+        previewBinding.tvPreviewDuration.visibility = if (minutes != null) View.VISIBLE else View.GONE
+        if (minutes != null) previewBinding.tvPreviewDuration.text = com.mo.moplayer.util.formatRuntime(this, minutes)
         
         // Set genre
         if (!movie.genre.isNullOrEmpty()) {
             previewBinding.tvPreviewGenre.visibility = View.VISIBLE
-            previewBinding.tvPreviewGenre.text = movie.genre
+            previewBinding.tvPreviewGenre.text = movie.genre.split(',', '/', '|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
         } else {
             previewBinding.tvPreviewGenre.visibility = View.GONE
         }
         
         // Set plot/description
-        if (!movie.plot.isNullOrEmpty()) {
-            previewBinding.tvPreviewPlot.visibility = View.VISIBLE
-            previewBinding.tvPreviewPlot.text = movie.plot
-        } else {
-            previewBinding.tvPreviewPlot.visibility = View.VISIBLE
-            previewBinding.tvPreviewPlot.text = getString(R.string.preview_no_description)
+        when {
+            !movie.plot.isNullOrEmpty() -> {
+                previewBinding.tvPreviewPlot.visibility = View.VISIBLE
+                previewBinding.tvPreviewPlot.text = movie.plot
+            }
+            // Details are on their way; an empty line is calmer than "no description" flashing.
+            movie.movieId in detailsRequested && previewDetails.get(movie.movieId) == null ->
+                previewBinding.tvPreviewPlot.visibility = View.GONE
+            else -> {
+                previewBinding.tvPreviewPlot.visibility = View.VISIBLE
+                previewBinding.tvPreviewPlot.text = getString(R.string.preview_no_description)
+            }
         }
         
         // Set director
@@ -257,7 +277,8 @@ class MoviesActivity : BaseTvActivity() {
         }
         
         // Set release date
-        if (!movie.releaseDate.isNullOrEmpty()) {
+        // The year chip already says when; the full date only helps when no year is known.
+        if (!movie.releaseDate.isNullOrEmpty() && movie.year.isNullOrEmpty()) {
             previewBinding.tvPreviewReleaseDate.visibility = View.VISIBLE
             previewBinding.tvPreviewReleaseDate.text = getString(R.string.preview_release_date, movie.releaseDate)
         } else {
@@ -290,6 +311,59 @@ class MoviesActivity : BaseTvActivity() {
         updateFavoriteButton(movie)
     }
     
+    /**
+     * Provider lists carry no plot or runtime. When the viewer stays on a title, its details are
+     * fetched once without touching the database (a write would reload the paged grid).
+     */
+    private fun requestDetailsIfMissing(movie: MovieEntity) {
+        detailsJob?.cancel()
+        val complete = !movie.plot.isNullOrBlank() &&
+            com.mo.moplayer.util.runtimeMinutes(movie.durationSeconds, movie.duration) != null
+        if (complete || movie.movieId in detailsRequested) return
+        detailsJob = lifecycleScope.launch {
+            delay(DETAILS_DELAY_MS)
+            detailsRequested += movie.movieId
+            val refreshed = repository.refreshMovieDetails(movie, persist = false)
+            val details = (refreshed as? com.mo.moplayer.util.Resource.Success)?.data ?: run {
+                if (currentPreviewMovie?.movieId == movie.movieId) updateMoviePreview(movie)
+                return@launch
+            }
+            previewDetails.put(movie.movieId, details)
+            if (currentPreviewMovie?.movieId == movie.movieId) updateMoviePreview(details)
+        }
+    }
+
+    /** The focused title's art as soft ambience. A tiny decode, stretched, reads as a blur. */
+    private fun updateAmbientBackdrop(url: String?) {
+        if (url.isNullOrEmpty() || url == ambientUrl) return
+        if (!com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) return
+        ambientUrl = url
+        val low = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val request = Glide.with(this).load(url)
+            .override(if (low) 96 else 192, if (low) 54 else 108)
+            .centerCrop()
+            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+        val loading = if (low) request.dontAnimate()
+        else request.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(260))
+        loading.into(binding.ivAmbientBackdrop)
+        if (binding.ivAmbientBackdrop.alpha < 1f) {
+            binding.ambientScrim.visibility = View.VISIBLE
+            binding.ivAmbientBackdrop.animate().alpha(1f).setDuration(if (low) 0L else 320L).start()
+            binding.animatedBackground.pauseAnimation() // fully covered from now on
+        }
+    }
+
+    private fun updateHeaderCount() {
+        val id = viewModel.selectedCategory.value?.categoryId ?: "all"
+        val count = viewModel.categoryCounts.value?.get(id) ?: 0
+        binding.tvItemCount.visibility = if (count > 0) View.VISIBLE else View.GONE
+        if (count > 0) binding.tvItemCount.text = titleCount(count)
+    }
+
+    private fun titleCount(count: Int): String = resources.getQuantityString(
+        R.plurals.browse_title_count, count, CategoryAdapter.formatCount(count)
+    )
+
     private fun updateFavoriteButton(movie: MovieEntity) {
         lifecycleScope.launch {
             val isFavorite = repository.isFavorite(serverId, movie.movieId).first()
@@ -399,7 +473,11 @@ class MoviesActivity : BaseTvActivity() {
 
             if (loadState.refresh is LoadState.NotLoading) {
                 val count = movieAdapter.itemCount
-                binding.tvItemCount.text = if (count > 0) getString(R.string.favorites_count_format, count) else ""
+                updateHeaderCount()
+                // Preview the category's first title until the viewer moves into the grid.
+                if (count > 0 && !binding.rvMovies.hasFocus()) {
+                    movieAdapter.peek(0)?.let { updateMoviePreview(it) }
+                }
                 if (count == 0) {
                     binding.networkErrorView.showEmpty(
                         title = getString(R.string.movies_empty_title),
@@ -470,6 +548,15 @@ class MoviesActivity : BaseTvActivity() {
                 else -> category.name
             }
             categoryAdapter.setSelectedCategory(category?.categoryId ?: "")
+            updateHeaderCount()
+        }
+
+        viewModel.categoryCounts.observe(this) { counts ->
+            categoryAdapter.setCounts(counts)
+            val total = counts["all"] ?: 0
+            binding.tvScreenCount.visibility = if (total > 0) View.VISIBLE else View.GONE
+            if (total > 0) binding.tvScreenCount.text = titleCount(total)
+            updateHeaderCount()
         }
     }
 
@@ -575,5 +662,12 @@ class MoviesActivity : BaseTvActivity() {
         val marginPx = resources.getDimensionPixelSize(R.dimen.card_margin)
         val columnWidth = (posterWidthDp * density).toInt() + marginPx * 2
         return com.mo.moplayer.ui.common.AutoFitGridLayoutManager(this, columnWidth, minColumns = 3, maxColumns = 10)
+    }
+
+    companion object {
+        /** Screens narrower than this (small phones in landscape) show the grid without the side preview. */
+        private const val MIN_PREVIEW_SCREEN_DP = 680
+        /** How long a title must stay focused before its details are fetched. */
+        private const val DETAILS_DELAY_MS = 450L
     }
 }

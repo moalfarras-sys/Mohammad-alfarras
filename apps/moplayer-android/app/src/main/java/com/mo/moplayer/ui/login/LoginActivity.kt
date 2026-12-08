@@ -212,23 +212,29 @@ class LoginActivity : AppCompatActivity() {
             setContentView(binding.root)
             window.setBackgroundDrawableResource(R.color.cinematic_bg_base)
 
-            setupHtcBackground()
             setupUI()
             setupBackNavigation()
             setupTabs()
             setupFormNavigation()
             setupPasswordToggle()
-            applyRemoteConfig()
-            applySavedActivationState()
             observeViewModel()
-            startEntranceAnimations()
             handleActivationCompletedIntent(intent)
-            startWebsiteSourcePollingIfActivated()
             showCrashSafeModeIfNeeded(safeMode)
+            startupResolved = true
+
+            // Defer heavy DataStore/Compose/backdrop initialization until after the first
+            // frame renders so low-tier TVs don't stall on splash screen timeout.
+            binding.root.post {
+                if (isFinishing || isDestroyed) return@post
+                setupHtcBackground()
+                applyRemoteConfig()
+                applySavedActivationState()
+                startEntranceAnimations()
+                startWebsiteSourcePollingIfActivated()
+            }
             binding.root.postDelayed({
                 CrashGuard.markStable(this@LoginActivity)
             }, 8_000L)
-            startupResolved = true
         }
     }
 
@@ -294,11 +300,6 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             kotlinx.coroutines.flow.combine(themeManager.currentAccentColor, themeManager.appearance, ::Pair).collect { (color, appearance) ->
                 applyLoginTheme(color, appearance)
-                CinematicBackgroundController.bindWeatherOverlay(
-                    mode = if (reducedVisuals) BackgroundVisualMode.REDUCED_MOTION else BackgroundVisualMode.CITY_WALLPAPER_LOGIN,
-                    weatherOverlay = binding.weatherOverlay,
-                    accentColor = color
-                )
             }
         }
         binding.htcAnimatedBackground.setTvOptimizationMode(isTvDevice())
@@ -411,7 +412,7 @@ class LoginActivity : AppCompatActivity() {
                 binding.weatherWidget.visibility = if (weatherVisible) android.view.View.VISIBLE else android.view.View.GONE
                 val effective = weatherService.resolveEffectiveQuality(quality)
                 val showSky = !crashSafeMode &&
-                    appearance != ClassicAppearance.PURE &&
+                    appearance.showsSky &&
                     weatherVisible &&
                     effective != WeatherService.EFFECT_QUALITY_OFF
                 binding.weatherOverlay.visibility = android.view.View.GONE
@@ -422,19 +423,20 @@ class LoginActivity : AppCompatActivity() {
                     else -> false
                 }
                 val layer = if (photo) com.mo.moplayer.ui.living.sky.SkyLayer.WEATHER_ONLY else com.mo.moplayer.ui.living.sky.SkyLayer.FULL
-                val animated = !reducedVisuals && !reduceMotion &&
-                    (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS)
+                val skyQuality = com.mo.moplayer.ui.living.sky.SkyQualityPolicy.resolve(
+                    configuredQuality = quality,
+                    tier = com.mo.moplayer.util.DevicePerformance.tier(this@LoginActivity),
+                    motionAllowed = !reducedVisuals && !reduceMotion,
+                    livingMode = appearance.livingSky
+                )
+                val animated = skyQuality != com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
                 binding.loginSky.setRendering(
                     layer = layer,
-                    quality = when {
-                        !animated -> com.mo.moplayer.ui.living.sky.SkyQuality.STATIC
-                        effective == WeatherService.EFFECT_QUALITY_HIGH -> com.mo.moplayer.ui.living.sky.SkyQuality.HIGH
-                        effective == WeatherService.EFFECT_QUALITY_LOW -> com.mo.moplayer.ui.living.sky.SkyQuality.LOW
-                        else -> com.mo.moplayer.ui.living.sky.SkyQuality.MEDIUM
-                    },
+                    quality = skyQuality,
                     lightning = !disableLightning
                 )
                 binding.loginSky.setBaseColor(appearance.background)
+                binding.loginSky.setGrade(appearance.glow, appearance.skyGrade)
                 binding.loginSky.setHostRunning(showSky && animated)
                 binding.htcAnimatedBackground.visibility = if (showSky && layer == com.mo.moplayer.ui.living.sky.SkyLayer.FULL) {
                     View.INVISIBLE
@@ -1513,16 +1515,22 @@ class LoginActivity : AppCompatActivity() {
 
     private fun navigateToHome() {
         if (isFinishing || isDestroyed) return
-        val intent = if (com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this)) {
-            com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this, firstSetup = true)
-        } else {
-            Intent(this, HomeActivity::class.java)
+        lifecycleScope.launch {
+            val needsSetup = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.mo.moplayer.ui.settings.SettingsActivity.needsPersonalization(this@LoginActivity)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            val intent = if (needsSetup) {
+                com.mo.moplayer.ui.setup.LivingSetupActivity.intent(this@LoginActivity, firstSetup = true)
+            } else {
+                Intent(this@LoginActivity, HomeActivity::class.java)
+            }
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            @Suppress("DEPRECATION")
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            finish()
         }
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        @Suppress("DEPRECATION")
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        finish()
     }
 
     private fun setupInputTextVisibilityFix() {
@@ -1602,7 +1610,7 @@ class LoginActivity : AppCompatActivity() {
             binding.htcAnimatedBackground.setAnimationEnabled(true)
             binding.htcAnimatedBackground.resumeAnimation()
             val appearance = themeManager.appearance.value
-            val animatedSky = (appearance == ClassicAppearance.LIVING || appearance == ClassicAppearance.GLASS) &&
+            val animatedSky = appearance.livingSky &&
                 lastWeatherEnabled &&
                 remoteWeatherEnabled &&
                 lastWeatherQuality != WeatherService.EFFECT_QUALITY_OFF

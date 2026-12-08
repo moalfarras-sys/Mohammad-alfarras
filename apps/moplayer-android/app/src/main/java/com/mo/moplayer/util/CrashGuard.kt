@@ -22,6 +22,13 @@ object CrashGuard {
     @Volatile
     private var installed = false
 
+    @Volatile
+    private var cachedSafeMode: Boolean? = null
+
+    fun prewarm(context: Context) {
+        shouldUseSafeMode(context)
+    }
+
     fun install(context: Context) {
         if (installed) return
         installed = true
@@ -35,15 +42,24 @@ object CrashGuard {
     }
 
     fun shouldUseSafeMode(context: Context): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val lastCrashTime = prefs.getLong(KEY_LAST_CRASH_TIME, 0L)
-        val stableTime = prefs.getLong(KEY_LAST_STABLE_TIME, 0L)
-        val recentCount = prefs.getInt(KEY_RECENT_CRASH_COUNT, 0)
-        val withinWindow = System.currentTimeMillis() - lastCrashTime <= CRASH_LOOP_WINDOW_MS
-        return withinWindow && lastCrashTime > stableTime && recentCount >= SAFE_MODE_CRASH_COUNT
+        cachedSafeMode?.let { return it }
+        val policy = android.os.StrictMode.allowThreadDiskReads()
+        val resolved = try {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val lastCrashTime = prefs.getLong(KEY_LAST_CRASH_TIME, 0L)
+            val stableTime = prefs.getLong(KEY_LAST_STABLE_TIME, 0L)
+            val recentCount = prefs.getInt(KEY_RECENT_CRASH_COUNT, 0)
+            val withinWindow = System.currentTimeMillis() - lastCrashTime <= CRASH_LOOP_WINDOW_MS
+            withinWindow && lastCrashTime > stableTime && recentCount >= SAFE_MODE_CRASH_COUNT
+        } finally {
+            android.os.StrictMode.setThreadPolicy(policy)
+        }
+        cachedSafeMode = resolved
+        return resolved
     }
 
     fun markStable(context: Context) {
+        cachedSafeMode = false
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putLong(KEY_LAST_STABLE_TIME, System.currentTimeMillis())
@@ -85,10 +101,15 @@ object CrashGuard {
         }
     }
 
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val CRASH_DATE_FORMAT = ThreadLocal.withInitial {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+    }
+
     private fun buildSummary(threadName: String, throwable: Throwable, timestamp: Long): String {
-        val date = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(timestamp))
+        val date = CRASH_DATE_FORMAT.get()?.format(Date(timestamp)).orEmpty()
         val type = throwable::class.java.simpleName.ifBlank { "Throwable" }
-        val message = throwable.message.orEmpty().replace(Regex("\\s+"), " ").take(240)
+        val message = throwable.message.orEmpty().replace(WHITESPACE_REGEX, " ").take(240)
         return "Last crash: $date / $type on $threadName / Android ${Build.VERSION.SDK_INT}" +
             if (message.isBlank()) "" else " / $message"
     }

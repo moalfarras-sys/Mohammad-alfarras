@@ -107,4 +107,44 @@ class PlayerEngineManagerTest {
         verify(exactly = 1) { vlc.play(any(), any(), any()) }
     }
 
+    // LibVLC 3.6+ aborts the app on live HLS refresh gaps; see LiveStreamRouting.
+
+    private fun liveManager() = PlayerEngineManager({ exoCreated++; exo }, { vlcCreated++; vlc }, isLive = true)
+
+    @Test fun vlcPlaysXtreamLiveAsTransportStream() {
+        val live = liveManager()
+        live.setPrimaryEngine(false)
+        live.play("http://h/live/u/p/9.m3u8", "TV", 0)
+        verify { vlc.play("http://h/live/u/p/9.ts", "TV", 0) }
+        verify(exactly = 0) { exo.play(any(), any(), any()) }
+    }
+
+    @Test fun liveHlsThatCannotBecomeTransportStreamUsesMedia3EvenWhenVlcIsPreferred() {
+        every { exo.supports(any()) } returns true
+        val live = liveManager()
+        live.liveAllowedFormats = setOf("m3u8")
+        live.setPrimaryEngine(false)
+        live.play("http://h/live/u/p/9.m3u8", "TV", 0)
+        verify { exo.play("http://h/live/u/p/9.m3u8", "TV", 0) }
+        verify(exactly = 0) { vlc.play(any(), any(), any()) }
+    }
+
+    @Test fun media3FailureOnLiveHlsNeverFallsBackToVlc() {
+        every { exo.supports(any()) } returns true
+        val ui = mockk<PlayerEngine.Callback>(relaxed = true)
+        val live = liveManager()
+        live.addCallback(ui)
+        live.play("https://cdn.example.com/live/news/index.m3u8", "News", 0)
+        exoCallbacks.last().onPlaybackError(PlayerEngine.PlaybackError.Source())
+        verify(exactly = 0) { vlc.play(any(), any(), any()) }
+        verify { ui.onPlaybackError(any()) }
+    }
+
+    @Test fun media3FallbackToVlcGetsTheTransportStream() {
+        every { exo.supports(any()) } returns true
+        val live = liveManager()
+        live.play("http://h/live/u/p/9.m3u8", "TV", 0)
+        exoCallbacks.last().onPlaybackError(PlayerEngine.PlaybackError.Codec())
+        verify { vlc.play("http://h/live/u/p/9.ts", "TV", 0) }
+    }
 }

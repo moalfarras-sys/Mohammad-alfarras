@@ -181,16 +181,23 @@ class XmltvEpgImporter(private val client: OkHttpClient) {
         private const val BATCH_SIZE = 1_000
 
         private val TIME_FORMATS = listOf("yyyyMMddHHmmss Z", "yyyyMMddHHmmssZ", "yyyyMMddHHmmss", "yyyyMMddHHmm")
+        private val FORMATTERS_HOLDER = ThreadLocal.withInitial {
+            TIME_FORMATS.map { pattern ->
+                SimpleDateFormat(pattern, Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }
+            }
+        }
+        private val NORMALIZE_TAGS_REGEX = Regex("""\b(fhd|uhd|hd|sd|4k|hevc|h265|backup|\|.*)\b""")
+        private val NORMALIZE_NON_ALNUM_REGEX = Regex("""[^\p{L}\p{N}]+""")
 
         /** "20261004203000 +0200" -> epoch millis; 0 when unreadable. */
         fun parseXmltvTime(value: String?): Long {
             val raw = value?.trim().orEmpty()
             if (raw.length < 12) return 0L
-            for (pattern in TIME_FORMATS) {
-                val formatter = SimpleDateFormat(pattern, Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                    isLenient = false
-                }
+            val formatters = FORMATTERS_HOLDER.get() ?: return 0L
+            for (formatter in formatters) {
                 val parsed = runCatching { formatter.parse(raw) }.getOrNull()
                 if (parsed != null) return parsed.time
             }
@@ -200,8 +207,8 @@ class XmltvEpgImporter(private val client: OkHttpClient) {
         /** Lower-case name without quality tags, so "beIN Sports 1 HD" matches "BEIN SPORTS 1". */
         fun normalizeName(value: String): String =
             value.lowercase(Locale.ROOT)
-                .replace(Regex("""\b(fhd|uhd|hd|sd|4k|hevc|h265|backup|\|.*)\b"""), " ")
-                .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+                .replace(NORMALIZE_TAGS_REGEX, " ")
+                .replace(NORMALIZE_NON_ALNUM_REGEX, " ")
                 .trim()
     }
 }

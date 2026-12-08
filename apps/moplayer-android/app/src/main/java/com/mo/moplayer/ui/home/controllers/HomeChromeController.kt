@@ -3,6 +3,7 @@ package com.mo.moplayer.ui.home.controllers
 import com.mo.moplayer.ui.living.sky.SkyConditions
 import com.mo.moplayer.ui.living.sky.SkyLayer
 import com.mo.moplayer.ui.living.sky.SkyQuality
+import com.mo.moplayer.ui.living.sky.SkyQualityPolicy
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Handler
@@ -32,11 +33,13 @@ import com.mo.moplayer.util.CrashGuard
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.ProviderSubscription
 import com.mo.moplayer.util.TvUiPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -136,7 +139,7 @@ class HomeChromeController(
     }
 
     override fun onResume(owner: LifecycleOwner) {
-        binding.livingSky.setHostRunning(true)
+        setSkyRunning(true)
         if (chromeInitialized) {
             startClockLoop()
             startWeatherRefreshLoop()
@@ -145,7 +148,7 @@ class HomeChromeController(
     }
 
     override fun onPause(owner: LifecycleOwner) {
-        binding.livingSky.setHostRunning(false)
+        setSkyRunning(false)
         clockHandler.removeCallbacks(clockRunnable)
         weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
         if (chromeInitialized) {
@@ -293,7 +296,19 @@ class HomeChromeController(
                 weatherService.cachedWeather
             ) { (enabled, mode), quality, reduceMotion, (disableLightning, wallpaperTheme), weatherData ->
                 WeatherState(enabled, quality, reduceMotion, disableLightning, weatherData, mode, wallpaperTheme)
-            }.collect { state ->
+            }.collect { baseState ->
+                val (safeMode, hasCityPhoto, hasCustomPhoto) = withContext(Dispatchers.IO) {
+                    Triple(
+                        CrashGuard.shouldUseSafeMode(activity),
+                        backgroundManager.hasCityWallpaper(),
+                        backgroundManager.hasCustomImage()
+                    )
+                }
+                val state = baseState.copy(
+                    safeMode = safeMode,
+                    hasCityPhoto = hasCityPhoto,
+                    hasCustomPhoto = hasCustomPhoto
+                )
                 val weatherVisible = state.enabled && widgetConfig.value.weatherEnabled
                 binding.weatherWidget.visibility = if (weatherVisible) View.VISIBLE else View.GONE
                 if (weatherWidgetWasVisible != weatherVisible) {
@@ -312,30 +327,35 @@ class HomeChromeController(
     private fun applyLivingSky(state: WeatherState, weatherVisible: Boolean) {
         val sky = binding.livingSky
         val effectiveQuality = weatherService.resolveEffectiveQuality(state.quality)
-        val showSky = weatherVisible && state.mode != ClassicAppearance.PURE &&
-            !CrashGuard.shouldUseSafeMode(activity) && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
+        val showSky = weatherVisible && state.mode.showsSky &&
+            !state.safeMode && effectiveQuality != WeatherService.EFFECT_QUALITY_OFF
         lastSkyState = state to weatherVisible
+        if (!isVisualFxStarted()) {
+            sky.visibility = View.GONE
+            return
+        }
         // Only a photo the viewer can actually see counts. Constrained TVs hide the city photo
         // through the background profile; the full sky must then replace it, not float over black.
         val wallpaper = binding.ivHomeCityWallpaper
         val photo = when (state.wallpaperTheme) {
             BackgroundManager.THEME_CITY_WALLPAPER ->
-                wallpaper.visibility == View.VISIBLE && wallpaper.alpha > 0.05f && backgroundManager.hasCityWallpaper()
+                wallpaper.visibility == View.VISIBLE && wallpaper.alpha > 0.05f && state.hasCityPhoto
             BackgroundManager.THEME_CUSTOM_IMAGE ->
-                binding.animatedBackground.alpha > 0.05f && backgroundManager.hasCustomImage()
+                binding.animatedBackground.alpha > 0.05f && state.hasCustomPhoto
             else -> false
         }
         val layer = if (photo) SkyLayer.WEATHER_ONLY else SkyLayer.FULL
-        val animated = !state.reduceMotion &&
-            (state.mode == ClassicAppearance.LIVING || state.mode == ClassicAppearance.GLASS)
-        val quality = when {
-            !animated -> SkyQuality.STATIC
-            effectiveQuality == WeatherService.EFFECT_QUALITY_HIGH -> SkyQuality.HIGH
-            effectiveQuality == WeatherService.EFFECT_QUALITY_LOW -> SkyQuality.LOW
-            else -> SkyQuality.MEDIUM
-        }
+        val quality = SkyQualityPolicy.resolve(
+            configuredQuality = state.quality,
+            tier = DevicePerformance.tier(activity),
+            motionAllowed = !state.reduceMotion,
+            livingMode = state.mode.livingSky
+        )
         sky.setRendering(layer, quality, lightning = !state.disableLightning)
+        lastSkyQuality = quality
+        lastLightning = !state.disableLightning
         sky.setBaseColor(state.mode.background)
+        sky.setGrade(state.mode.glow, state.mode.skyGrade)
         sky.visibility = if (showSky) View.VISIBLE else View.GONE
 
         val coversBackground = showSky && layer == SkyLayer.FULL
@@ -343,11 +363,24 @@ class HomeChromeController(
         binding.animatedBackground.visibility = if (coversBackground) View.INVISIBLE else View.VISIBLE
         // The photo scrim is pure overdraw under an opaque sky; weak TV GPUs feel every layer.
         if (coversBackground) binding.homeWallpaperScrim.visibility = View.GONE
-        binding.homeHorizonBand.background = if (coversBackground) null else
-            androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)
+        binding.homeHorizonBand.background = when {
+            coversBackground -> null
+            // Themes without a sky (Pure, Noir) keep their own flat ground behind the top bar.
+            !state.mode.showsSky -> null
+            else -> androidx.core.content.ContextCompat.getDrawable(activity, R.drawable.living_horizon)?.mutate()?.apply {
+                if (state.mode.skyGrade > 0f) {
+                    val alpha = (state.mode.skyGrade * 0.55f * 255).toInt().coerceIn(0, 255)
+                    colorFilter = android.graphics.PorterDuffColorFilter(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(state.mode.glow, alpha),
+                        android.graphics.PorterDuff.Mode.SRC_ATOP
+                    )
+                }
+            }
+        }
 
         val data = state.weatherData
         val category = data?.let { weatherService.getWeatherCategory(it.conditionCode) }
+        lastWeather = data
         sky.setConditions(
             if (data == null || category == null) {
                 // No reading yet: show only the real time of day, never invented precipitation.
@@ -365,7 +398,7 @@ class HomeChromeController(
                     cloud = data.cloud,
                     humidity = data.humidity
                 )
-            }
+            }.also { lastSkyConditions = it }
         )
         val isPrecipitation = category == WeatherService.WeatherCategory.RAINY ||
             category == WeatherService.WeatherCategory.STORMY
@@ -388,6 +421,16 @@ class HomeChromeController(
 
     private var lastSkyState: Pair<WeatherState, Boolean>? = null
 
+    /** What Home's sky last showed, so the screensaver continues the same sky and weather. */
+    var lastSkyConditions: SkyConditions? = null
+        private set
+    var lastSkyQuality: SkyQuality = SkyQuality.STATIC
+        private set
+    var lastLightning: Boolean = true
+        private set
+    var lastWeather: WeatherService.WeatherData? = null
+        private set
+
     /** Re-decides the sky layer after the background profile showed or hid the photo. */
     fun refreshSkyLayer() {
         val (state, visible) = lastSkyState ?: return
@@ -399,7 +442,16 @@ class HomeChromeController(
         private set
 
     fun setSkyRunning(running: Boolean) {
-        binding.livingSky.setHostRunning(running)
+        skyRequested = running
+        binding.livingSky.setHostRunning(running && !billboardActive)
+    }
+
+    private var skyRequested = false
+    private var billboardActive = false
+
+    fun setBillboardActive(active: Boolean) {
+        billboardActive = active
+        binding.livingSky.setHostRunning(skyRequested && !active)
     }
 
     private fun startWeatherRefreshLoop() {
@@ -520,6 +572,9 @@ class HomeChromeController(
         val disableLightning: Boolean,
         val weatherData: WeatherService.WeatherData?,
         val mode: ClassicAppearance,
-        val wallpaperTheme: Int
+        val wallpaperTheme: Int,
+        val safeMode: Boolean = false,
+        val hasCityPhoto: Boolean = false,
+        val hasCustomPhoto: Boolean = false
     )
 }

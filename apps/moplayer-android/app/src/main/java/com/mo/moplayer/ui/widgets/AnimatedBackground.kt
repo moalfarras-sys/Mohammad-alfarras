@@ -417,7 +417,7 @@ class AnimatedBackground @JvmOverloads constructor(
     private fun drawAmbientBase(canvas: Canvas) {
         val base = appearance.background
         canvas.drawColor(base)
-        if (appearance == ClassicAppearance.PURE) return
+        if (appearance.atmosphere <= 0f) return // flat themes (Pure, Noir)
         backgroundPaint.shader = LinearGradient(
             0f, 0f, 0f, viewHeight,
             intArrayOf(

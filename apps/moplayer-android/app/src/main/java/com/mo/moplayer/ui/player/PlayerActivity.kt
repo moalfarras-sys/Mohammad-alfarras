@@ -34,6 +34,7 @@ import com.bumptech.glide.Glide
 import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.data.local.entity.EpisodeEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.data.repository.WatchHistoryRepository
@@ -41,6 +42,7 @@ import com.mo.moplayer.databinding.ActivityPlayerBinding
 import com.mo.moplayer.service.PlaybackService
 import com.mo.moplayer.ui.common.BaseTvActivity
 import com.mo.moplayer.ui.common.design.ClassicAppearance
+import com.mo.moplayer.ui.player.engine.LiveStreamRouting
 import com.mo.moplayer.ui.player.engine.PlayerEngine
 import com.mo.moplayer.ui.player.engine.PlayerEngineManager
 import com.mo.moplayer.util.DevicePerformance
@@ -48,6 +50,7 @@ import com.mo.moplayer.util.FocusStyleHelper
 import com.mo.moplayer.util.LivePlaybackRetryPolicy
 import com.mo.moplayer.util.NativeVlcLoader
 import com.mo.moplayer.util.TvRecommendationHelper
+import com.mo.moplayer.util.VlcTeardownExecutor
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -171,6 +174,8 @@ class PlayerActivity : BaseTvActivity() {
             contentType.equals("LIVE", ignoreCase = true)
 
     private var liveRetryCount = 0
+    /** Live output formats the active provider allows; see LiveStreamRouting. */
+    private var liveAllowedFormats: Set<String>? = null
     private val LIVE_MAX_RETRIES = 3
     private var lastRetryTime = 0L
     private val RETRY_BACKOFF_MS = LivePlaybackRetryPolicy.DEFAULT_BASE_DELAY_MS
@@ -197,7 +202,11 @@ class PlayerActivity : BaseTvActivity() {
                 "PlayerActivity",
                 "Playback open timed out after ${timeoutMs}ms (attempt=$liveRetryCount)"
             )
-            runCatching { engineManager?.stop() ?: mediaPlayer?.stop() }
+            if (engineManager != null) {
+                runCatching { engineManager?.stop() }
+            } else {
+                stopLegacyVlcPlayerAsync(releaseLibVlc = false)
+            }
             setLoadingOverlayVisible(false)
             if (isLiveStream) {
                 handleLiveStreamError()
@@ -229,6 +238,8 @@ class PlayerActivity : BaseTvActivity() {
     private var playbackRequested = true
     private var pausedForLifecycle = false
     private var liveSupportGeneration = 0L
+    private var airingProgram: EpgEntity? = null
+    private var upcomingProgram: EpgEntity? = null
     private lateinit var performanceTier: DevicePerformance.Tier
 
     // Live UI polish, touch lock, sleep timer & up-next episode state
@@ -319,6 +330,9 @@ class PlayerActivity : BaseTvActivity() {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
             loadPlayerSettings()
+            if (isLiveStream) {
+                liveAllowedFormats = LiveStreamRouting.allowedFormats(repository.getActiveServerSync()?.serverInfo)
+            }
 
             binding.tvTitle.text = title
             binding.tvSubtitle.text = contentTypeLabel()
@@ -347,7 +361,7 @@ class PlayerActivity : BaseTvActivity() {
             }
 
             binding.root.post {
-                if (useExoPlayerPrimary) {
+                if (useExoPlayerPrimary || liveNeedsMedia3()) {
                     initPlaybackEngine()
                 } else {
                     // Legacy VLC path (default): preserve all existing behavior
@@ -383,7 +397,11 @@ class PlayerActivity : BaseTvActivity() {
                     }
                     override fun onPlayPauseRequested() { togglePlayPause() }
                     override fun onStopRequested() {
-                        engineManager?.stop() ?: mediaPlayer?.stop()
+                        if (engineManager != null) {
+                            engineManager?.stop()
+                        } else {
+                            stopLegacyVlcPlayerAsync(releaseLibVlc = false)
+                        }
                         saveCurrentProgress()
                         finish()
                     }
@@ -535,11 +553,13 @@ class PlayerActivity : BaseTvActivity() {
         pausedForLifecycle = false
 
         engineManager = PlayerEngineManager(this, isLiveStream).also { manager ->
-            manager.setPrimaryEngine(useExoPlayerPrimary)
+            manager.liveAllowedFormats = liveAllowedFormats
+            // Media3-only live HLS must not even create LibVLC (native init on the main thread).
+            manager.setPrimaryEngine(useExoPlayerPrimary || liveNeedsMedia3())
             manager.attachViews(binding.exoPlayerView, binding.vlcVideoLayout)
         }
 
-        if (useExoPlayerPrimary) {
+        if (useExoPlayerPrimary || liveNeedsMedia3()) {
             // Switch to ExoPlayer surface
             binding.vlcVideoLayout.visibility = View.GONE
             binding.exoPlayerView.visibility = View.VISIBLE
@@ -681,6 +701,12 @@ class PlayerActivity : BaseTvActivity() {
                 add("--quiet")
                 add("--no-stats")
                 add("--no-video-title-show")
+                add("--no-osd")
+                add("--no-sub-autodetect-file")
+                if (isLiveStream) {
+                    add("--no-spu")
+                    add("--text-renderer=dummy")
+                }
                 add("--aout=android_audiotrack")
                 add("--no-spdif")
                 add("--no-audio-time-stretch")
@@ -731,65 +757,9 @@ class PlayerActivity : BaseTvActivity() {
         for ((strategyName, options) in strategies) {
             try {
                 android.util.Log.d("PlayerActivity", "Trying VLC initialization strategy: $strategyName")
-                libVLC = LibVLC(this, options)
-                mediaPlayer = MediaPlayer(libVLC)
-                mediaPlayer?.attachViews(binding.vlcVideoLayout, null, false, false)
-
-                mediaPlayer?.setEventListener { event ->
-                    runOnUiThread {
-                        if (isDestroying || isFinishing || isDestroyed) return@runOnUiThread
-                        when (event.type) {
-                            MediaPlayer.Event.Playing -> {
-                                if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC playing requested=$playbackRequested lifecycle=$pausedForLifecycle")
-                                hasStartedPlayback = true
-                                cancelPlaybackOpenTimeout()
-                                handler.removeCallbacks(rebufferShowRunnable)
-                                setLoadingOverlayVisible(false)
-                                binding.errorOverlay.visibility = View.GONE
-                                renderPlayPause(true)
-                                startProgressUpdate()
-                                liveRetryCount = 0
-                                liveRetryScheduled = false
-                                LivePlaybackRetryPolicy.onSuccess()
-                                updateVlcVideoDimensions()
-                            }
-                            MediaPlayer.Event.Vout -> {
-                                updateVlcVideoDimensions()
-                            }
-                            MediaPlayer.Event.Paused -> {
-                                if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC paused requested=$playbackRequested lifecycle=$pausedForLifecycle")
-                                renderPlayPause(false)
-                            }
-                            MediaPlayer.Event.Buffering -> {
-                                setRebufferingState(event.buffering < 100f)
-                            }
-                            MediaPlayer.Event.EndReached -> {
-                                if (isLiveStream) {
-                                    handleLiveStreamEnded()
-                                } else {
-                                    handleVodEnded()
-                                }
-                            }
-                            MediaPlayer.Event.EncounteredError -> {
-                                cancelPlaybackOpenTimeout()
-                                setLoadingOverlayVisible(false)
-                                if (isLiveStream) {
-                                    handleLiveStreamError()
-                                } else {
-                                    showPlaybackError(getString(R.string.player_stream_error_with_external_hint))
-                                }
-                            }
-                            MediaPlayer.Event.TimeChanged -> {
-                                if (!seeking) {
-                                    updateProgress()
-                                }
-                            }
-                            MediaPlayer.Event.LengthChanged -> {
-                                updateDuration()
-                            }
-                        }
-                    }
-                }
+                val vlc = LibVLC(this, options)
+                libVLC = vlc
+                bindLegacyVlcPlayer(vlc)
                 
                 android.util.Log.i("PlayerActivity", "VLC initialized successfully with strategy: $strategyName")
                 return // Success! Exit function
@@ -797,9 +767,11 @@ class PlayerActivity : BaseTvActivity() {
             } catch (e: Throwable) {
                 android.util.Log.w("PlayerActivity", "VLC initialization failed with strategy $strategyName: ${e.message}")
                 lastException = e
-                libVLC?.release()
-                libVLC = null
+                val failedPlayer = mediaPlayer
+                val failedVlc = libVLC
                 mediaPlayer = null
+                libVLC = null
+                VlcTeardownExecutor.stopAndReleaseAsync(failedPlayer, failedVlc)
             }
         }
         
@@ -809,6 +781,82 @@ class PlayerActivity : BaseTvActivity() {
             Toast.makeText(this, getString(R.string.player_unavailable_use_external), Toast.LENGTH_LONG).show()
             finish()
         }
+    }
+
+    private fun bindLegacyVlcPlayer(vlc: LibVLC): MediaPlayer {
+        val player = MediaPlayer(vlc)
+        mediaPlayer = player
+        if (binding.vlcVideoLayout.visibility == View.VISIBLE) {
+            runCatching { player.attachViews(binding.vlcVideoLayout, null, false, false) }
+        }
+        player.setEventListener { event ->
+            runOnUiThread {
+                if (isDestroying || isFinishing || isDestroyed) return@runOnUiThread
+                when (event.type) {
+                    MediaPlayer.Event.Playing -> {
+                        if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC playing requested=$playbackRequested lifecycle=$pausedForLifecycle")
+                        hasStartedPlayback = true
+                        cancelPlaybackOpenTimeout()
+                        handler.removeCallbacks(rebufferShowRunnable)
+                        setLoadingOverlayVisible(false)
+                        binding.errorOverlay.visibility = View.GONE
+                        renderPlayPause(true)
+                        startProgressUpdate()
+                        liveRetryCount = 0
+                        liveRetryScheduled = false
+                        LivePlaybackRetryPolicy.onSuccess()
+                        updateVlcVideoDimensions()
+                    }
+                    MediaPlayer.Event.Vout -> {
+                        updateVlcVideoDimensions()
+                    }
+                    MediaPlayer.Event.Paused -> {
+                        if (BuildConfig.DEBUG) android.util.Log.d("ClassicPlayback", "VLC paused requested=$playbackRequested lifecycle=$pausedForLifecycle")
+                        renderPlayPause(false)
+                    }
+                    MediaPlayer.Event.Buffering -> {
+                        setRebufferingState(event.buffering < 100f)
+                    }
+                    MediaPlayer.Event.EndReached -> {
+                        if (isLiveStream) {
+                            handleLiveStreamEnded()
+                        } else {
+                            handleVodEnded()
+                        }
+                    }
+                    MediaPlayer.Event.EncounteredError -> {
+                        cancelPlaybackOpenTimeout()
+                        setLoadingOverlayVisible(false)
+                        if (isLiveStream) {
+                            handleLiveStreamError()
+                        } else {
+                            showPlaybackError(getString(R.string.player_stream_error_with_external_hint))
+                        }
+                    }
+                    MediaPlayer.Event.TimeChanged -> {
+                        if (!seeking) {
+                            updateProgress()
+                        }
+                    }
+                    MediaPlayer.Event.LengthChanged -> {
+                        updateDuration()
+                    }
+                }
+            }
+        }
+        return player
+    }
+
+    private fun stopLegacyVlcPlayerAsync(releaseLibVlc: Boolean = false) {
+        val oldPlayer = mediaPlayer
+        val oldVlc = if (releaseLibVlc) libVLC else null
+        mediaPlayer = null
+        if (releaseLibVlc) libVLC = null
+        runCatching {
+            oldPlayer?.setEventListener(null)
+            oldPlayer?.detachViews()
+        }
+        VlcTeardownExecutor.stopAndReleaseAsync(oldPlayer, oldVlc)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -961,7 +1009,7 @@ class PlayerActivity : BaseTvActivity() {
     private fun applyPlayerTheme(accentColor: Int, appearance: ClassicAppearance) {
         val panelCorner22 = 22f
         val dock = FocusStyleHelper.createPanelSurface(this, accentColor, appearance)
-        if (appearance != ClassicAppearance.PURE) {
+        if (appearance.decorative) {
             val highlight = androidx.core.graphics.ColorUtils.blendARGB(appearance.surface, accentColor, 0.18f)
             dock.orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
             dock.colors = intArrayOf(
@@ -1067,6 +1115,12 @@ class PlayerActivity : BaseTvActivity() {
     }
 
     private fun playStream() {
+        if (liveNeedsMedia3()) {
+            // Zapped from a TS channel to live HLS that LibVLC must not play: hand over to Media3.
+            stopLegacyVlcPlayerAsync()
+            initPlaybackEngine()
+            return
+        }
         try {
             val requestToken = ++activePlaybackToken
             playbackRequested = true
@@ -1143,18 +1197,24 @@ class PlayerActivity : BaseTvActivity() {
                 media.addOption(":start-time=${resumePosition / 1000}")
             }
 
-            runCatching {
-                if (mediaPlayer?.isPlaying == true || liveRetryCount > 0) {
-                    mediaPlayer?.stop()
-                }
+            if (mediaPlayer?.isPlaying == true || liveRetryCount > 0) {
+                stopLegacyVlcPlayerAsync(releaseLibVlc = false)
             }
             if (requestToken != activePlaybackToken) {
                 media.release()
                 return
             }
-            mediaPlayer?.media = media
+            val activeVlc = libVLC
+            val player = mediaPlayer ?: activeVlc?.let { bindLegacyVlcPlayer(it) }
+            if (player == null) {
+                media.release()
+                setLoadingOverlayVisible(false)
+                showPlaybackError(getString(R.string.player_not_available_restart))
+                return
+            }
+            player.media = media
             media.release()
-            mediaPlayer?.play()
+            player.play()
             schedulePlaybackOpenTimeout(requestToken)
             
             // Also seek to position after playback starts (more reliable)
@@ -1177,23 +1237,19 @@ class PlayerActivity : BaseTvActivity() {
         return scheme in setOf("http", "https", "rtmp", "rtsp", "udp", "rtp", "file", "content")
     }
 
-    private fun livePlaybackUrl(url: String, attempt: Int): String {
-        val cleanUrl = url.trim()
-        if (attempt == 0) return cleanUrl
-        return when {
-            hasLiveExtension(cleanUrl, "m3u8") ->
-                if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "ts") else cleanUrl
-            hasLiveExtension(cleanUrl, "ts") ->
-                if (attempt % 2 == 1) replaceLiveExtension(cleanUrl, "m3u8") else cleanUrl
-            else -> cleanUrl
-        }
-    }
+    /**
+     * URL for the legacy LibVLC path. LibVLC gets live channels as MPEG-TS and never switches back
+     * to HLS on a retry: its HLS module aborts the app on playlist refresh gaps (LiveStreamRouting).
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun livePlaybackUrl(url: String, attempt: Int): String =
+        LiveStreamRouting.forLibVlc(url, liveAllowedFormats)
 
-    private fun hasLiveExtension(url: String, extension: String): Boolean =
-        Regex("(?i)\\.${Regex.escape(extension)}(?=([?#]|$))").containsMatchIn(url)
+    /** Live HLS that cannot become MPEG-TS plays on Media3 (Android 8+, where Media3 is used). */
+    private fun liveNeedsMedia3(): Boolean =
+        isLiveStream && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            LiveStreamRouting.needsMedia3(streamUrl, liveAllowedFormats)
 
-    private fun replaceLiveExtension(url: String, extension: String): String =
-        url.replace(Regex("(?i)\\.(m3u8|ts)(?=([?#]|$))"), ".$extension")
 
     private fun showStreamDiagnostics() {
         val network = getString(if (isNetworkAvailable()) R.string.stream_network_connected else R.string.stream_network_offline)
@@ -1719,19 +1775,7 @@ class PlayerActivity : BaseTvActivity() {
 
         val manager = engineManager
         if (manager == null) {
-            val oldPlayer = mediaPlayer
-            val oldVlc = libVLC
-            mediaPlayer = null
-            libVLC = null
-            runCatching {
-                oldPlayer?.setEventListener(null)
-                oldPlayer?.detachViews()
-            }
-            Thread({
-                runCatching { oldPlayer?.stop() }
-                runCatching { oldPlayer?.release() }
-                runCatching { oldVlc?.release() }
-            }, "ClassicVlcSwitchRelease").start()
+            stopLegacyVlcPlayerAsync(releaseLibVlc = true)
             initPlaybackEngine()
         } else {
             manager.setPrimaryEngine(useExo)
@@ -1790,7 +1834,11 @@ class PlayerActivity : BaseTvActivity() {
         if (remainingMs <= 0L) {
             binding.tvSleepTimerBadge.isVisible = false
             saveCurrentProgress()
-            engineManager?.stop() ?: mediaPlayer?.stop()
+            if (engineManager != null) {
+                engineManager?.stop()
+            } else {
+                stopLegacyVlcPlayerAsync(releaseLibVlc = false)
+            }
             finish()
             return
         }
@@ -2129,8 +2177,7 @@ class PlayerActivity : BaseTvActivity() {
     private fun loadLiveSupportData() {
         val request = ++liveSupportGeneration
         val requestedContentId = contentId
-        binding.tvPlaybackMeta.text = ""
-        binding.tvPlaybackMeta.isVisible = false
+        bindLiveProgram(null, null)
         activityScope.launch {
             val activeServer = repository.getActiveServerSync() ?: return@launch
             val current = repository.getChannelById(requestedContentId)
@@ -2140,7 +2187,7 @@ class PlayerActivity : BaseTvActivity() {
                 repository.getAllChannelsLimited(activeServer.id, 300).first()
             }
             val loadedIndex = loadedChannels.indexOfFirst { it.channelId == requestedContentId }
-            val currentChannel = loadedChannels.getOrNull(loadedIndex)
+            val currentChannel = loadedChannels.getOrNull(loadedIndex) ?: current
             val streamId = currentChannel?.streamId
             val currentProgram = streamId?.let { repository.getCurrentProgram(it, activeServer.id) }
             val nextProgram = streamId?.let { repository.getNextProgram(it, activeServer.id) }
@@ -2148,16 +2195,34 @@ class PlayerActivity : BaseTvActivity() {
             currentServerId = activeServer.id
             channelList = loadedChannels
             currentChannelIndex = loadedIndex
-            if (streamId != null) {
-                binding.tvCurrentProgram.text =
-                    getString(R.string.player_epg_now_format, currentProgram?.title ?: title)
-                binding.tvNextProgram.text =
-                    getString(R.string.player_epg_next_format, nextProgram?.title ?: getString(R.string.player_epg_no_upcoming))
-                val programTitle = currentProgram?.title?.takeIf { it.isNotBlank() }
-                binding.tvPlaybackMeta.text = programTitle.orEmpty()
-                binding.tvPlaybackMeta.isVisible = programTitle != null
-            }
+            bindLiveProgram(currentProgram, nextProgram)
             populateChannelDrawer()
+        }
+    }
+
+    private fun bindLiveProgram(current: EpgEntity?, next: EpgEntity?) {
+        airingProgram = current
+        upcomingProgram = next
+        val nowTitle = current?.title?.takeIf(String::isNotBlank)
+        val nextTitle = next?.title?.takeIf(String::isNotBlank)
+        binding.tvCurrentProgram.text = getString(R.string.player_epg_now_format, nowTitle ?: title)
+        binding.tvNextProgram.text =
+            getString(R.string.player_epg_next_format, nextTitle ?: getString(R.string.player_epg_no_upcoming))
+        binding.tvPlaybackMeta.text = if (nowTitle == null) "" else binding.tvCurrentProgram.text
+        binding.tvPlaybackMeta.isVisible = nowTitle != null
+        binding.liveProgramProgress.isVisible = nowTitle != null && current?.isCurrentlyAiring() == true
+        binding.liveProgramProgress.progress = current?.getProgressPercentage() ?: 0
+        binding.tvUpcomingProgram.text = if (nextTitle == null) "" else binding.tvNextProgram.text
+        binding.tvUpcomingProgram.isVisible = nextTitle != null
+    }
+
+    private fun updateLiveProgramProgress() {
+        val now = System.currentTimeMillis()
+        val current = airingProgram
+        if ((current != null && now >= current.endTime) || upcomingProgram?.let { now >= it.startTime } == true) {
+            loadLiveSupportData()
+        } else if (controlsVisible && binding.liveProgramProgress.isVisible) {
+            binding.liveProgramProgress.progress = current?.getProgressPercentage() ?: 0
         }
     }
 
@@ -2266,6 +2331,7 @@ class PlayerActivity : BaseTvActivity() {
             return
         }
         controlsVisible = true
+        if (isLiveStream) updateLiveProgramProgress()
         binding.topScrim.visibility = View.VISIBLE
         binding.bottomScrim.visibility = View.VISIBLE
         binding.topControlsBar.visibility = View.VISIBLE
@@ -2374,7 +2440,9 @@ class PlayerActivity : BaseTvActivity() {
 
     private val progressRunnable = object : Runnable {
         override fun run() {
-            if (!seeking) {
+            if (isLiveStream) {
+                updateLiveProgramProgress()
+            } else if (!seeking) {
                 updateProgress()
                 updateDuration()
             }
@@ -2835,30 +2903,7 @@ class PlayerActivity : BaseTvActivity() {
         // Release dual-engine manager if active
         engineManager?.release()
         engineManager = null
-        val player = mediaPlayer
-        val vlc = libVLC
-        mediaPlayer = null
-        libVLC = null
-        try {
-            player?.setEventListener(null)
-            player?.detachViews()
-        } catch (e: Exception) {
-            android.util.Log.w("PlayerActivity", "VLC detach failed during destroy: ${e.message}")
-        }
-        Thread {
-            try {
-                player?.stop()
-            } catch (_: Exception) {
-            }
-            try {
-                player?.release()
-            } catch (_: Exception) {
-            }
-            try {
-                vlc?.release()
-            } catch (_: Exception) {
-            }
-        }.start()
+        stopLegacyVlcPlayerAsync(releaseLibVlc = true)
     }
 
     /** Localised label for the header ("Movies", "Series", "Live") instead of the raw type code. */

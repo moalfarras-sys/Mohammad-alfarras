@@ -82,6 +82,18 @@
             android:value="com.mo.moplayer.util.CastOptionsProvider" />
 
         <!-- MoPlayer Playback Service (foreground + MediaSession) -->
+        <!-- The living screensaver as the TV's own screensaver (Settings > Screen saver). -->
+        <service
+            android:name=".ui.living.screensaver.LivingDreamService"
+            android:exported="true"
+            android:label="@string/dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".service.PlaybackService"
             android:enabled="true"

@@ -29,6 +29,7 @@ import com.mo.moplayer.ui.common.design.TvCinematicTokens
 import com.mo.moplayer.ui.favorites.FavoritesActivity
 import com.mo.moplayer.ui.home.adapters.ContentRowAdapter
 import com.mo.moplayer.ui.home.controllers.HomeAmbientController
+import com.mo.moplayer.ui.home.controllers.HomeBillboardController
 import com.mo.moplayer.ui.home.controllers.HomeChromeController
 import com.mo.moplayer.ui.home.controllers.HomeFocusController
 import com.mo.moplayer.ui.home.controllers.HomeSpotlightController
@@ -83,6 +84,9 @@ class HomeActivity : BaseTvActivity() {
     private lateinit var ambientController: HomeAmbientController
     private lateinit var focusController: HomeFocusController
     private lateinit var spotlightController: HomeSpotlightController
+    private lateinit var screensaverController: com.mo.moplayer.ui.home.controllers.HomeScreensaverController
+    private lateinit var billboardController: HomeBillboardController
+    private var homeMotionEnabled = false
 
     private var newContentObserverJob: Job? = null
     private var homeRowsEmpty = true
@@ -179,10 +183,43 @@ class HomeActivity : BaseTvActivity() {
             onFocusMapDirty = { focusController.setupFocusMap() }
         )
 
+        screensaverController = com.mo.moplayer.ui.home.controllers.HomeScreensaverController(
+            activity = this,
+            homeRoot = binding.root,
+            tvUiPreferences = tvUiPreferences,
+            weatherService = weatherService,
+            chrome = chromeController,
+            appearance = { themeManager.appearance.value },
+            accentColor = { themeManager.currentAccentColor.value },
+            candidates = {
+                if (::contentAdapter.isInitialized) contentAdapter.currentList.flatMap { it.items } else emptyList()
+            },
+            isAllowed = { item ->
+                val server = repository.getActiveServerSync()
+                server == null || !parentalLockManager.isContentBlocked(server.id, parentalContentType(item), parentalContentId(item))
+            },
+            onOpen = ::openScreensaverTitle,
+            onVisibilityChanged = { showing ->
+                chromeController.setSkyRunning(!showing && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+            }
+        )
+        screensaverController.setup()
+        billboardController = HomeBillboardController(
+            activity = this,
+            layerA = binding.ivBillboardA,
+            layerB = binding.ivBillboardB,
+            scrim = binding.billboardScrim,
+            animationsEnabled = { homeMotionEnabled },
+            onActiveChanged = chromeController::setBillboardActive
+        )
+        spotlightController.onArtwork = billboardController::showItem
+        billboardController.applyLook(themeManager.appearance.value)
+
         lifecycle.addObserver(startupController)
         lifecycle.addObserver(chromeController)
         lifecycle.addObserver(ambientController)
         lifecycle.addObserver(spotlightController)
+        lifecycle.addObserver(billboardController)
     }
 
     private fun setupDockAndSpotlight() {
@@ -218,6 +255,46 @@ class HomeActivity : BaseTvActivity() {
     override fun onAppearanceChanged(appearance: ClassicAppearance) {
         binding.ambientStageGlow.alpha = appearance.atmosphere
         spotlightController.updateAppearance(appearance)
+        if (::billboardController.isInitialized) billboardController.applyLook(appearance)
+        if (::contentAdapter.isInitialized) contentAdapter.updateAppearance()
+        applyDockSurface(appearance)
+    }
+
+    /** The dock follows the look: its own dark ground, corner scale and edge strength. */
+    private fun applyDockSurface(look: ClassicAppearance) {
+        val density = resources.displayMetrics.density
+        val baseCorner = resources.getDimension(R.dimen.dock_corner_radius)
+        val corner = (baseCorner * (look.panelCornerDp / 18f)).coerceIn(6f * density, baseCorner * 1.4f)
+        val accent = themeManager.currentAccentColor.value
+        val ground = androidx.core.graphics.ColorUtils.blendARGB(look.background, look.surface, 0.28f)
+        val fill = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(look.background, 0xF0),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(ground, 0xEE),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    androidx.core.graphics.ColorUtils.blendARGB(ground, accent, look.accentTintStrength), 0xF2)
+            )
+        ).apply {
+            cornerRadius = corner
+            setStroke(
+                density.toInt().coerceAtLeast(1),
+                androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    androidx.core.graphics.ColorUtils.blendARGB(android.graphics.Color.WHITE, accent, 0.4f),
+                    (look.panelBorderAlpha * 170).toInt().coerceIn(20, 130)
+                )
+            )
+        }
+        val rim = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0x00FFFFFF, 0x34FFFFFF, 0x00FFFFFF)
+        )
+        binding.bottomDock.background = android.graphics.drawable.LayerDrawable(arrayOf(fill, rim)).apply {
+            val inset = (28 * density).toInt()
+            setLayerInset(1, inset, density.toInt(), inset, 0)
+            setLayerHeight(1, density.toInt().coerceAtLeast(1))
+            setLayerGravity(1, android.view.Gravity.TOP or android.view.Gravity.FILL_HORIZONTAL)
+        }
     }
 
     override fun applyThemeToViews(color: Int) {
@@ -264,7 +341,20 @@ class HomeActivity : BaseTvActivity() {
         )
 
         binding.rvContent.apply {
-            layoutManager = LinearLayoutManager(this@HomeActivity)
+            layoutManager = object : LinearLayoutManager(this@HomeActivity) {
+                // Bring the whole shelf into view (its heading too), not only the focused card;
+                // otherwise moving up from a lower shelf leaves the heading scrolled away.
+                override fun requestChildRectangleOnScreen(
+                    parent: androidx.recyclerview.widget.RecyclerView,
+                    child: View,
+                    rect: android.graphics.Rect,
+                    immediate: Boolean,
+                    focusedChildVisible: Boolean
+                ): Boolean {
+                    rect.set(0, 0, child.width, child.height)
+                    return super.requestChildRectangleOnScreen(parent, child, rect, immediate, focusedChildVisible)
+                }
+            }
             adapter = contentAdapter
             itemAnimator = null
             preserveFocusAfterLayout = true
@@ -278,8 +368,9 @@ class HomeActivity : BaseTvActivity() {
 
         lifecycleScope.launch {
             combine(tvUiPreferences.posterSize, tvUiPreferences.animationsEnabled, themeManager.appearance) { posterSize, animationsEnabled, appearance ->
-                posterSize to (animationsEnabled && appearance != ClassicAppearance.PURE)
+                posterSize to (animationsEnabled && appearance.decorative)
             }.collect { (posterSize, animationsEnabled) ->
+                homeMotionEnabled = animationsEnabled
                 contentAdapter.updateUiPreferences(posterSize, animationsEnabled)
                 spotlightController.updateAnimationsEnabled(animationsEnabled)
             }
@@ -602,7 +693,7 @@ class HomeActivity : BaseTvActivity() {
             }
             ContentType.EPISODE -> {
                 if (!item.streamUrl.isNullOrEmpty()) {
-                    startActivity(Intent(this, PlayerActivity::class.java).apply {
+                    startEpisodeOverSeries(item.seriesId, Intent(this, PlayerActivity::class.java).apply {
                         putExtra(PlayerActivity.EXTRA_STREAM_URL, item.streamUrl)
                         putExtra(PlayerActivity.EXTRA_TITLE, item.title)
                         putExtra(PlayerActivity.EXTRA_TYPE, item.type.name)
@@ -661,6 +752,19 @@ class HomeActivity : BaseTvActivity() {
         }
     }
 
+    /**
+     * An episode resumed from Home opens over its series page, so Back from the player lands on
+     * the season and episode list (where the viewer picks the next one) instead of Home.
+     */
+    private fun startEpisodeOverSeries(seriesId: String?, player: Intent) {
+        if (seriesId.isNullOrBlank()) {
+            startActivity(player)
+            return
+        }
+        val series = Intent(this, SeriesDetailActivity::class.java).putExtra(SeriesDetailActivity.EXTRA_SERIES_ID, seriesId)
+        startActivities(arrayOf(series, player))
+    }
+
     private fun playEpisodeFromCatalog(item: ContentItem) {
         lifecycleScope.launch {
             val episode = repository.getEpisodeById(item.id)
@@ -668,7 +772,7 @@ class HomeActivity : BaseTvActivity() {
                 Toast.makeText(this@HomeActivity, getString(R.string.error_stream_failed), Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            startActivity(Intent(this@HomeActivity, PlayerActivity::class.java).apply {
+            startEpisodeOverSeries(episode.seriesId, Intent(this@HomeActivity, PlayerActivity::class.java).apply {
                 putExtra(PlayerActivity.EXTRA_STREAM_URL, episode.streamUrl)
                 putExtra(PlayerActivity.EXTRA_TITLE, episode.title ?: item.title)
                 putExtra(PlayerActivity.EXTRA_TYPE, ContentType.EPISODE.name)
@@ -849,6 +953,8 @@ class HomeActivity : BaseTvActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        com.mo.moplayer.ui.common.focus.FocusMotion.record(event)
+        if (::screensaverController.isInitialized && screensaverController.handleKey(event)) return true
         if (event.action == KeyEvent.ACTION_DOWN) {
             focusController.onUserKeyDown()
         }
@@ -875,9 +981,44 @@ class HomeActivity : BaseTvActivity() {
         focusController.setupFocusMap()
         focusController.onResumed()
         observeNewContent()
+        screensaverController.onResume()
+    }
+
+    override fun onPause() {
+        screensaverController.onPause()
+        super.onPause()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (::screensaverController.isInitialized) screensaverController.onUserInteraction()
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (::screensaverController.isInitialized && screensaverController.handleTouch(ev)) return true
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /** Shows the screensaver immediately; used by instrumentation tests. */
+    @androidx.annotation.VisibleForTesting
+    fun showScreensaverNow() = screensaverController.show()
+
+    @androidx.annotation.VisibleForTesting
+    fun isScreensaverShowing(): Boolean = screensaverController.isShowing
+
+    /** OK on the screensaver opens the title's details, never straight playback. */
+    private fun openScreensaverTitle(item: ContentItem) {
+        when (item.type) {
+            ContentType.MOVIE -> startActivity(Intent(this, com.mo.moplayer.ui.movies.MovieDetailActivity::class.java)
+                .putExtra(com.mo.moplayer.ui.movies.MovieDetailActivity.EXTRA_MOVIE_ID, item.id))
+            ContentType.SERIES -> startActivity(Intent(this, SeriesDetailActivity::class.java)
+                .putExtra(SeriesDetailActivity.EXTRA_SERIES_ID, item.id))
+            else -> Unit
+        }
     }
 
     override fun onDestroy() {
+        if (::screensaverController.isInitialized) screensaverController.release()
         super.onDestroy()
         newContentObserverJob?.cancel()
         newContentObserverJob = null

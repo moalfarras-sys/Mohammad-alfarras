@@ -8,6 +8,7 @@ import android.view.View
 import com.mo.moplayer.R
 import com.mo.moplayer.util.DevicePerformance
 import com.mo.moplayer.util.DisplayScale
+import com.mo.moplayer.util.VlcTeardownExecutor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -171,9 +172,11 @@ class VlcPlayerEngine(
         engineState = androidx.media3.common.Player.STATE_IDLE
         playbackGeneration++
         wantsPlayback = false
-        mediaPlayer?.setEventListener(null)
-        mediaPlayer?.stop()
-        mediaPlayer?.media = null
+        val player = mediaPlayer ?: return
+        player.setEventListener(null)
+        detachView()
+        mediaPlayer = null
+        VlcTeardownExecutor.stopAndReleaseAsync(player)
     }
 
     override fun release() {
@@ -192,11 +195,7 @@ class VlcPlayerEngine(
         mediaPlayer = null
         libVLC = null
         // Native thread joins can block; views are detached above on the UI thread.
-        Thread({
-            runCatching { player?.stop() }
-            runCatching { player?.release() }
-            runCatching { vlc?.release() }
-        }, "ClassicVlcRelease").start()
+        VlcTeardownExecutor.stopAndReleaseAsync(player, vlc)
     }
 
     override fun setSpeed(speed: Float) {
@@ -273,6 +272,12 @@ class VlcPlayerEngine(
             add("--quiet")
             add("--no-stats")
             add("--no-video-title-show")
+            add("--no-osd")
+            add("--no-sub-autodetect-file")
+            if (isLive) {
+                add("--no-spu")
+                add("--text-renderer=dummy")
+            }
             add("--aout=android_audiotrack")
             add("--no-spdif")
             add("--no-audio-time-stretch")

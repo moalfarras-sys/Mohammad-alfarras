@@ -25,10 +25,6 @@ class MoPlayerGlideModule : AppGlideModule() {
     companion object {
         // 500MB disk cache for IPTV posters/thumbnails
         private const val DISK_CACHE_SIZE = 500L * 1024 * 1024
-        
-        // Memory cache based on available memory (12-20% of app memory)
-        private const val MEMORY_CACHE_PERCENTAGE = 0.15
-
     }
     
     override fun applyOptions(context: Context, builder: GlideBuilder) {
@@ -41,16 +37,12 @@ class MoPlayerGlideModule : AppGlideModule() {
             )
         )
         
-        // Calculate memory cache size dynamically
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val memoryInfo = android.app.ActivityManager.MemoryInfo()
-        activityManager.getMemoryInfo(memoryInfo)
-        val memoryCacheSize = (memoryInfo.totalMem * MEMORY_CACHE_PERCENTAGE).toLong()
-        
-        // Set memory cache and bitmap pool
+        val isLowMemoryTier = DevicePerformance.isLow(context)
+
+        // Set memory cache and bitmap pool scaled appropriately for TV RAM limits
         val calculator = com.bumptech.glide.load.engine.cache.MemorySizeCalculator.Builder(context)
-            .setMemoryCacheScreens(3f) // Cache 3 screens worth of images
-            .setBitmapPoolScreens(4f)   // Bitmap pool for 4 screens
+            .setMemoryCacheScreens(if (isLowMemoryTier) 1.5f else 2.5f)
+            .setBitmapPoolScreens(if (isLowMemoryTier) 2f else 3f)
             .build()
         
         builder.setMemoryCache(LruResourceCache(calculator.memoryCacheSize.toLong()))
@@ -61,7 +53,7 @@ class MoPlayerGlideModule : AppGlideModule() {
             RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.ALL) // Cache original + transformed
                 .format(DecodeFormat.PREFER_RGB_565) // Save memory (vs ARGB_8888)
-                .timeout(10000) // 10 seconds timeout for network images
+                .timeout(4000) // Fail fast on unreachable poster hosts
                 .skipMemoryCache(false) // Always use memory cache
         )
         

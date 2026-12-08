@@ -808,6 +808,16 @@ class SettingsActivity : BaseTvActivity() {
         }
 
         lifecycleScope.launch {
+            tvUiPreferences.screensaverMinutes.collect { minutes ->
+                binding.tvScreensaverValue.text = screensaverLabel(minutes)
+            }
+        }
+
+        binding.optionScreensaver.setOnClickListener {
+            showScreensaverDialog()
+        }
+
+        lifecycleScope.launch {
             tvUiPreferences.posterSize.collect { size ->
                 binding.tvPosterSizeValue.text = posterSizeLabel(size)
             }
@@ -2578,6 +2588,37 @@ class SettingsActivity : BaseTvActivity() {
             else
                 R.string.settings_clock_format_24
         )
+
+    private fun screensaverLabel(minutes: Int): String =
+        if (minutes <= 0) getString(R.string.settings_screensaver_off)
+        else resources.getQuantityString(R.plurals.settings_screensaver_after, minutes, minutes)
+
+    private fun showScreensaverDialog() {
+        val choices = com.mo.moplayer.util.TvUiPreferences.SCREENSAVER_CHOICES
+        val labels = choices.map { screensaverLabel(it) }.toTypedArray()
+        lifecycleScope.launch {
+            val current = tvUiPreferences.screensaverMinutes.first()
+            // Android TV lets the viewer pick MoPlayer's sky as the system screensaver too.
+            val dreamSettings = android.content.Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)
+            val canPickSystem = dreamSettings.resolveActivity(packageManager) != null
+            val dialog = AlertDialog.Builder(this@SettingsActivity, R.style.AlertDialogTheme)
+                .setTitle(R.string.settings_screensaver)
+                .setSingleChoiceItems(labels, choices.indexOf(current).coerceAtLeast(0)) { d, which ->
+                    lifecycleScope.launch { tvUiPreferences.setScreensaverMinutes(choices[which]) }
+                    d.dismiss()
+                }
+                .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
+                .apply {
+                    if (canPickSystem) setNeutralButton(R.string.settings_screensaver_system) { d, _ ->
+                        d.dismiss()
+                        runCatching { startActivity(dreamSettings) }
+                    }
+                }
+                .create()
+            dialog.setOnShowListener { applyDialogListFocusStyle(dialog) }
+            dialog.show()
+        }
+    }
 
     private fun showClockFormatDialog() {
         val formats = arrayOf(

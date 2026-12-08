@@ -24,8 +24,10 @@ import com.mo.moplayer.util.PlayerPreferences
 import com.mo.moplayer.util.TvUiPreferences
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -61,16 +63,21 @@ class LivingSetupActivity : BaseTvActivity() {
             }
         })
         lifecycleScope.launch {
+            val (draft, cachedWeather, tier) = withContext(Dispatchers.IO) {
+                val loadedDraft = if (vm.loaded) vm.draft else loadDraft()
+                val weather = weatherService.cachedWeather.first()
+                val perfTier = DevicePerformance.tier(this@LivingSetupActivity)
+                Triple(loadedDraft, weather, perfTier)
+            }
             if (!vm.loaded) {
-                vm.draft = loadDraft()
+                vm.draft = draft
                 vm.loaded = true
             }
-            weatherService.cachedWeather.first()?.let { data ->
+            cachedWeather?.let { data ->
                 vm.weather = data
                 vm.weatherCategory = weatherService.getWeatherCategory(data.conditionCode)
                 vm.cityName = data.cityName
             }
-            val tier = DevicePerformance.tier(this@LivingSetupActivity)
             compose.setContent {
                 LivingSetupScreen(
                     vm = vm,

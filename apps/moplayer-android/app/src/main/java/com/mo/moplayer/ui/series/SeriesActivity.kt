@@ -96,9 +96,11 @@ class SeriesActivity : BaseTvActivity() {
         setupSearchButton()
         observeViewModel()
 
-        // Reserve the preview panel's space from the start: the grid keeps the same columns
-        // when the first card is focused instead of reflowing under the viewer.
-        previewBinding.previewPanel.visibility = View.INVISIBLE
+        previewBinding.previewPanel.clipToOutline = true
+        // Narrow phones keep the grid and drop the side preview. Elsewhere its space is reserved
+        // from the start, so the grid keeps its columns when the first card is focused.
+        previewEnabled = resources.configuration.screenWidthDp >= MIN_PREVIEW_SCREEN_DP
+        previewBinding.previewPanel.visibility = if (previewEnabled) View.INVISIBLE else View.GONE
         binding.animatedBackground.pauseAnimation()
         binding.root.postDelayed({ binding.animatedBackground.resumeAnimation() }, 320L)
     }
@@ -135,6 +137,7 @@ class SeriesActivity : BaseTvActivity() {
     }
 
     private fun showPreviewPanel() {
+        if (!previewEnabled) return
         if (!isPreviewVisible) {
             isPreviewVisible = true
             previewBinding.previewPanel.visibility = View.VISIBLE
@@ -166,43 +169,50 @@ class SeriesActivity : BaseTvActivity() {
         }
     }
 
+    private var previewBackdropJob: Job? = null
+    private var previewEnabled = true
+    private var ambientUrl: String? = null
+
     private fun updateSeriesPreview(series: SeriesEntity) {
         currentPreviewSeries = series
         showPreviewPanel()
 
-        // Load backdrop image with lazy loading and disk caching
-        lifecycleScope.launch {
-            delay(100) // Small delay for backdrop loading
+        val lowTier = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val backdropW = if (lowTier) 640 else 960
+        val backdropH = if (lowTier) 360 else 540
+        val posterW = if (lowTier) 240 else 360
+        val posterH = if (lowTier) 360 else 540
+
+        // Load backdrop image with debounced lazy loading, bounded decode size, and disk caching
+        previewBackdropJob?.cancel()
+        previewBackdropJob = lifecycleScope.launch {
+            delay(120)
             if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this@SeriesActivity)) {
-                if (!series.backdrop.isNullOrEmpty()) {
-                    Glide.with(this@SeriesActivity)
-                            .load(series.backdrop)
-                            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                            .centerCrop()
-                            .into(previewBinding.ivPreviewBackdrop)
-                } else if (!series.cover.isNullOrEmpty()) {
-                    Glide.with(this@SeriesActivity)
-                            .load(series.cover)
-                            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                            .centerCrop()
-                            .into(previewBinding.ivPreviewBackdrop)
-                }
+                val url = series.backdrop?.takeIf { it.isNotEmpty() } ?: series.cover?.takeIf { it.isNotEmpty() }
+                val cover = com.mo.moplayer.ui.common.PosterPlaceholderDrawable(series.name)
+                Glide.with(this@SeriesActivity)
+                    .load(url)
+                    .override(backdropW, backdropH)
+                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                    .placeholder(cover)
+                    .error(cover)
+                    .centerCrop()
+                    .into(previewBinding.ivPreviewBackdrop)
+                updateAmbientBackdrop(url)
             }
         }
 
-        // Load large poster with disk caching
-        if (!series.cover.isNullOrEmpty() &&
-                        com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)
-        ) {
+        // Load large poster with bounded decode size and disk caching
+        if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {
+            val cover = com.mo.moplayer.ui.common.PosterPlaceholderDrawable(series.name)
             Glide.with(this)
-                    .load(series.cover)
-                    .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
-                    .placeholder(R.drawable.ic_content_placeholder)
-                    .error(R.drawable.ic_content_placeholder)
-                    .centerCrop()
-                    .into(previewBinding.ivPreviewPoster)
-        } else {
-            previewBinding.ivPreviewPoster.setImageResource(R.drawable.ic_content_placeholder)
+                .load(series.cover?.takeIf { it.isNotEmpty() })
+                .override(posterW, posterH)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .placeholder(cover)
+                .error(cover)
+                .centerCrop()
+                .into(previewBinding.ivPreviewPoster)
         }
 
         // Set title
@@ -211,13 +221,14 @@ class SeriesActivity : BaseTvActivity() {
         // Set rating
         if (series.rating != null && series.rating > 0) {
             previewBinding.ratingBadge.visibility = View.VISIBLE
-            previewBinding.tvPreviewRating.text = String.format("%.1f", series.rating)
+            previewBinding.tvPreviewRating.text = String.format(java.util.Locale.US, "%.1f", series.rating)
         } else {
             previewBinding.ratingBadge.visibility = View.GONE
         }
 
-        // Hide year for series (use release date instead)
-        previewBinding.tvPreviewYear.visibility = View.GONE
+        val year = series.releaseDate?.trim()?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
+        previewBinding.tvPreviewYear.visibility = if (year != null) View.VISIBLE else View.GONE
+        if (year != null) previewBinding.tvPreviewYear.text = year
 
         // Hide duration (not applicable for series)
         previewBinding.tvPreviewDuration.visibility = View.GONE
@@ -225,7 +236,7 @@ class SeriesActivity : BaseTvActivity() {
         // Set genre
         if (!series.genre.isNullOrEmpty()) {
             previewBinding.tvPreviewGenre.visibility = View.VISIBLE
-            previewBinding.tvPreviewGenre.text = series.genre
+            previewBinding.tvPreviewGenre.text = series.genre.split(',', '/', '|').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
         } else {
             previewBinding.tvPreviewGenre.visibility = View.GONE
         }
@@ -256,8 +267,8 @@ class SeriesActivity : BaseTvActivity() {
             previewBinding.tvPreviewCast.visibility = View.GONE
         }
 
-        // Set release date
-        if (!series.releaseDate.isNullOrEmpty()) {
+        // The year chip already says when; the full date only helps when no year is shown.
+        if (!series.releaseDate.isNullOrEmpty() && previewBinding.tvPreviewYear.visibility != View.VISIBLE) {
             previewBinding.tvPreviewReleaseDate.visibility = View.VISIBLE
             previewBinding.tvPreviewReleaseDate.text =
                     getString(R.string.preview_release_date, series.releaseDate)
@@ -282,6 +293,38 @@ class SeriesActivity : BaseTvActivity() {
         // Change play button text to "View Details" for series
         previewBinding.btnPreviewPlay.text = getString(R.string.series_select_season)
     }
+
+    /** The focused title's art as soft ambience. A tiny decode, stretched, reads as a blur. */
+    private fun updateAmbientBackdrop(url: String?) {
+        if (url.isNullOrEmpty() || url == ambientUrl) return
+        if (!com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) return
+        ambientUrl = url
+        val low = com.mo.moplayer.util.DevicePerformance.isLow(this)
+        val request = Glide.with(this).load(url)
+            .override(if (low) 96 else 192, if (low) 54 else 108)
+            .centerCrop()
+            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+        val loading = if (low) request.dontAnimate()
+        else request.transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(260))
+        loading.into(binding.ivAmbientBackdrop)
+        if (binding.ivAmbientBackdrop.alpha < 1f) {
+            binding.ambientScrim.visibility = View.VISIBLE
+            binding.ivAmbientBackdrop.animate().alpha(1f).setDuration(if (low) 0L else 320L).start()
+            binding.animatedBackground.pauseAnimation() // fully covered from now on
+        }
+    }
+
+    private fun updateHeaderCount() {
+        val id = viewModel.selectedCategory.value?.categoryId ?: "all"
+        val count = viewModel.categoryCounts.value?.get(id) ?: 0
+        binding.tvItemCount.visibility = if (count > 0) View.VISIBLE else View.GONE
+        if (count > 0) binding.tvItemCount.text = titleCount(count)
+    }
+
+    private fun titleCount(count: Int): String = resources.getQuantityString(
+        R.plurals.browse_title_count, count,
+        com.mo.moplayer.ui.movies.adapters.CategoryAdapter.formatCount(count)
+    )
 
     private fun updateFavoriteButton(series: SeriesEntity) {
         lifecycleScope.launch {
@@ -382,7 +425,11 @@ class SeriesActivity : BaseTvActivity() {
 
             if (loadState.refresh is LoadState.NotLoading) {
                 val count = seriesAdapter.itemCount
-                binding.tvItemCount.text = if (count > 0) getString(R.string.favorites_count_format, count) else ""
+                updateHeaderCount()
+                // Preview the category's first title until the viewer moves into the grid.
+                if (count > 0 && !binding.rvMovies.hasFocus()) {
+                    seriesAdapter.peek(0)?.let { updateSeriesPreview(it) }
+                }
                 if (count == 0) {
                     binding.networkErrorView.showEmpty(
                             title = getString(R.string.series_empty_title),
@@ -456,6 +503,15 @@ class SeriesActivity : BaseTvActivity() {
                 else -> category.name
             }
             categoryAdapter.setSelectedCategory(category?.categoryId ?: "")
+            updateHeaderCount()
+        }
+
+        viewModel.categoryCounts.observe(this) { counts ->
+            categoryAdapter.setCounts(counts)
+            val total = counts["all"] ?: 0
+            binding.tvScreenCount.visibility = if (total > 0) View.VISIBLE else View.GONE
+            if (total > 0) binding.tvScreenCount.text = titleCount(total)
+            updateHeaderCount()
         }
     }
 
@@ -551,5 +607,10 @@ class SeriesActivity : BaseTvActivity() {
         val marginPx = resources.getDimensionPixelSize(R.dimen.card_margin)
         val columnWidth = (posterWidthDp * density).toInt() + marginPx * 2
         return com.mo.moplayer.ui.common.AutoFitGridLayoutManager(this, columnWidth, minColumns = 3, maxColumns = 10)
+    }
+
+    companion object {
+        /** Screens narrower than this (small phones in landscape) show the grid without the side preview. */
+        private const val MIN_PREVIEW_SCREEN_DP = 680
     }
 }

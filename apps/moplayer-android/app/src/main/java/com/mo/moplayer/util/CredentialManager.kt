@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,6 +29,9 @@ class CredentialManager @Inject constructor(
         private const val KEY_PREFIX_PLAYLIST = "cred_%d_playlist_url"
         private const val KEY_PREFIX_EPG = "cred_%d_epg_url"
     }
+
+    // Decrypted in-memory cache so large catalog syncs don't invoke AES-GCM/SIV per item.
+    private val credentialsCache = ConcurrentHashMap<Long, Pair<String, String>>()
 
     private val prefs: SharedPreferences? by lazy {
         try {
@@ -53,10 +57,12 @@ class CredentialManager @Inject constructor(
      */
     fun saveCredentials(serverId: Long, username: String, password: String) {
         try {
-            prefs?.edit()
-                ?.putString(KEY_PREFIX_USER.format(serverId), username)
-                ?.putString(KEY_PREFIX_PASS.format(serverId), password)
-                ?.apply()
+            val store = prefs ?: return
+            store.edit()
+                .putString(KEY_PREFIX_USER.format(serverId), username)
+                .putString(KEY_PREFIX_PASS.format(serverId), password)
+                .apply()
+            credentialsCache[serverId] = username to password
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save credentials for server $serverId: ${e.message}", e)
         }
@@ -67,10 +73,15 @@ class CredentialManager @Inject constructor(
      * @return Pair(username, password) or null if not found.
      */
     fun getCredentials(serverId: Long): Pair<String, String>? {
+        credentialsCache[serverId]?.let { return it }
         return try {
             val username = prefs?.getString(KEY_PREFIX_USER.format(serverId), null)
             val password = prefs?.getString(KEY_PREFIX_PASS.format(serverId), null)
-            if (username != null && password != null) Pair(username, password) else null
+            if (username != null && password != null) {
+                Pair(username, password).also { credentialsCache[serverId] = it }
+            } else {
+                null
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to get credentials for server $serverId: ${e.message}", e)
             null
@@ -81,6 +92,7 @@ class CredentialManager @Inject constructor(
      * Delete credentials for a server. Call this when deleting a server.
      */
     fun deleteCredentials(serverId: Long) {
+        credentialsCache.remove(serverId)
         try {
             prefs?.edit()
                 ?.remove(KEY_PREFIX_USER.format(serverId))

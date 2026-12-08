@@ -33,7 +33,10 @@ enum class ThemePack(
     MIDNIGHT(R.string.pack_midnight, ClassicAppearance.CINEMA, ThemeManager.AccentId.CRIMSON, Backdrop.CALM, 0xFF090B12, 0xFFEF4444),
     ARCTIC(R.string.pack_arctic, ClassicAppearance.GLASS, ThemeManager.AccentId.CYAN, Backdrop.LIVING_SKY, 0xFF10304A, 0xFFAFC0FF),
     IRIS(R.string.pack_iris, ClassicAppearance.GLASS, ThemeManager.AccentId.PURPLE, Backdrop.LIVING_SKY, 0xFF1D1636, 0xFFBC9DFA),
-    MONO(R.string.pack_mono, ClassicAppearance.PURE, ThemeManager.AccentId.WHITE, Backdrop.CALM, 0xFF101217, 0xFFE8EAF0);
+    MONO(R.string.pack_mono, ClassicAppearance.PURE, ThemeManager.AccentId.WHITE, Backdrop.CALM, 0xFF101217, 0xFFE8EAF0),
+    OLED(R.string.pack_oled, ClassicAppearance.NOIR, ThemeManager.AccentId.WHITE, Backdrop.CALM, 0xFF000000, 0xFF2A2A2E),
+    GOLDEN(R.string.pack_golden, ClassicAppearance.SUNSET, ThemeManager.AccentId.AMBER, Backdrop.LIVING_SKY, 0xFF3D2419, 0xFFFF9F5A),
+    SYNTH(R.string.pack_synth, ClassicAppearance.NEON, ThemeManager.AccentId.PINK, Backdrop.LIVING_SKY, 0xFF0A0614, 0xFFFF4FD8);
 
     fun matches(d: SetupDraft) = d.mode == mode && d.accent == accent && d.backdrop == backdrop
 }

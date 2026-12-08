@@ -64,6 +64,7 @@ class ContentItemAdapter(
     override fun onViewRecycled(holder: ItemViewHolder) { holder.recycle(); super.onViewRecycled(holder) }
 
     fun updateThemeColor(color: Int) = visibleHolders { it.updateFocusColors(color) }
+    fun updateAppearance() = visibleHolders { it.applyAppearance(); it.updateFocusColors(themeManager.currentAccentColor.value) }
     fun updateUiPreferences(newPosterSize: TvUiPreferences.PosterSize, newAnimationsEnabled: Boolean) {
         if (posterSize == newPosterSize && animationsEnabled == newAnimationsEnabled) return
         posterSize = newPosterSize
@@ -82,9 +83,28 @@ class ContentItemAdapter(
         private var boundPoster: String? = null
         private var boundId: String? = null
         private var shortcut: RemoteShortcutManager? = null
+        private var lastAppliedHeightPx = -1
+        private var lastAppliedPosterSize: TvUiPreferences.PosterSize? = null
+        private var lastStrokeColor = Int.MIN_VALUE
+        private var lastStrokeWidth = -1
+        private var lastProgressTintColor = Int.MIN_VALUE
+        private var lastAppearance: com.mo.moplayer.ui.common.design.ClassicAppearance? = null
+
+        /** Card fill, corner and resting edge come from the look, so each theme reads differently. */
+        fun applyAppearance() {
+            val look = themeManager.appearance.value
+            if (look == lastAppearance) return
+            lastAppearance = look
+            lastStrokeColor = Int.MIN_VALUE
+            // Keep text contrast over a bright sky: never let the fill drop below ~90% opacity.
+            val alpha = maxOf(android.graphics.Color.alpha(look.cardBackground), 0xE6)
+            binding.root.setCardBackgroundColor(ColorUtils.setAlphaComponent(look.cardBackground, alpha))
+            binding.root.radius = (look.panelCornerDp * 0.7f).coerceIn(6f, 18f) * density
+        }
 
         fun bind(item: ContentItem, @Suppress("UNUSED_PARAMETER") position: Int) {
             applyMetrics()
+            applyAppearance()
             binding.tvTitle.text = item.title.ifBlank { binding.root.context.getString(R.string.unknown_title) }
             binding.root.contentDescription = binding.tvTitle.text
             val progress = item.progress ?: 0
@@ -97,11 +117,12 @@ class ContentItemAdapter(
                 if (GlideHelper.isValidContextForGlide(binding.ivPoster.context)) {
                     Glide.with(binding.ivPoster).clear(binding.ivPoster)
                     val width = (112 * density).roundToInt().coerceIn(112, 320)
+                    val placeholder = PosterPlaceholderDrawable(item.title)
                     Glide.with(binding.ivPoster).load(item.posterUrl)
                         .override(width, width * 3 / 2).centerCrop().dontAnimate()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
-                        .placeholder(PosterPlaceholderDrawable(item.title))
-                        .error(PosterPlaceholderDrawable(item.title))
+                        .placeholder(placeholder)
+                        .error(placeholder)
                         .into(binding.ivPoster)
                 }
             }
@@ -131,14 +152,23 @@ class ContentItemAdapter(
         }
 
         fun applyMetrics() {
+            val heightPx = cardHeightPx.takeIf { it > 0 } ?: (72 * density).roundToInt()
+            if (lastAppliedHeightPx == heightPx && lastAppliedPosterSize == posterSize) return
+            lastAppliedHeightPx = heightPx
+            lastAppliedPosterSize = posterSize
             val width = when (posterSize) {
                 TvUiPreferences.PosterSize.SMALL -> 176
                 TvUiPreferences.PosterSize.MEDIUM -> 192
                 TvUiPreferences.PosterSize.LARGE -> 208
             }
-            val heightPx = cardHeightPx.takeIf { it > 0 } ?: (72 * density).roundToInt()
             val posterLayout = heightPx >= 96 * density
-            val widthPx = if (posterLayout) (heightPx * width / 240f).roundToInt() else (width * density).roundToInt()
+            // Tall shelves are true 2:3 posters; the poster-size setting nudges their width.
+            val posterRatio = when (posterSize) {
+                TvUiPreferences.PosterSize.SMALL -> 0.62f
+                TvUiPreferences.PosterSize.MEDIUM -> 0.667f
+                TvUiPreferences.PosterSize.LARGE -> 0.72f
+            }
+            val widthPx = if (posterLayout) (heightPx * posterRatio).roundToInt() else (width * density).roundToInt()
             val cardParams = binding.root.layoutParams
             if (cardParams.width != widthPx || cardParams.height != heightPx) {
                 cardParams.width = widthPx
@@ -161,7 +191,9 @@ class ContentItemAdapter(
             }
             val verticalPad = if (heightPx < (56 * density).roundToInt()) (3 * density).roundToInt() else (6 * density).roundToInt()
             val horizontalPad = (10 * density).roundToInt()
-            binding.tvTitle.setPadding(horizontalPad, verticalPad, horizontalPad, verticalPad)
+            if (binding.tvTitle.paddingLeft != horizontalPad || binding.tvTitle.paddingTop != verticalPad) {
+                binding.tvTitle.setPadding(horizontalPad, verticalPad, horizontalPad, verticalPad)
+            }
             binding.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (posterSize == TvUiPreferences.PosterSize.LARGE) 13.5f else 13f)
         }
 
@@ -172,14 +204,29 @@ class ContentItemAdapter(
                 binding.root.animate().cancel()
                 binding.root.alpha = 1f
                 binding.root.scaleX = 1f; binding.root.scaleY = 1f; binding.root.translationY = 0f
+                binding.root.rotationX = 0f
+                binding.root.rotationY = 0f
                 binding.root.elevation = 0f
             }
         }
 
         fun updateFocusColors(color: Int) {
-            binding.root.strokeColor = if (binding.root.hasFocus()) color else ColorUtils.setAlphaComponent(color, 45)
-            binding.root.strokeWidth = ((if (binding.root.hasFocus()) 2f else 1f) * density).roundToInt()
-            binding.progressWatch.progressTintList = ColorStateList.valueOf(color)
+            val focused = binding.root.hasFocus()
+            val restingAlpha = (themeManager.appearance.value.panelBorderAlpha * 160).roundToInt().coerceIn(24, 110)
+            val targetStrokeColor = if (focused) color else ColorUtils.setAlphaComponent(color, restingAlpha)
+            val targetStrokeWidth = ((if (focused) 2f else 1f) * density).roundToInt()
+            if (lastStrokeColor != targetStrokeColor) {
+                lastStrokeColor = targetStrokeColor
+                binding.root.strokeColor = targetStrokeColor
+            }
+            if (lastStrokeWidth != targetStrokeWidth) {
+                lastStrokeWidth = targetStrokeWidth
+                binding.root.strokeWidth = targetStrokeWidth
+            }
+            if (lastProgressTintColor != color) {
+                lastProgressTintColor = color
+                binding.progressWatch.progressTintList = ColorStateList.valueOf(color)
+            }
         }
 
         fun recycle() {

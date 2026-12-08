@@ -6,15 +6,15 @@ out of scope here. Read `apps/moplayer-android/AGENTS.md` before editing; it hol
 binding engineering rules. This file is the product plan: where 3.0 stands, what is next,
 and how to verify it.
 
-Last updated: 2026-12-08. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
-release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
-`supabase/migrations/20261206120000_moplayer_classic_300_release.sql`), website fallback in
-`packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
-kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
+Last updated: 2026-12-08. **Classic 3.1.0 / code 38 is the public sideload release.**
+The [GitHub release](https://github.com/moalfarras-sys/Mohammad-alfarras/releases/tag/moplayer-android-3.1.0)
+hosts the signed universal, arm64-v8a and armeabi-v7a APKs. Migration
+`supabase/migrations/20261208071224_moplayer_classic_310_release.sql` publishes
+the Classic release row and the three assets. The previous 3.0.0 build 34 remains
+available in its GitHub release for recovery. The Android changes merged through PR #95.
 
-**3.1.0 / code 38 is the latest development build on branch `fix/classic-3.0.1-live-perf`**
-(PR #95, not yet released). It fixes the field reports "Live does not play, the app freezes, it is
-slow", and adds new looks and the living screensaver:
+Build 38 fixes live playback, updates the library and player, and adds new
+appearances and the living screensaver.
 
 - Live crash: upstream LibVLC 3.6+ is built with assertions, and
   `demux/adaptive/playlist/SegmentList.cpp` `assert(duration)` aborts the whole app when a
@@ -60,7 +60,7 @@ like a complete entertainment system, not a list of settings:
 
 ### Design continuation, December 7, 2026
 
-The local 3.1.0 worktree extends the seven appearances across Home, the libraries,
+Classic 3.1.0 extends the seven appearances across Home, the libraries,
 Live TV, the guide, Archive, Search, Favorites, Settings, Login and QR activation.
 The existing surface helpers carry a shared palette, edge treatment and remote
 focus states through those screens. Cinema and Noir also use featured artwork
@@ -98,6 +98,10 @@ and Favorite visible and hides the empty synopsis and metadata separators.
 The signed in-place update passed that check on the TCL. MPEG-TS and HLS
 test patterns moved on the physical display. HLS frames also advanced in
 SurfaceFlinger while the ADB capture showed a black video surface.
+A signed update from the public 3.0.0 APK to build 38 preserved the active
+source and the test library on both emulators. The phone retained its Arabic
+interface. All four Classic device jobs passed on GitHub Actions, covering the
+TV and phone across Play and sideload test builds.
 
 #### Design stages
 
@@ -156,8 +160,8 @@ P0 — correctness on real devices
 
 1. Keep the full instrumentation suite green on the TV emulator (56 tests) after every change.
 2. Re-measure Home navigation frames on the TCL TV after each visual change
-   (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). Last: median 22 ms,
-   p90 44 ms.
+   (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). The signed
+   build 37 measured 17 ms median and 31 ms at the 90th percentile.
 3. Keep both Classic API 36 TV jobs on the tested Lavapipe mode. The SwiftShader
    emulator process ended with a segmentation fault after two tests in both
    Classic TV jobs on [December 8](https://github.com/moalfarras-sys/Mohammad-alfarras/actions/runs/48000739661).

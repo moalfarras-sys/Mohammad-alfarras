@@ -95,6 +95,9 @@ percentile was 31 ms in both runs.
 Build 38 incorporates one more detail-screen fix from the physical tour.
 When the provider supplies a title and poster alone, the screen keeps Play
 and Favorite visible and hides the empty synopsis and metadata separators.
+The signed in-place update passed that check on the TCL. MPEG-TS and HLS
+test patterns moved on the physical display. HLS frames also advanced in
+SurfaceFlinger while the ADB capture showed a black video surface.
 
 #### Design stages
 
@@ -151,20 +154,16 @@ Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; N
 
 P0 — correctness on real devices
 
-1. Keep the full instrumentation suite green on the TV emulator (51 tests) after every change.
+1. Keep the full instrumentation suite green on the TV emulator (56 tests) after every change.
 2. Re-measure Home navigation frames on the TCL TV after each visual change
    (`adb shell dumpsys gfxinfo com.mo.moplayer` around a D-pad sweep). Last: median 22 ms,
    p90 44 ms.
-3. **CI: the Android TV API 36 jobs die in the Living Sky visual tests.** Since
-   2026-12-06 the SwiftShader emulator in "Native App Quality" disappears about 10 s into
-   `ClassicHomeVisualTest` (or `ClassicLoginVisualTest`); `main`'s unchanged code fails the
-   same way, while the same jobs passed the night before. The uploaded
-   `classic-logcat-36.txt` just stops: no app exception, ANR or low-memory kill. Pro passes
-   on the same emulator and every real-GPU run passes (51/51), so the emulator's software
-   renderer is crashing on a live sky scene that depends on the runner's real time and
-   weather (night runs passed, morning runs fail). `-gpu swiftshader_indirect` did not
-   help. Fix by making CI scenes deterministic, e.g. a test runner that pins weather and
-   uses the STATIC sky when the GLES renderer is SwiftShader, then require these jobs again.
+3. Keep both Classic API 36 TV jobs on the tested Lavapipe mode. The SwiftShader
+   emulator process ended with a segmentation fault after two tests in both
+   Classic TV jobs on [December 8](https://github.com/moalfarras-sys/Mohammad-alfarras/actions/runs/48000739661).
+   A headless 1080p API 36 TV emulator completed all 56 sideload tests locally
+   with `-gpu lavapipe`, including the Home and Login visual tests.
+   [Android Emulator graphics modes](https://developer.android.com/studio/run/emulator-acceleration)
 
 P1 — the user-visible plan
 

@@ -17,6 +17,11 @@ case "$distribution" in
 esac
 sdk="${ANDROID_HOME:?ANDROID_HOME required}"
 image="system-images;android-${api};${target};x86_64"
+gpu=swiftshader
+# The Classic Home and Login visual tests can crash the API 36 TV emulator in SwiftShader mode.
+if [[ "$product" == classic && "$api" == 36 && "$target" == android-tv ]]; then
+  gpu=lavapipe
+fi
 serial=emulator-5554
 name="${product}-${distribution}-qa-${api}"
 log="${RUNNER_TEMP:-/tmp}/${product}-emulator-${api}.log"
@@ -31,7 +36,8 @@ mkdir -p "$ANDROID_AVD_HOME"
 "$sdk/cmdline-tools/latest/bin/sdkmanager" emulator "$image"
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force --name "$name" --package "$image" --device "$device" --path "$ANDROID_AVD_HOME/$name.avd"
 "$sdk/platform-tools/adb" start-server
-"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2048 > "$log" 2>&1 &
+echo "Starting $name with -gpu $gpu"
+"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -gpu "$gpu" -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 2048 > "$log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   if [[ -n "$logcat_pid" ]]; then kill "$logcat_pid" >/dev/null 2>&1 || true; fi

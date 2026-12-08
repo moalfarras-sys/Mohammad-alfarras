@@ -64,7 +64,7 @@
                     android:nextFocusLeft="@id/btnBack"
                     android:paddingStart="@dimen/spacing_md"
                     android:paddingTop="8dp"
-                    android:paddingEnd="48dp"
+                    android:paddingEnd="58dp"
                     android:paddingBottom="8dp"
                     android:textColor="@color/htc_text_primary"
                     android:textColorHint="@color/htc_text_tertiary"
@@ -73,10 +73,10 @@
 
                 <ImageButton
                     android:id="@+id/btnClearSearch"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="end|center_vertical"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="4dp"
                     android:background="@drawable/selector_tv_button"
                     android:contentDescription="@string/search_clear"
                     android:focusable="true"
@@ -236,12 +236,14 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="120dp"
-                android:layout_height="120dp"
-                android:alpha="0.5"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_premium_clean_panel"
+                android:importantForAccessibility="no"
+                android:padding="16dp"
                 android:src="@drawable/ic_search"
-                app:tint="@color/htc_text_tertiary"
-                tools:ignore="ContentDescription" />
+                android:tag="appearance_card"
+                app:tint="@color/htc_text_secondary" />
 
             <TextView
                 android:id="@+id/tvEmptyTitle"
@@ -249,8 +251,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_md"
                 android:text="@string/search_empty_title"
-                android:textColor="@color/htc_text_secondary"
-                android:textSize="18sp" />
+                android:fontFamily="@font/ui_display_bold"
+                android:textColor="@color/htc_text_primary"
+                android:textSize="22sp" />
 
             <TextView
                 android:id="@+id/tvEmptySubtitle"
@@ -258,7 +261,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_xs"
                 android:text="@string/search_empty_subtitle"
-                android:textColor="@color/htc_text_tertiary"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/htc_text_secondary"
                 android:textSize="14sp" />
 
             <!-- Recent searches: remote-friendly chips that re-run a past query. -->

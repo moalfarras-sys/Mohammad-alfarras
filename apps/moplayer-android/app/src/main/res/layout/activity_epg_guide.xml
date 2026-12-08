@@ -28,10 +28,14 @@
 
         <!-- ===== Header ===== -->
         <LinearLayout
+            android:id="@+id/guideHeader"
             android:layout_width="match_parent"
             android:layout_height="@dimen/epg_header_height"
+            android:background="@drawable/bg_premium_clean_panel"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:tag="appearance_panel">
 
             <ImageButton
                 android:id="@+id/btnBack"
@@ -58,7 +62,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:fontFamily="@font/ui_body_medium"
-                android:tag="accent_text"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/epg_guide_title"
                 android:textColor="@color/liquid_text_primary"
                 android:textSize="22sp"
@@ -101,7 +106,9 @@
                 android:layout_marginHorizontal="6dp"
                 android:fontFamily="@font/ui_body_medium"
                 android:gravity="center"
-                android:minWidth="148dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="174dp"
                 android:textColor="@color/liquid_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -132,7 +139,8 @@
                 android:text="@string/epg_jump_now"
                 android:textColor="@color/liquid_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:tag="living_control" />
 
             <TextView
                 android:id="@+id/tvGuideClock"

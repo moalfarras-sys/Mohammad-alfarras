@@ -343,6 +343,8 @@ class SearchActivity : BaseTvActivity() {
                 isClickable = true
                 textSize = 14f
                 maxLines = 1
+                minHeight = (48 * dp).toInt()
+                gravity = android.view.Gravity.CENTER_VERTICAL
                 setTextColor(getColor(R.color.htc_text_primary))
                 background = com.mo.moplayer.util.FocusStyleHelper.createChipBackground(this@SearchActivity, accent, appearance)
                 setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())

@@ -34,6 +34,7 @@ import com.bumptech.glide.Glide
 import com.mo.moplayer.BuildConfig
 import com.mo.moplayer.R
 import com.mo.moplayer.data.local.entity.ChannelEntity
+import com.mo.moplayer.data.local.entity.EpgEntity
 import com.mo.moplayer.data.local.entity.EpisodeEntity
 import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.data.repository.WatchHistoryRepository
@@ -237,6 +238,8 @@ class PlayerActivity : BaseTvActivity() {
     private var playbackRequested = true
     private var pausedForLifecycle = false
     private var liveSupportGeneration = 0L
+    private var airingProgram: EpgEntity? = null
+    private var upcomingProgram: EpgEntity? = null
     private lateinit var performanceTier: DevicePerformance.Tier
 
     // Live UI polish, touch lock, sleep timer & up-next episode state
@@ -2174,8 +2177,7 @@ class PlayerActivity : BaseTvActivity() {
     private fun loadLiveSupportData() {
         val request = ++liveSupportGeneration
         val requestedContentId = contentId
-        binding.tvPlaybackMeta.text = ""
-        binding.tvPlaybackMeta.isVisible = false
+        bindLiveProgram(null, null)
         activityScope.launch {
             val activeServer = repository.getActiveServerSync() ?: return@launch
             val current = repository.getChannelById(requestedContentId)
@@ -2185,7 +2187,7 @@ class PlayerActivity : BaseTvActivity() {
                 repository.getAllChannelsLimited(activeServer.id, 300).first()
             }
             val loadedIndex = loadedChannels.indexOfFirst { it.channelId == requestedContentId }
-            val currentChannel = loadedChannels.getOrNull(loadedIndex)
+            val currentChannel = loadedChannels.getOrNull(loadedIndex) ?: current
             val streamId = currentChannel?.streamId
             val currentProgram = streamId?.let { repository.getCurrentProgram(it, activeServer.id) }
             val nextProgram = streamId?.let { repository.getNextProgram(it, activeServer.id) }
@@ -2193,16 +2195,34 @@ class PlayerActivity : BaseTvActivity() {
             currentServerId = activeServer.id
             channelList = loadedChannels
             currentChannelIndex = loadedIndex
-            if (streamId != null) {
-                binding.tvCurrentProgram.text =
-                    getString(R.string.player_epg_now_format, currentProgram?.title ?: title)
-                binding.tvNextProgram.text =
-                    getString(R.string.player_epg_next_format, nextProgram?.title ?: getString(R.string.player_epg_no_upcoming))
-                val programTitle = currentProgram?.title?.takeIf { it.isNotBlank() }
-                binding.tvPlaybackMeta.text = programTitle.orEmpty()
-                binding.tvPlaybackMeta.isVisible = programTitle != null
-            }
+            bindLiveProgram(currentProgram, nextProgram)
             populateChannelDrawer()
+        }
+    }
+
+    private fun bindLiveProgram(current: EpgEntity?, next: EpgEntity?) {
+        airingProgram = current
+        upcomingProgram = next
+        val nowTitle = current?.title?.takeIf(String::isNotBlank)
+        val nextTitle = next?.title?.takeIf(String::isNotBlank)
+        binding.tvCurrentProgram.text = getString(R.string.player_epg_now_format, nowTitle ?: title)
+        binding.tvNextProgram.text =
+            getString(R.string.player_epg_next_format, nextTitle ?: getString(R.string.player_epg_no_upcoming))
+        binding.tvPlaybackMeta.text = if (nowTitle == null) "" else binding.tvCurrentProgram.text
+        binding.tvPlaybackMeta.isVisible = nowTitle != null
+        binding.liveProgramProgress.isVisible = nowTitle != null && current?.isCurrentlyAiring() == true
+        binding.liveProgramProgress.progress = current?.getProgressPercentage() ?: 0
+        binding.tvUpcomingProgram.text = if (nextTitle == null) "" else binding.tvNextProgram.text
+        binding.tvUpcomingProgram.isVisible = nextTitle != null
+    }
+
+    private fun updateLiveProgramProgress() {
+        val now = System.currentTimeMillis()
+        val current = airingProgram
+        if ((current != null && now >= current.endTime) || upcomingProgram?.let { now >= it.startTime } == true) {
+            loadLiveSupportData()
+        } else if (controlsVisible && binding.liveProgramProgress.isVisible) {
+            binding.liveProgramProgress.progress = current?.getProgressPercentage() ?: 0
         }
     }
 
@@ -2311,6 +2331,7 @@ class PlayerActivity : BaseTvActivity() {
             return
         }
         controlsVisible = true
+        if (isLiveStream) updateLiveProgramProgress()
         binding.topScrim.visibility = View.VISIBLE
         binding.bottomScrim.visibility = View.VISIBLE
         binding.topControlsBar.visibility = View.VISIBLE
@@ -2419,7 +2440,9 @@ class PlayerActivity : BaseTvActivity() {
 
     private val progressRunnable = object : Runnable {
         override fun run() {
-            if (!seeking) {
+            if (isLiveStream) {
+                updateLiveProgramProgress()
+            } else if (!seeking) {
                 updateProgress()
                 updateDuration()
             }

@@ -5,18 +5,25 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.mo.moplayer.data.local.MoPlayerDatabase
+import com.mo.moplayer.data.local.entity.EpgEntity
+import com.mo.moplayer.data.repository.IptvRepository
 import com.mo.moplayer.ui.player.PlayerActivity
 import com.mo.moplayer.util.DisplayScale
 import com.mo.moplayer.util.PlayerPreferences
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import org.junit.Assert.assertEquals
 
 /**
  * Visual QA for the Classic player chrome over real decoded video. The fixture is a local,
@@ -38,6 +45,13 @@ class ClassicPlayerVisualTest {
         source.copyTo(video, overwrite = true)
         val preferences = PlayerPreferences(context)
         val previousEngine = runBlocking { preferences.getPlayerType() }
+        val repository = (context.applicationContext as MoPlayerApp).iptvRepository
+        val database = IptvRepository::class.java.getDeclaredField("database").run {
+            isAccessible = true
+            get(repository) as MoPlayerDatabase
+        }
+        val previousServer = runBlocking { repository.getActiveServerSync()?.id }
+        var fixtureServer: Long? = null
         instrumentation.setInTouchMode(false)
         try {
             runBlocking { preferences.setPlayerType(args.getString("engine")?.toIntOrNull() ?: PlayerPreferences.PLAYER_INTERNAL_EXOPLAYER) }
@@ -51,9 +65,37 @@ class ClassicPlayerVisualTest {
                 SystemClock.sleep(7_000)
                 capture("$language-movie-clean", 200)
             }
-            launch(video, "CHANNEL", "MoPlayer Live 1", null).use { scenario ->
+            val channel = runBlocking {
+                val server = requireNotNull(repository.importM3uPlaylist(
+                    "#EXTM3U\n#EXTINF:-1,MoPlayer Live 1\nhttp://127.0.0.1:18820/live/1.m3u8",
+                    "Player guide fixture"
+                ).data)
+                fixtureServer = server
+                repository.setActiveServer(server)
+                repository.getAllChannelsLimited(server, 1).first().single().also { row ->
+                    val now = System.currentTimeMillis()
+                    val current = EpgEntity(
+                        "${row.channelId}-now", row.channelId, row.streamId, server,
+                        title = "The Long Coast", startTime = now - 60_000, endTime = now + 60_000
+                    )
+                    database.epgDao().insertAll(listOf(
+                        current,
+                        current.copy(id = "${row.channelId}-next", title = "Northern Glow",
+                            startTime = current.endTime, endTime = current.endTime + 120_000)
+                    ))
+                }
+            }
+            launch(video, "CHANNEL", channel.name, null, channel.channelId).use { scenario ->
                 waitForVideo(scenario)
                 revealControls(scenario)
+                scenario.onActivity { activity ->
+                    assertEquals(activity.getString(R.string.player_epg_now_format, "The Long Coast"),
+                        activity.findViewById<TextView>(R.id.tvPlaybackMeta).text.toString())
+                    assertEquals(activity.getString(R.string.player_epg_next_format, "Northern Glow"),
+                        activity.findViewById<TextView>(R.id.tvUpcomingProgram).text.toString())
+                    val progress = activity.findViewById<ProgressBar>(R.id.liveProgramProgress)
+                    assertTrue("On-air program progress is visible and time-based", progress.isShown && progress.progress in 1..99)
+                }
                 capture("$language-live-controls", 900)
             }
             launch(File(context.cacheDir, "missing-classic-fixture.mp4"), "MOVIE", "Missing stream", null).use {
@@ -63,11 +105,9 @@ class ClassicPlayerVisualTest {
         } finally {
             // The player saves progress for these fixture titles; never leave them in Continue watching.
             runBlocking {
-                val db = com.mo.moplayer.data.repository.IptvRepository::class.java.getDeclaredField("database").run {
-                    isAccessible = true
-                    get((context.applicationContext as MoPlayerApp).iptvRepository) as com.mo.moplayer.data.local.MoPlayerDatabase
-                }
-                for (type in listOf("MOVIE", "CHANNEL")) db.watchHistoryDao().deleteByContentId("classic-visual-$type")
+                database.watchHistoryDao().deleteByContentId("classic-visual-MOVIE")
+                fixtureServer?.let { repository.deleteServer(it) }
+                previousServer?.let { repository.setActiveServer(it) }
             }
             runBlocking { preferences.setPlayerType(previousEngine) }
             DisplayScale.setLanguage(context, previousLanguage)
@@ -75,13 +115,13 @@ class ClassicPlayerVisualTest {
         }
     }
 
-    private fun launch(file: File, type: String, title: String, subtitle: String?): ActivityScenario<PlayerActivity> {
+    private fun launch(file: File, type: String, title: String, subtitle: String?, contentId: String = "classic-visual-$type"): ActivityScenario<PlayerActivity> {
         val intent = Intent(context, PlayerActivity::class.java)
             .putExtra(PlayerActivity.EXTRA_STREAM_URL, android.net.Uri.fromFile(file).toString())
             .putExtra(PlayerActivity.EXTRA_TITLE, title)
             .putExtra(PlayerActivity.EXTRA_START_FROM_BEGINNING, true)
             .putExtra(PlayerActivity.EXTRA_TYPE, type)
-            .putExtra(PlayerActivity.EXTRA_CONTENT_ID, "classic-visual-$type")
+            .putExtra(PlayerActivity.EXTRA_CONTENT_ID, contentId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         if (subtitle != null) intent.putExtra(PlayerActivity.EXTRA_SERIES_NAME, subtitle)
         return ActivityScenario.launch(intent)

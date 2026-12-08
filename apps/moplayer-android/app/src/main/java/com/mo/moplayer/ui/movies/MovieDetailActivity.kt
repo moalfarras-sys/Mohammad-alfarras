@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.core.view.isVisible
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.mo.moplayer.R
@@ -156,65 +157,41 @@ class MovieDetailActivity : BaseTvActivity() {
     private fun displayMovie(movie: MovieEntity) {
         binding.tvTitle.text = movie.name
 
-        // Year
-        movie.releaseDate?.let { date ->
-            val year = date.take(4)
-            if (year.isNotEmpty()) {
-                binding.tvYear.text = year
-            }
-        }
+        val year = movie.releaseDate?.trim()?.take(4)?.takeIf(String::isNotBlank)
+            ?: movie.year?.takeIf(String::isNotBlank)
+        val duration = movie.durationSeconds?.takeIf { it > 0 }?.let { seconds ->
+            val hours = seconds / 3600
+            val minutes = (seconds % 3600) / 60
+            if (hours > 0) getString(R.string.duration_hours_minutes_short, hours, minutes)
+            else getString(R.string.duration_minutes_short, minutes)
+        } ?: movie.duration?.takeIf(String::isNotBlank)
+        val genre = movie.genre?.takeIf(String::isNotBlank)
+        binding.tvYear.text = year
+        binding.tvYear.isVisible = year != null
+        binding.tvDuration.text = duration
+        binding.tvDuration.isVisible = duration != null
+        binding.tvGenre.text = genre
+        binding.tvGenre.isVisible = genre != null
+        binding.movieYearSeparator.isVisible = year != null && (duration != null || genre != null)
+        binding.movieDurationSeparator.isVisible = duration != null && genre != null
+        binding.movieMetadata.isVisible = year != null || duration != null || genre != null
 
-        // Duration
-        movie.durationSeconds?.let { seconds ->
-            if (seconds > 0) {
-                val hours = seconds / 3600
-                val minutes = (seconds % 3600) / 60
-                binding.tvDuration.text = if (hours > 0) {
-                    getString(R.string.duration_hours_minutes_short, hours, minutes)
-                } else {
-                    getString(R.string.duration_minutes_short, minutes)
-                }
-            }
-        } ?: movie.duration?.let { durationStr ->
-            if (durationStr.isNotEmpty()) {
-                binding.tvDuration.text = durationStr
-            }
-        }
-
-        // Genre
-        movie.genre?.let { genre ->
-            if (genre.isNotEmpty()) {
-                binding.tvGenre.text = genre
-            }
-        }
-
-        // Plot
-        movie.plot?.let { plot ->
-            if (plot.isNotEmpty()) {
-                binding.tvPlot.text = plot
-            }
-        }
+        val plot = movie.plot?.takeIf(String::isNotBlank)
+        val director = movie.director?.takeIf(String::isNotBlank)
+        val cast = movie.cast?.takeIf(String::isNotBlank)
+        binding.tvPlot.text = plot
+        binding.tvPlot.isVisible = plot != null
+        binding.tvDirector.text = director?.let { getString(R.string.preview_director, it) }
+        binding.tvDirector.isVisible = director != null
+        binding.tvCast.text = cast?.let { getString(R.string.preview_cast, it) }
+        binding.tvCast.isVisible = cast != null
+        binding.movieCredits.isVisible = director != null || cast != null
+        binding.movieInfoScroll.isVisible = plot != null || binding.movieCredits.isVisible
 
         // Providers send 0 when they have no rating; hide the badge instead of an empty "★ /10".
         val rating = movie.rating?.takeIf { it > 0 }
         (binding.tvRating.parent as? View)?.visibility = if (rating != null) View.VISIBLE else View.GONE
         rating?.let { binding.tvRating.text = String.format(Locale.ROOT, "%.1f", it) }
-
-        // Director
-        movie.director?.let { director ->
-            if (director.isNotEmpty()) {
-                binding.tvDirector.text = getString(R.string.preview_director, director)
-                binding.tvDirector.visibility = View.VISIBLE
-            }
-        }
-
-        // Cast
-        movie.cast?.let { cast ->
-            if (cast.isNotEmpty()) {
-                binding.tvCast.text = getString(R.string.preview_cast, cast)
-                binding.tvCast.visibility = View.VISIBLE
-            }
-        }
 
         // Load poster; without artwork Glide shows the branded cover (a null model uses error()).
         if (com.mo.moplayer.util.GlideHelper.isValidContextForGlide(this)) {

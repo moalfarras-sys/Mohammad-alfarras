@@ -71,9 +71,15 @@ class ClassicSurfaceVisualTest {
         val movie = runBlocking { repository.getRecentlyAddedMovies(source, 1).first().first() }.copy(
             name = title, plot = plot, cast = "Local QA cast • " + title, director = "Local QA", genre = "Drama • دراما", year = "2026", duration = "120 min", rating = 8.5,
             youtubeTrailer = "local-qa-trailer")
+        val movieWithoutMetadata = movie.copy(
+            movieId = "${movie.movieId}_no_metadata", name = "MoPlayer local QA without metadata",
+            plot = null, cast = null, director = null, genre = null, year = null, releaseDate = null,
+            duration = null, durationSeconds = 0, rating = 0.0, youtubeTrailer = null
+        )
         val series = SeriesEntity("${source}_surface_series", source, 1, title, art, plot = plot, genre = "Drama", rating = 8.4)
         runBlocking {
             db.movieDao().updateMovie(movie)
+            db.movieDao().insertMovies(listOf(movieWithoutMetadata))
             db.movieDao().insertMovies((1..17).map { movie.copy(movieId = "${movie.movieId}_$it", name = "$it • $title") })
             db.seriesDao().insertSeries((1..11).map { series.copy(seriesId = "${series.seriesId}_$it", name = "$it • $title") })
             db.watchHistoryDao().insertOrUpdate(WatchHistoryEntity("${movie.movieId}_MOVIE", movie.movieId, "MOVIE", title, art, 60_000, 120_000, false))
@@ -97,6 +103,8 @@ class ClassicSurfaceVisualTest {
             Screen("live", Intent(context, LiveTvActivity::class.java), R.id.btnOpenGuide),
             Screen("archive", Intent(context, ArchiveActivity::class.java), R.id.btnBack),
             Screen("movie-detail", Intent(context, MovieDetailActivity::class.java).putExtra("movie_id", movie.movieId), R.id.btnPlay),
+            Screen("movie-detail-empty", Intent(context, MovieDetailActivity::class.java)
+                .putExtra("movie_id", movieWithoutMetadata.movieId), R.id.btnPlay),
             Screen("series-detail", Intent(context, SeriesDetailActivity::class.java).putExtra("series_id", series.seriesId), R.id.rvSeasons))
         screens += listOf(
             Screen("movies-rows", Intent(context, MoviesActivity::class.java), R.id.rvMovies, wide = true),
@@ -183,6 +191,10 @@ class ClassicSurfaceVisualTest {
                                 }
                                 val synopsis = activity.findViewById<View>(R.id.movieInfoScroll)
                                 assertTrue("Long descriptions must scroll above pinned actions", synopsis.height > 0 && synopsis.canScrollVertically(1))
+                            }
+                            if (screen.name == "movie-detail-empty") {
+                                assertEquals(View.GONE, activity.findViewById<View>(R.id.movieMetadata).visibility)
+                                assertEquals(View.GONE, activity.findViewById<View>(R.id.movieInfoScroll).visibility)
                             }
                             if (screen.name == "series-detail" &&
                                 (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {

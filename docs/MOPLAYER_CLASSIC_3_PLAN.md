@@ -6,14 +6,14 @@ out of scope here. Read `apps/moplayer-android/AGENTS.md` before editing; it hol
 binding engineering rules. This file is the product plan: where 3.0 stands, what is next,
 and how to verify it.
 
-Last updated: 2026-12-07. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
+Last updated: 2026-12-08. **Classic 3.0.0 / code 34 is the public sideload release**: GitHub
 release `moplayer-android-3.0.0`, Supabase rows `moplayer-3.0.0` (migration
 `supabase/migrations/20261206120000_moplayer_classic_300_release.sql`), website fallback in
 `packages/shared/src/app-releases.ts`. It was not uploaded to Google Play. Old branches are
 kept as `archive/*` tags; start new work from `main` and bump `versionCode` past 34.
 
-**3.1.0 / code 36 is on branch `fix/classic-3.0.1-live-perf`** (PR #95, not yet released;
-it began as 3.0.1). It fixes the field reports "Live does not play, the app freezes, it is
+**3.1.0 / code 38 is the latest development build on branch `fix/classic-3.0.1-live-perf`**
+(PR #95, not yet released). It fixes the field reports "Live does not play, the app freezes, it is
 slow", and adds new looks and the living screensaver:
 
 - Live crash: upstream LibVLC 3.6+ is built with assertions, and
@@ -58,6 +58,60 @@ like a complete entertainment system, not a list of settings:
 - Real features only: no fake data, no buttons without behavior.
 - Runs on 2 GB ARMv7 TVs (API 24+): low tiers get calm, cached visuals automatically.
 
+### Design continuation, December 7, 2026
+
+The local 3.1.0 worktree extends the seven appearances across Home, the libraries,
+Live TV, the guide, Archive, Search, Favorites, Settings, Login and QR activation.
+The existing surface helpers carry a shared palette, edge treatment and remote
+focus states through those screens. Cinema and Noir also use featured artwork
+behind Home. A fitted shelf shows the resume row above the navigation dock, and
+the billboard follows the same selection as the spotlight. The movie detail
+screen keeps playback actions close to short descriptions and bounds the
+scrolling description on smaller screens. The full-screen live player shows
+the program in progress, its elapsed time and the next title when guide data
+is present.
+
+The Views layouts use the measured viewport and keep the TV focus outline
+visible while the viewer browses. These changes use the existing Android SDK
+and focus system. [Android TV focus](https://developer.android.com/design/ui/tv/guides/styles/focus-system)
+[Immersive lists](https://developer.android.com/design/ui/tv/guides/components/immersive-list)
+[Responsive Android Views](https://developer.android.com/develop/ui/views/layout/responsive-adaptive-design-with-views)
+
+The final local debug APK passed on Android 36 emulators for 1080p TV and a
+landscape phone. Each emulator passed the Home, screen layout, media fixture
+and screenshot suites, plus 20 regression tests. The phone touch pass opened
+the M3U setup form and selected the Movies search filter. Both distribution
+flavors passed 134 unit tests and Lint with zero errors.
+
+The signed ARMv7 build 37 updated build 36 in place on the TCL Smart TV Pro
+with Android 11. The APK digest matched the installed package and the
+existing Home library showed all three shelves. D-pad navigation reached
+Movies, Series, Favorites, Search, Settings and Live TV. The tour opened
+movie and series details and the program guide. A local MP4 played, paused
+and resumed with decoded frames visible. In the repeated dock sweep, the
+median frame time was 17 ms compared with 19 ms on build 36. The 90th
+percentile was 31 ms in both runs.
+
+Build 38 incorporates one more detail-screen fix from the physical tour.
+When the provider supplies a title and poster alone, the screen keeps Play
+and Favorite visible and hides the empty synopsis and metadata separators.
+
+#### Design stages
+
+1. Qualify the current screens on the TV and phone emulators in Arabic and English.
+   Walk the three Home lenses, browse and search, open details, start playback
+   and use Back to return to the same selection. Exercise the shorter landscape
+   phone viewport and each TV interface size.
+2. Refine the library and discovery flows with real catalog relationships.
+   Use the existing saved progress, favorites, season/episode and EPG data as
+   the basis for recommendations and useful empty states.
+3. Polish the active-source, playback and accessibility sections of Settings.
+   Keep existing stored choices, and make the common actions reachable directly
+   by touch and remote. Keep advanced controls reachable in their own section.
+4. Repeat the signed upgrade, remote tour and playback checks on the TCL after
+   later changes. Include sustained viewing, channel switching and background
+   transitions before public distribution.
+
 ## 2. Architecture map (where things live)
 
 | Area                    | Code                                                          | Notes                                                                                                              |
@@ -83,11 +137,11 @@ Legend: Done = redesigned and verified; Polish = works, visual/UX debt listed; N
 | Login                    | Done   | Large brand mark and wordmark, Living Sky. Optional: poster wall or city photo behind the sky when the provider is known.                                                                                                                                                                                 |
 | Activation (QR)          | Done   | —                                                                                                                                                                                                                                                                                                         |
 | Living setup             | Done   | Add "Profiles" when multi-profile lands.                                                                                                                                                                                                                                                                  |
-| Player                   | Done   | Live chrome should show now/next EPG with a progress bar when guide data exists; add a pause info card (title, plot, ends at).                                                                                                                                                                            |
+| Player                   | Done   | Live chrome shows now/next and elapsed program time when guide data exists. The remaining player design work is a pause info card for the title, plot and end time.                                                                                                                                                                            |
 | Live TV                  | Done   | Shares the library backdrop; the Arabic UI uses Latin digits everywhere (`DisplayScale.appLocale`, `ar-u-nu-latn`).                                                                                                                                                                                       |
 | EPG / Archive            | Done   | Guide shares the library backdrop; Archive grammar fixed.                                                                                                                                                                                                                                                 |
 | Movies / Series grids    | Done   | Titles without artwork get a branded gradient poster (`PosterPlaceholderDrawable`), not a clapperboard icon.                                                                                                                                                                                              |
-| Movie / Series details   | Polish | Branded cover instead of the clapperboard and no "0.0" rating badge are done. Long plots fill the panel; cap plot lines and add "More".                                                                                                                                                                   |
+| Movie / Series details   | Polish | Movie details keep the action group close to short plots and let long plots scroll. Series details still need a pass on the season and episode hierarchy.                                                                                                                                                                   |
 | Search                   | Done   | Keyboard waits for OK on TV; recent searches as chips. Next: suggestions from popular/new content.                                                                                                                                                                                                        |
 | Favorites                | Done   | Crash on open fixed; accent chips.                                                                                                                                                                                                                                                                        |
 | Settings                 | Polish | Codex grouped Interface and Player into cards; rail previews panels on focus. Next: merge "current server" and "saved servers" (the active server is listed twice), larger type (≥15 sp body on TV), move rarely used options (buffer, hardware acceleration, external player) under an "Advanced" group. |
@@ -116,8 +170,8 @@ P1 — the user-visible plan
 
 1. Settings simplification (see table). Use existing preference stores only.
 2. Settings: move rarely used options under an "Advanced" group.
-3. Player: live now/next and pause info card.
-4. Details: plot length control.
+3. Player: pause info card.
+4. Series details: refine the season and episode hierarchy.
 
 P2 — platform
 

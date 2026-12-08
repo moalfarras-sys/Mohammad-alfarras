@@ -139,7 +139,7 @@ class HomeChromeController(
     }
 
     override fun onResume(owner: LifecycleOwner) {
-        binding.livingSky.setHostRunning(true)
+        setSkyRunning(true)
         if (chromeInitialized) {
             startClockLoop()
             startWeatherRefreshLoop()
@@ -148,7 +148,7 @@ class HomeChromeController(
     }
 
     override fun onPause(owner: LifecycleOwner) {
-        binding.livingSky.setHostRunning(false)
+        setSkyRunning(false)
         clockHandler.removeCallbacks(clockRunnable)
         weatherUpdateHandler.removeCallbacks(weatherUpdateRunnable)
         if (chromeInitialized) {
@@ -442,7 +442,16 @@ class HomeChromeController(
         private set
 
     fun setSkyRunning(running: Boolean) {
-        binding.livingSky.setHostRunning(running)
+        skyRequested = running
+        binding.livingSky.setHostRunning(running && !billboardActive)
+    }
+
+    private var skyRequested = false
+    private var billboardActive = false
+
+    fun setBillboardActive(active: Boolean) {
+        billboardActive = active
+        binding.livingSky.setHostRunning(skyRequested && !active)
     }
 
     private fun startWeatherRefreshLoop() {

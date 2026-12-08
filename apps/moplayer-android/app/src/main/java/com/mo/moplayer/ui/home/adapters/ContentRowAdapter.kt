@@ -80,7 +80,10 @@ class ContentRowAdapter(
     fun updateAppearance() {
         recyclerView?.let { rv ->
             for (i in 0 until rv.childCount) {
-                (rv.getChildViewHolder(rv.getChildAt(i)) as? RowViewHolder)?.itemAdapter?.updateAppearance()
+                (rv.getChildViewHolder(rv.getChildAt(i)) as? RowViewHolder)?.let { holder ->
+                    holder.itemAdapter.updateAppearance()
+                    holder.refit()
+                }
             }
         }
     }
@@ -142,6 +145,13 @@ class ContentRowAdapter(
         private var lastFittedItemCount = -1
         private var lastMeasuredTitle: CharSequence? = null
         private var lastMeasuredTitleHeight = 0
+        private var lastTall: Boolean? = null
+
+        /** Forces the next fit, e.g. after the look switched between tall and compact cards. */
+        fun refit() {
+            lastViewportWidth = -1
+            fitInViewport()
+        }
 
         /** Budget against the real viewport and font metrics, including older phone insets. */
         fun fitInViewport() {
@@ -150,14 +160,17 @@ class ContentRowAdapter(
             if (available <= 0 || itemCount == 0) return
             val viewportWidth = viewport.width
             val titleText = binding.tvRowTitle.text
+            val tall = themeManager.appearance.value.homeStyle.tallCards
             if (
                 viewportWidth == lastViewportWidth &&
                 available == lastViewportHeight &&
                 itemCount == lastFittedItemCount &&
-                titleText == lastMeasuredTitle
+                titleText == lastMeasuredTitle &&
+                tall == lastTall
             ) {
                 return
             }
+            lastTall = tall
             val density = binding.root.resources.displayMetrics.density
             val titleMargins = binding.tvRowTitle.layoutParams as ViewGroup.MarginLayoutParams
             if (viewportWidth != lastViewportWidth || titleText != lastMeasuredTitle) {
@@ -174,10 +187,11 @@ class ContentRowAdapter(
             val heading = lastMeasuredTitleHeight + titleMargins.topMargin + titleMargins.bottomMargin
             val padding = binding.root.paddingTop + binding.root.paddingBottom
             val railPadding = binding.rvRowItems.paddingTop + binding.rvRowItems.paddingBottom
-            val preferred = (if (itemCount <= 2) 176 else 80).times(density).roundToInt()
-            // Keep all three shelves visible above the dock across interface sizes and older insets.
+            // Every shelf in a lens shares the viewport, including the resume row above the dock.
+            val preferred = (if (tall) 214 else if (itemCount <= 2) 176 else 80).times(density).roundToInt()
             val minimum = (28 * density).roundToInt() + railPadding
-            val rail = (available / itemCount - heading - padding).coerceIn(minimum.coerceAtMost(preferred), preferred)
+            val fit = available / itemCount - heading - padding
+            val rail = fit.coerceIn(minimum.coerceAtMost(preferred), preferred)
             if (binding.rvRowItems.layoutParams.height != rail) {
                 binding.rvRowItems.layoutParams = binding.rvRowItems.layoutParams.apply { height = rail }
             }

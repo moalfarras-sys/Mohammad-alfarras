@@ -168,7 +168,7 @@ class HomeViewModel @Inject constructor(
                                         ContentRow(
                                             id = "continue_watching",
                                             title = localized.getString(R.string.section_continue_watching),
-                                            items = continueWatching.map { it.toContentItem() },
+                                            items = withCatalogArtwork(continueWatching),
                                             type = ContentRowType.CONTINUE_WATCHING
                                         )
                                     } else null
@@ -625,6 +625,28 @@ class HomeViewModel @Inject constructor(
         streamUrl = streamUrl
     )
     
+    /**
+     * Playback started from some screens saves no poster with the progress. Fill the gap from the
+     * catalog (film poster, or the series cover for an episode) instead of showing an empty card.
+     */
+    private suspend fun withCatalogArtwork(history: List<WatchHistoryEntity>): List<ContentItem> {
+        val items = history.map { it.toContentItem() }
+        val missing = history.filter { it.posterUrl.isNullOrBlank() }
+        if (missing.isEmpty()) return items
+        val movieArt = runCatching {
+            repository.getMoviesByIds(missing.filter { it.type.equals("MOVIE", true) }.map { it.contentId })
+                .associate { it.movieId to (it.streamIcon?.takeIf(String::isNotBlank) ?: it.backdrop) }
+        }.getOrDefault(emptyMap())
+        val seriesArt = runCatching {
+            repository.getSeriesByIds(missing.mapNotNull { it.seriesId }.distinct())
+                .associate { it.seriesId to (it.cover?.takeIf(String::isNotBlank) ?: it.backdrop) }
+        }.getOrDefault(emptyMap())
+        return items.mapIndexed { i, item ->
+            if (!item.posterUrl.isNullOrBlank()) item
+            else item.copy(posterUrl = movieArt[history[i].contentId] ?: history[i].seriesId?.let { seriesArt[it] })
+        }
+    }
+
     private fun WatchHistoryEntity.toContentItem() = ContentItem(
         id = contentId,
         title = name,

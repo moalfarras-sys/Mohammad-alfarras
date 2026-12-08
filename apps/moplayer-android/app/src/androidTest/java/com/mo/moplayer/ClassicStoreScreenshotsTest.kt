@@ -174,6 +174,13 @@ class ClassicStoreScreenshotsTest {
                 runBlocking { theme.setAppearance(ClassicAppearance.NEON) }
                 SystemClock.sleep(2_500)
                 shot(device, language, "07-home-neon")
+                runBlocking { theme.setAppearance(ClassicAppearance.CINEMA) }
+                SystemClock.sleep(3_500)
+                shot(device, language, "09-home-cinema")
+                ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+                ClassicRemoteInput.press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+                SystemClock.sleep(2_000)
+                shot(device, language, "10-home-cinema-browse")
                 runBlocking { theme.setAppearance(ClassicAppearance.LIVING) }
             }
 
@@ -305,6 +312,7 @@ class ClassicStoreScreenshotsTest {
             scenario.onActivity { ok = it.hasWindowFocus() && ready(it) }
             if (!ok) SystemClock.sleep(100)
         }
+        if (!ok) shot("failure", "x", scenario.state.name)
         check(ok) { "Screen never became ready" }
     }
 

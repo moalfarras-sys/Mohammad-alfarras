@@ -1,13 +1,17 @@
 package com.mo.moplayer.ui.home.controllers
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.view.View
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DecodeFormat
@@ -33,103 +37,157 @@ class HomeBillboardController(
     private val layerA: ImageView,
     private val layerB: ImageView,
     private val scrim: View,
+    private val animationsEnabled: () -> Boolean,
     private val onActiveChanged: (Boolean) -> Unit
-) {
+) : DefaultLifecycleObserver {
+    private data class Artwork(val url: String, val wide: Boolean)
+
     private val low = DevicePerformance.isLow(activity)
+    private val requests = Glide.with(activity)
     private var active = false
+    private var started = false
+    private var look: ClassicAppearance? = null
     private var front: ImageView = layerA
-    private var shownUrl: String? = null
+    private var shown: Artwork? = null
+    private var desired: Artwork? = null
     private var pending: Job? = null
-    private var target: CustomTarget<Bitmap>? = null
-    private var backTarget: CustomTarget<Bitmap>? = null
+    private var inFlight: CustomTarget<Bitmap>? = null
+    private val layerTargets = mutableMapOf<ImageView, CustomTarget<Bitmap>>()
 
     val isActive: Boolean get() = active
 
     fun applyLook(look: ClassicAppearance) {
+        if (this.look == look) return
+        this.look = look
         val next = look.homeStyle == HomeStyle.BILLBOARD
-        scrim.background = scrimFor(look)
+        if (next) scrim.background = scrimFor(look)
         if (next == active) return
         active = next
         scrim.visibility = if (active) View.VISIBLE else View.GONE
-        if (!active) clear()
+        if (active) scheduleLoad() else clear()
         onActiveChanged(active)
     }
 
-    /** Called for every focused card; loads after the remote settles so fast scrolling stays light. */
-    fun onFocused(item: ContentItem?) {
-        if (!active || item == null) return
-        val wide = item.backdropUrl?.takeIf { it.isNotBlank() }
-        val url = wide ?: item.posterUrl?.takeIf { it.isNotBlank() } ?: return
-        if (url == shownUrl) return
-        pending?.cancel()
+    /** Loads the artwork once focus settles and cancels work owned by the previous title. */
+    fun showItem(item: ContentItem?) {
+        val backdrop = item?.backdropUrl?.takeIf(String::isNotBlank)
+        val next = backdrop?.let { Artwork(it, wide = true) }
+            ?: item?.posterUrl?.takeIf(String::isNotBlank)?.let { Artwork(it, wide = false) }
+        if (next == desired) return
+        desired = next
+        scheduleLoad()
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        started = true
+        scheduleLoad()
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        started = false
+        cancelPending()
+        settleLayers()
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        clear()
+    }
+
+    private fun scheduleLoad() {
+        cancelPending()
+        if (!active || !started || desired == shown) return
+        val artwork = desired
         pending = activity.lifecycleScope.launch {
             delay(if (low) 420L else 260L)
-            load(url, sharp = wide != null)
+            pending = null
+            if (artwork == null) clear() else load(artwork)
         }
     }
 
-    private fun load(url: String, sharp: Boolean) {
+    private fun load(artwork: Artwork) {
         if (!GlideHelper.isValidContextForGlide(activity)) return
+        settleLayers()
         val back = if (front === layerA) layerB else layerA
-        // Sharp backdrops at screen-ish size; posters as a tiny decode the GPU stretches into a wash.
         val (w, h) = when {
-            !sharp -> 96 to 54
+            !artwork.wide -> 96 to 54
             low -> 960 to 540
             else -> 1280 to 720
         }
-        backTarget?.let { Glide.with(activity).clear(it) }
         val next = object : CustomTarget<Bitmap>(w, h) {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                if (!active) return
+                if (!active || !started || desired != artwork || inFlight !== this) return
+                inFlight = null
+                layerTargets[back] = this
+                val old = front
+                front = back
+                shown = artwork
                 back.setImageBitmap(resource)
-                back.alpha = 0f
                 back.visibility = View.VISIBLE
-                back.bringToFront()
-                scrim.bringToFront()
-                // Keep Home's content above the stage layers.
-                (scrim.parent as? android.view.ViewGroup)?.let { parent ->
-                    val anchor = parent.indexOfChild(scrim)
-                    for (i in parent.childCount - 1 downTo 0) {
-                        val child = parent.getChildAt(i)
-                        if (child !== layerA && child !== layerB && child !== scrim && parent.indexOfChild(child) < anchor) Unit
-                    }
+                val opacity = if (artwork.wide) 1f else 0.75f
+                val animate = !low && animationsEnabled() &&
+                    (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
+                if (animate) {
+                    back.alpha = 0f
+                    old.animate().alpha(0f).setDuration(320L).start()
+                    back.animate().alpha(opacity).setDuration(320L)
+                        .withEndAction { if (front === back) clearLayer(old) }.start()
+                } else {
+                    back.alpha = opacity
+                    clearLayer(old)
                 }
-                back.animate().alpha(if (sharp) 1f else 0.85f).setDuration(if (low) 0L else 520L).withEndAction {
-                    val old = front
-                    old.visibility = View.GONE
-                    old.setImageDrawable(null)
-                    target?.let { Glide.with(activity).clear(it) }
-                    target = backTarget
-                    backTarget = null
-                    front = back
-                }.start()
-                shownUrl = url
             }
 
-            override fun onLoadCleared(placeholder: Drawable?) = Unit
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (inFlight !== this) return
+                // A failed request must not keep showing another title's artwork.
+                clearLayer(front)
+                shown = null
+            }
+
+            override fun onLoadCleared(placeholder: Drawable?) {
+                if (layerTargets[back] === this) back.setImageDrawable(null)
+            }
         }
-        backTarget = next
-        Glide.with(activity).asBitmap().load(url)
-            .format(if (low || !sharp) DecodeFormat.PREFER_RGB_565 else DecodeFormat.PREFER_ARGB_8888)
+        inFlight = next
+        requests.asBitmap().load(artwork.url)
+            .format(if (low || !artwork.wide) DecodeFormat.PREFER_RGB_565 else DecodeFormat.PREFER_ARGB_8888)
             .centerCrop()
             .into(next)
     }
 
-    private fun clear() {
+    private fun cancelPending() {
         pending?.cancel()
-        listOf(layerA, layerB).forEach { it.animate().cancel(); it.visibility = View.GONE; it.setImageDrawable(null) }
-        target?.let { Glide.with(activity).clear(it) }
-        backTarget?.let { Glide.with(activity).clear(it) }
-        target = null
-        backTarget = null
-        shownUrl = null
+        pending = null
+        inFlight?.let(requests::clear)
+        inFlight = null
+    }
+
+    private fun settleLayers() {
+        front.animate().cancel()
+        front.alpha = if (shown?.wide == false) 0.75f else 1f
+        clearLayer(if (front === layerA) layerB else layerA)
+    }
+
+    private fun clearLayer(layer: ImageView) {
+        layer.animate().cancel()
+        layer.visibility = View.GONE
+        layer.setImageDrawable(null)
+        layerTargets.remove(layer)?.let(requests::clear)
+    }
+
+    private fun clear() {
+        cancelPending()
+        clearLayer(layerA)
+        clearLayer(layerB)
+        shown = null
     }
 
     /** Darkens behind the rows and the text column so posters and titles stay legible. */
     private fun scrimFor(look: ClassicAppearance): Drawable {
         val ground = look.background
         val side = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
+            if (scrim.layoutDirection == View.LAYOUT_DIRECTION_RTL) GradientDrawable.Orientation.RIGHT_LEFT
+            else GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(
                 ColorUtils.setAlphaComponent(ground, 0xE6),
                 ColorUtils.setAlphaComponent(ground, 0x99),
@@ -144,6 +202,6 @@ class HomeBillboardController(
                 ColorUtils.setAlphaComponent(ground, 0xF2)
             )
         )
-        return LayerDrawable(arrayOf(side, bottom)).apply { isAutoMirrored = true }
+        return LayerDrawable(arrayOf(side, bottom))
     }
 }

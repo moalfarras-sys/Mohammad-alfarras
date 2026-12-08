@@ -162,7 +162,13 @@ class ContentItemAdapter(
                 TvUiPreferences.PosterSize.LARGE -> 208
             }
             val posterLayout = heightPx >= 96 * density
-            val widthPx = if (posterLayout) (heightPx * width / 240f).roundToInt() else (width * density).roundToInt()
+            // Tall shelves are true 2:3 posters; the poster-size setting nudges their width.
+            val posterRatio = when (posterSize) {
+                TvUiPreferences.PosterSize.SMALL -> 0.62f
+                TvUiPreferences.PosterSize.MEDIUM -> 0.667f
+                TvUiPreferences.PosterSize.LARGE -> 0.72f
+            }
+            val widthPx = if (posterLayout) (heightPx * posterRatio).roundToInt() else (width * density).roundToInt()
             val cardParams = binding.root.layoutParams
             if (cardParams.width != widthPx || cardParams.height != heightPx) {
                 cardParams.width = widthPx
@@ -198,6 +204,8 @@ class ContentItemAdapter(
                 binding.root.animate().cancel()
                 binding.root.alpha = 1f
                 binding.root.scaleX = 1f; binding.root.scaleY = 1f; binding.root.translationY = 0f
+                binding.root.rotationX = 0f
+                binding.root.rotationY = 0f
                 binding.root.elevation = 0f
             }
         }

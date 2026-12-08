@@ -146,6 +146,7 @@ abstract class BaseTvActivity : BaseThemedActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        com.mo.moplayer.ui.common.focus.FocusMotion.record(event)
         if (event.action == KeyEvent.ACTION_DOWN) {
             getFocusRootView()?.let { root ->
                 if (TvNavigationManager.handleGlobalKeyEvent(event.keyCode, event, root, screenId)) {

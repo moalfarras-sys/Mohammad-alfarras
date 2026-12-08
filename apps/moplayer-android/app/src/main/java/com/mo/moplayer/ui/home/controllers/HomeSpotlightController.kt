@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
@@ -192,7 +193,9 @@ class HomeSpotlightController(
     }
 
     private fun scheduleUpdate(item: ContentItem?, fromUserFocus: Boolean, delayMs: Long) {
+        onArtwork?.invoke(item?.takeIf { appearance.decorative })
         if (!appearance.decorative || item == null || activity.resources.configuration.screenWidthDp < 560) {
+            activeRequestSeq += 1L
             debounceJob?.cancel()
             enrichJob?.cancel()
             currentItem = null
@@ -224,23 +227,22 @@ class HomeSpotlightController(
         if (sameIdentity) return
 
         currentItem = item
+        val seq = ++activeRequestSeq
         debounceJob?.cancel()
+        enrichJob?.cancel()
         if (delayMs <= 0L || wasHidden) {
-            renderSpotlight(item, fromUserFocus)
+            renderSpotlight(item, fromUserFocus, seq)
         } else {
             debounceJob = activity.lifecycleScope.launch {
                 delay(delayMs)
                 if (!activity.isFinishing && !activity.isDestroyed) {
-                    renderSpotlight(item, fromUserFocus)
+                    renderSpotlight(item, fromUserFocus, seq)
                 }
             }
         }
     }
 
-    private fun renderSpotlight(item: ContentItem, fromUserFocus: Boolean) {
-        activeRequestSeq += 1L
-        val seq = activeRequestSeq
-
+    private fun renderSpotlight(item: ContentItem, fromUserFocus: Boolean, seq: Long) {
         bindMetadata(item, fromUserFocus, animateText = !wasInitialBlank())
         loadPosterArtwork(item, seq)
         enrichMetadataIfNeeded(item, seq)
@@ -343,8 +345,12 @@ class HomeSpotlightController(
         return parts
     }
 
+    /** Receives the title whose artwork the spotlight is about to show (already enriched). */
+    var onArtwork: ((ContentItem?) -> Unit)? = null
+
     private fun loadPosterArtwork(item: ContentItem, seq: Long) {
         val url = item.posterUrl?.takeIf { it.isNotBlank() }
+        if (currentItem?.id == item.id && currentItem?.type == item.type) onArtwork?.invoke(item)
         if (url != null && url == lastLoadedPosterUrl && item.type == lastLoadedType && binding.spotlightArt.drawable != null) {
             startDriftIfAppropriate(item.type)
             return
@@ -615,7 +621,15 @@ class HomeSpotlightController(
         val look = appearance
         val density = activity.resources.displayMetrics.density
         val lit = ColorUtils.blendARGB(look.surface, accentColor, look.accentTintStrength * 1.5f)
-        val colors = intArrayOf(
+        val billboard = look.homeStyle == com.mo.moplayer.ui.common.design.HomeStyle.BILLBOARD
+        // Billboard looks: the stage already shows the title, so the card turns to clear glass.
+        binding.spotlightArt.visibility = if (billboard) View.INVISIBLE else View.VISIBLE
+        binding.spotlightArtBack.visibility = if (billboard) View.INVISIBLE else View.VISIBLE
+        val colors = if (billboard) intArrayOf(
+            ColorUtils.setAlphaComponent(look.background, 0x14),
+            ColorUtils.setAlphaComponent(look.background, 0x40),
+            ColorUtils.setAlphaComponent(look.background, 0x99)
+        ) else intArrayOf(
             ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.62f), 0xEB),
             ColorUtils.setAlphaComponent(ColorUtils.blendARGB(look.background, lit, 0.24f), 0xF0),
             ColorUtils.setAlphaComponent(look.background, 0xF5)

@@ -1,5 +1,7 @@
 package com.mo.moplayer.ui.common.focus
 
+import android.animation.ValueAnimator
+import android.os.Build
 import android.view.View
 import androidx.core.view.ViewCompat
 import com.mo.moplayer.ui.common.design.LiquidGlassTokens
@@ -86,10 +88,20 @@ object LiquidFocusDelegate {
         // A single ViewPropertyAnimator replaces three ObjectAnimators and prevents
         // queued focus animations during rapid D-pad navigation.
         target.animate().cancel()
+        if (hasFocus && !lowEnd && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())) {
+            val (ry, rx) = FocusMotion.entryTilt(6f)
+            if (ry != 0f || rx != 0f) {
+                target.cameraDistance = 9_000f * target.resources.displayMetrics.density
+                target.rotationY = ry
+                target.rotationX = rx
+            }
+        }
         target.animate()
             .scaleX(scale)
             .scaleY(scale)
             .translationY(ty)
+            .rotationY(0f)
+            .rotationX(0f)
             .setDuration(duration)
             .setInterpolator(interpolator)
             .start()

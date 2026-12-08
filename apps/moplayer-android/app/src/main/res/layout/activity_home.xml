@@ -38,6 +38,30 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <!-- Billboard looks (Cinema, Noir): the focused title fills the stage. Two layers cross-fade. -->
+    <ImageView
+        android:id="@+id/ivBillboardA"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/ivBillboardB"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/billboardScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <!-- Retained binding for saved preferences; compact Home keeps the background stable. -->
     <FrameLayout
         android:id="@+id/previewContainer"

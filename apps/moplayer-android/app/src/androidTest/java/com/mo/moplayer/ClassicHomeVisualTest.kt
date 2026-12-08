@@ -254,8 +254,15 @@ class ClassicHomeVisualTest {
                         }
                     }
                     if (isWideScreen && language == "en" && size == DisplayScale.InterfaceSize.STANDARD) {
+                        // Reach the lens as a viewer would so the Home focus guard sees a remote key.
+                        repeat(3) { ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP) }
+                        var onNotification = false
                         scenario.onActivity { activity ->
-                            assertTrue(activity.findViewById<View>(R.id.btnLensOverview).requestFocus())
+                            onNotification = activity.currentFocus?.id == R.id.newContentBadge
+                        }
+                        if (onNotification) ClassicRemoteInput.press(KeyEvent.KEYCODE_DPAD_UP)
+                        scenario.onActivity {
+                            assertEquals("Lens strip unreachable from content rows", R.id.btnLensOverview, it.currentFocus?.id)
                         }
                         ClassicRemoteInput.press(backward)
                         scenario.onActivity { assertEquals("Spotlight unreachable from lens strip", R.id.btnSpotlightPill, it.currentFocus?.id) }

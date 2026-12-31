@@ -59,6 +59,23 @@ test('new qualified release resumes beyond 4 GiB and retains both verification f
   assert.equal((await request({}, 'GET', { objectSize: 5796462592 }, current)).response.status, 503);
 });
 
+test('1282 can be verified before switching the advertised 1216 release', async () => {
+  const iso = '/releases/44.20261231.1282/x86_64/moos-offline.iso';
+  const bytes = 6920863744;
+  const { response } = await request({ Range: 'bytes=-16' }, 'GET', { objectSize: bytes }, iso);
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get('Content-Range'), `bytes ${bytes - 16}-${bytes - 1}/${bytes}`);
+  for (const [suffix, objectSize] of [['', bytes], ['.sig', 96], ['.sha256', 83]]) {
+    const file = await request({}, 'HEAD', { objectSize }, iso + suffix);
+    assert.equal(file.response.status, 200);
+    assert.equal(file.response.headers.get('Content-Length'), String(objectSize));
+    assert.equal((await request({}, 'HEAD', { objectSize: objectSize - 1 }, iso + suffix)).response.status, 503);
+  }
+  assert.equal((await request({}, 'HEAD', { objectSize: size }, iso)).response.status, 503);
+  assert.equal((await request({}, 'HEAD', { publishedVersion: '44.20261231.1282' }, path)).response.status, 200);
+  assert.equal((await request({}, 'HEAD', {}, iso + '.debug')).response.status, 404);
+});
+
 test('retired immutable paths return 410 without silently redirecting or reading R2', async () => {
   for (const version of ['44.20261007.1011', '44.20261009.1018', '44.20261010.1022', '44.20261014.1046']) for (const suffix of ['', '.sig', '.sha256']) for (const method of ['GET', 'HEAD']) {
     const result = await request({}, method, {}, `/releases/${version}/x86_64/moos-offline.iso${suffix}`);
@@ -160,4 +177,17 @@ test('missing, replaced or inconsistent release objects fail closed', async () =
   assert.equal((await request({}, 'GET', { wrongSize: true })).response.status, 503);
   assert.equal((await request({}, 'GET', { changed: true })).response.status, 409);
   assert.equal((await request({ Range: 'bytes=16-31' }, 'GET', { wrongRange: true })).response.status, 503);
+});
+
+test('unpublished candidates cannot leak through the updated release map', async () => {
+  for (const suffix of ['', '.sig', '.sha256']) {
+    const { response, calls } = await request({}, 'HEAD', {},
+      '/releases/44.20261223.1251/x86_64/moos-offline.iso' + suffix);
+    assert.equal(response.status, 404);
+    assert.equal(calls.length, 0);
+  }
+  const old = await request({ Range: 'bytes=4294967296-4294967311' }, 'GET',
+    { publishedVersion: '44.20261231.1282' });
+  assert.equal(old.response.status, 206);
+  assert.equal(old.response.headers.get('Content-Range'), 'bytes 4294967296-4294967311/6230310912');
 });

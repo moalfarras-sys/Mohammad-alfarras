@@ -5,7 +5,7 @@ const previousPrefix = "/releases/44.20261011.1026/x86_64/";
 const release1046Version = "44.20261014.1046";
 const publicMoosPage = "https://moalfarras.de/ar/moos";
 const currentVersion = "44.20261201.1216";
-const nextVersion = "44.20261223.1251";
+const nextVersion = "44.20261231.1282";
 const nextPrefix = `/releases/${nextVersion}/x86_64/`;
 const currentPrefix = `/releases/${currentVersion}/x86_64/`;
 // Announced grace window for clients already downloading the previous ISO.
@@ -18,7 +18,7 @@ const files = new Map([
   [`${currentPrefix}moos-offline.iso`, { size: 6230310912, type: "application/octet-stream" }],
   [`${currentPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8" }],
   [`${currentPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8" }],
-  [`${nextPrefix}moos-offline.iso`, { size: 6836060160, type: "application/octet-stream" }],
+  [`${nextPrefix}moos-offline.iso`, { size: 6920863744, type: "application/octet-stream" }],
   [`${nextPrefix}moos-offline.iso.sig`, { size: 96, type: "text/plain; charset=utf-8" }],
   [`${nextPrefix}moos-offline.iso.sha256`, { size: 83, type: "text/plain; charset=utf-8" }],
 ]);

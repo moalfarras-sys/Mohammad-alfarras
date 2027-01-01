@@ -1,3 +1,5 @@
+import { workerDatabase } from "@/lib/worker-db";
+import { publishedProduct } from "@moalfarras/db";
 import { createHash } from "node:crypto";
 
 import { hasDatabaseUrl, queryRows, upsertRow } from "@/lib/server-db";
@@ -754,6 +756,16 @@ async function readLegacyAppSettings(productSlug = "moplayer"): Promise<AppEcosy
 export async function readAppEcosystem(productSlug = "moplayer"): Promise<AppEcosystemData> {
   const slug = resolveManagedAppSlug(productSlug);
   const fallback = fallbackFor(slug);
+  const connection = workerDatabase();
+  if (connection) {
+    const data = await publishedProduct(connection, slug);
+    return normalizeAppEcosystemData({
+      product: normalizeProduct(data.product as Partial<AppProduct> | null, slug),
+      screenshots: data.screenshots.length ? data.screenshots as unknown as AppScreenshot[] : fallback.screenshots,
+      faqs: data.faqs.length ? data.faqs as unknown as AppFaq[] : fallback.faqs,
+      releases: data.releases.map(row => normalizeRelease(row, row.assets.map(normalizeAsset))),
+    }, slug);
+  }
   if (!hasSupabasePublicEnv()) {
     return readLegacyAppSettings(slug);
   }
@@ -887,7 +899,9 @@ export async function readAdminAppData(productSlug = "moplayer") {
         return deviceSlug === slug || (license.public_device_id ? scopedDeviceIds.has(license.public_device_id) : false);
       });
     const savedConfig = ((settingsRow?.value ?? legacySettingsRow?.value_json) as Partial<AppRuntimeConfig> | null) ?? {};
-    runtimeConfig = normalizeRuntimeConfig(savedConfig, slug);
+    const connection = workerDatabase();
+    const direct = connection ? await publishedProduct(connection, slug) : null;
+    runtimeConfig = normalizeRuntimeConfig(direct?.settings?.value ?? direct?.legacy?.value_json ?? savedConfig, slug);
     const sourceSettings = (sourceRows as Array<{ key: string; value: unknown }> | null) ?? [];
     const expiredSourceKeys = sourceSettings
       .filter((row) => sourceQueueExpired(row.value as Partial<DeviceProviderSourceQueue>))
@@ -992,6 +1006,12 @@ export async function saveRuntimeConfig(input: AppRuntimeConfig, productSlug = "
     },
   };
 
+  const connection = workerDatabase();
+  if (connection) {
+    const { writeConfig } = await import("@/lib/worker-cms");
+    await writeConfig(connection, slug, payload);
+    return;
+  }
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("app_settings").upsert(
     {

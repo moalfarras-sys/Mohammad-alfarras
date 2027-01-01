@@ -8,6 +8,7 @@
     "nodejs_compat",
     "global_fetch_strictly_public"
   ],
+  "routes": [{ "pattern": "admin.moalfarras.de/*", "zone_name": "moalfarras.de" }],
   "workers_dev": false,
   "keep_names": false,
   "preview_urls": false,
@@ -17,6 +18,7 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
+  "hyperdrive": [{ "binding": "CMS_DB", "id": "a664c3d8c8904f56ac5a23aafa1dca0e" }],
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",

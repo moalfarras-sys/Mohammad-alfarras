@@ -15,10 +15,14 @@ cd apps/admin
 node scripts/check-env.mjs "$PRIVATE_ADMIN_JSON"
 ```
 
-The configuration intentionally has no public hostname while migration is
-pending. A Wrangler deployment of this configuration alone does not move the
-admin hostname. Keep workers.dev and preview URLs off. Check the account, then
-provision the private Worker and its validated secrets. A Vercel export with
+The configuration publishes the exact admin.moalfarras.de route. For a
+private first deployment omit routes from a temporary config in this directory.
+Keep workers.dev and preview URLs off. Both applications use CMS_DB with
+Hyperdrive origin TLS verify-full and caching off. Private settings stay in
+Worker secrets. Use --keep-vars on deploy. Only pass --without-mail to
+check-env when all SMTP credentials are absent and email is explicitly
+out of service. Partial mail credentials fail validation.
+A Vercel export with
 masked entries cannot supply those values. Verify login, sign-out, rejected
 unauthenticated requests, Supabase roles and authenticated access to the
 website and both player editions. Verify PC installer and portable links.

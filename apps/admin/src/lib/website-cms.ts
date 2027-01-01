@@ -1,3 +1,5 @@
+import { workerDatabase } from "./worker-db";
+import { readDashboard, updateSetting } from "./worker-cms";
 import { createHash } from "node:crypto";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/client";
@@ -138,6 +140,8 @@ const emptyWebsiteCmsData: WebsiteCmsData = {
 };
 
 export async function readWebsiteCmsData(): Promise<WebsiteCmsData> {
+  const connection = workerDatabase();
+  if (connection) return readDashboard(connection);
   try {
     const supabase = createSupabaseAdminClient();
     const [settings, pages, pageTranslations, mediaAssets, projects, projectTranslations, projectMetrics, services, serviceTranslations, messages] = await Promise.all([
@@ -182,6 +186,8 @@ export async function readWebsiteCmsData(): Promise<WebsiteCmsData> {
 }
 
 export async function saveSiteSetting(key: string, value: unknown) {
+  const connection = workerDatabase();
+  if (connection) return updateSetting(connection, key, () => value);
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase.from("site_settings").upsert(
     {
@@ -204,6 +210,8 @@ function mergeDeep(base: unknown, override: unknown): unknown {
 }
 
 export async function mergeSiteSetting(key: string, value: unknown) {
+  const connection = workerDatabase();
+  if (connection) return updateSetting(connection, key, current => mergeDeep(current, value));
   const supabase = createSupabaseAdminClient();
   const current = await supabase.from("site_settings").select("value_json").eq("key", key).maybeSingle();
   if (current.error) throw current.error;

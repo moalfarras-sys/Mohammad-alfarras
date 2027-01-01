@@ -8,6 +8,7 @@ const moosSiteUrl = "https://moos-site.moalfarras-moos.workers.dev";
 const nextConfig: NextConfig = {
   // Preserve the repository's maintained agent guide during local development.
   agentRules: false,
+  output: "standalone",
   transpilePackages: ["@moalfarras/shared"],
   async rewrites() {
     // Cloudflare serves the published guides and release files without moving visitors off the site.
@@ -118,11 +119,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   outputFileTracingRoot: path.join(process.cwd(), "../.."),
   async headers() {
-    const vercelScriptOrigin = "https://va.vercel-scripts.com";
     const devScriptDirective =
       process.env.NODE_ENV === "production"
-        ? `'self' 'unsafe-inline' ${vercelScriptOrigin}`
-        : `'self' 'unsafe-inline' 'unsafe-eval' ${vercelScriptOrigin}`;
+        ? `'self' 'unsafe-inline'`
+        : `'self' 'unsafe-inline' 'unsafe-eval'`;
     return [
       {
         source: "/(.*)",
@@ -135,7 +135,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              `default-src 'self'; img-src 'self' https://moalfarras.de https://www.moalfarras.de https://alhasakah.net https://qamishli.net https://xubrjnbolomqrgeutcfw.supabase.co https://i.ytimg.com https://img.youtube.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://ckefrnalgnbuaxsuufyx.supabase.co https://media.api-sports.io https://cdn.weatherapi.com data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src ${devScriptDirective}; connect-src 'self' https://ckefrnalgnbuaxsuufyx.supabase.co https://raw.githubusercontent.com ${vercelScriptOrigin}; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';`,
+              `default-src 'self'; img-src 'self' https://moalfarras.de https://www.moalfarras.de https://alhasakah.net https://qamishli.net https://xubrjnbolomqrgeutcfw.supabase.co https://i.ytimg.com https://img.youtube.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://ckefrnalgnbuaxsuufyx.supabase.co https://media.api-sports.io https://cdn.weatherapi.com data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src ${devScriptDirective}; connect-src 'self' https://ckefrnalgnbuaxsuufyx.supabase.co https://raw.githubusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';`,
           },
         ],
       },

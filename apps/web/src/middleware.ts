@@ -17,7 +17,7 @@ function localeFromPathname(pathname: string) {
 
 const tvShortLinkPaths = new Set([...Object.values(appTvInstall).map((item) => item.shortPath), tvInstallPagePath]);
 
-export function proxy(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host")?.toLowerCase();
 

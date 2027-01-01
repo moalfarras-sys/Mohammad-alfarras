@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Analytics } from "@vercel/analytics/next";
 
 import { GOOGLE_SITE_VERIFICATION, SITE_URL } from "@/content/site";
 import { siteFontClassName } from "@/lib/fonts";
@@ -145,8 +143,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <SpeedInsights />
-        <Analytics />
       </body>
     </html>
   );

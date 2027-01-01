@@ -73,7 +73,7 @@ jobs:
 
       - name: MoOS download Worker HTTP and range tests
         if: matrix.app == 'web'
-        run: node --test apps/web/cloudflare/moos-downloads/worker.test.mjs
+        run: node --test apps/web/cloudflare/site-download.test.mjs apps/web/cloudflare/moos-downloads/worker.test.mjs
 
       - name: Independent MoOS static export
         if: matrix.app == 'web'

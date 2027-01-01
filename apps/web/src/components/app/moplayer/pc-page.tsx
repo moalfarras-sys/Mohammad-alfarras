@@ -127,7 +127,7 @@ export function MoPlayerPcPage({ locale, release }: { locale: Lang; release: Win
             <p className={cx(styles.lead, "mt-6 max-w-xl")}>{t.lead}</p>
             {available ? (
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a href={installerHref} className={cx(styles.btn, styles.btnPrimary)}>
+                <a download href={installerHref} className={cx(styles.btn, styles.btnPrimary)}>
                   <ArrowDownToLine className="h-5 w-5" aria-hidden />
                   <span className={styles.btnStack}>
                     <span>{t.installer}</span>
@@ -142,7 +142,7 @@ export function MoPlayerPcPage({ locale, release }: { locale: Lang; release: Win
                   </span>
                 </a>
                 {release?.portableFile ? (
-                  <a href={portableHref} className={cx(styles.btn, styles.btnGhost)}>
+                  <a download href={portableHref} className={cx(styles.btn, styles.btnGhost)}>
                     <Package className="h-5 w-5 text-[var(--accent)]" aria-hidden />
                     {t.portable}
                   </a>

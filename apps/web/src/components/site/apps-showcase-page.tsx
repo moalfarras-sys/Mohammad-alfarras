@@ -459,7 +459,7 @@ export function AppsShowcasePage({
             {classicAvailable ? (
               // Plain <a>: a Next Link would prefetch the download API and
               // inflate the counter without a real click.
-              <a href={classicDownloadHref} className="apps-button apps-button-ghost">
+              <a download href={classicDownloadHref} className="apps-button apps-button-ghost">
                 <Download className="h-4 w-4" />
                 {c.download}
               </a>

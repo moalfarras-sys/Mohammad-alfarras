@@ -27,10 +27,13 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < height; y += 700) {
-      await page.evaluate((position) => window.scrollTo(0, position), y);
-      await page.waitForTimeout(100);
+      await page.evaluate((position) => window.scrollTo({top: position, behavior: 'instant'}), y);
+      await page.waitForTimeout(200);
     }
-    await page.waitForTimeout(300);
+    // Scroll requests lazy images, but loading can outlive the last scroll.
+    // Wait for completion without treating failed images as valid.
+    await page.waitForFunction(() => [...document.images].every(image => image.complete),
+      undefined, {timeout: 15000});
     const state = await page.evaluate(() => ({
       lang: document.documentElement.lang,
       dir: document.documentElement.dir,

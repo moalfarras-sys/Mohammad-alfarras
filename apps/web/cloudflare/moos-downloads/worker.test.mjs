@@ -191,3 +191,27 @@ test('unpublished candidates cannot leak through the updated release map', async
   assert.equal(old.response.status, 206);
   assert.equal(old.response.headers.get('Content-Range'), 'bytes 4294967296-4294967311/6230310912');
 });
+
+test('retirement needs the exact replacement and only affects the old three paths', async () => {
+  for (const suffix of ['', '.sig', '.sha256']) {
+    for (const method of ['GET', 'HEAD']) {
+      const { env, calls } = rig({ publishedVersion: '44.20261231.1282' });
+      env.RETIRED_ISO_VERSION = '44.20261201.1216';
+      const url = 'https://downloads.example' + path + suffix;
+      const response = await worker.fetch(new Request(url, { method }), env);
+      assert.equal(response.status, 410);
+      assert.equal(response.headers.get('Location'), null);
+      assert.equal(calls.length, 0);
+      assert.equal((await worker.fetch(new Request(url + '.other'), env)).status, 404);
+    }
+  }
+  for (const publishedVersion of ['44.20261201.1216', 'unverified']) {
+    const { env } = rig({ publishedVersion });
+    env.RETIRED_ISO_VERSION = '44.20261201.1216';
+    assert.equal((await worker.fetch(new Request('https://downloads.example' + path), env)).status, 200);
+  }
+  const { env } = rig({ publishedVersion: '44.20261231.1282', objectSize: 6920863744 });
+  env.RETIRED_ISO_VERSION = '44.20261201.1216';
+  const next = path.replace('44.20261201.1216', '44.20261231.1282');
+  assert.equal((await worker.fetch(new Request('https://downloads.example' + next), env)).status, 200);
+});

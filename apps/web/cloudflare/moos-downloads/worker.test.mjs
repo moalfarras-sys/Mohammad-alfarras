@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from './worker.mjs';
 
-const size = 6230310912;
-const path = '/releases/44.20261201.1216/x86_64/moos-offline.iso';
+const size = 6920863744;
+const path = '/releases/44.20261231.1282/x86_64/moos-offline.iso';
 const etag = '"qualified-object"';
 const uploaded = new Date('2026-10-08T10:00:00Z');
 
-function rig({ missing = false, wrongSize = false, changed = false, wrongRange = false, objectSize = size, publishedVersion = "44.20261201.1216" } = {}) {
+function rig({ missing = false, wrongSize = false, changed = false, wrongRange = false, objectSize = size, publishedVersion = "44.20261231.1282" } = {}) {
   const calls = [];
   const info = { size: wrongSize ? 99 : objectSize, httpEtag: etag, uploaded };
   const env = { PUBLISHED_ISO_VERSION: publishedVersion, MOOS_RELEASES: {
@@ -59,9 +59,9 @@ test('new qualified release resumes beyond 4 GiB and retains both verification f
   assert.equal((await request({}, 'GET', { objectSize: 5796462592 }, current)).response.status, 503);
 });
 
-test('1282 can be verified before switching the advertised 1216 release', async () => {
-  const iso = '/releases/44.20261231.1282/x86_64/moos-offline.iso';
-  const bytes = 6920863744;
+test('1284 can be verified before switching the advertised 1282 release', async () => {
+  const iso = '/releases/44.20270101.1284/x86_64/moos-offline.iso';
+  const bytes = 6931480576;
   const { response } = await request({ Range: 'bytes=-16' }, 'GET', { objectSize: bytes }, iso);
   assert.equal(response.status, 206);
   assert.equal(response.headers.get('Content-Range'), `bytes ${bytes - 16}-${bytes - 1}/${bytes}`);
@@ -72,12 +72,12 @@ test('1282 can be verified before switching the advertised 1216 release', async 
     assert.equal((await request({}, 'HEAD', { objectSize: objectSize - 1 }, iso + suffix)).response.status, 503);
   }
   assert.equal((await request({}, 'HEAD', { objectSize: size }, iso)).response.status, 503);
-  assert.equal((await request({}, 'HEAD', { publishedVersion: '44.20261231.1282' }, path)).response.status, 200);
+  assert.equal((await request({}, 'HEAD', { publishedVersion: '44.20270101.1284' }, path)).response.status, 200);
   assert.equal((await request({}, 'HEAD', {}, iso + '.debug')).response.status, 404);
 });
 
 test('retired immutable paths return 410 without silently redirecting or reading R2', async () => {
-  for (const version of ['44.20261007.1011', '44.20261009.1018', '44.20261010.1022', '44.20261014.1046']) for (const suffix of ['', '.sig', '.sha256']) for (const method of ['GET', 'HEAD']) {
+  for (const version of ['44.20261007.1011', '44.20261009.1018', '44.20261010.1022', '44.20261014.1046', '44.20261201.1216']) for (const suffix of ['', '.sig', '.sha256']) for (const method of ['GET', 'HEAD']) {
     const result = await request({}, method, {}, `/releases/${version}/x86_64/moos-offline.iso${suffix}`);
     assert.equal(result.response.status, 410);
     assert.equal(result.response.headers.get('Location'), null);
@@ -187,16 +187,16 @@ test('unpublished candidates cannot leak through the updated release map', async
     assert.equal(calls.length, 0);
   }
   const old = await request({ Range: 'bytes=4294967296-4294967311' }, 'GET',
-    { publishedVersion: '44.20261231.1282' });
+    { publishedVersion: '44.20270101.1284' });
   assert.equal(old.response.status, 206);
-  assert.equal(old.response.headers.get('Content-Range'), 'bytes 4294967296-4294967311/6230310912');
+  assert.equal(old.response.headers.get('Content-Range'), 'bytes 4294967296-4294967311/6920863744');
 });
 
 test('retirement needs the exact replacement and only affects the old three paths', async () => {
   for (const suffix of ['', '.sig', '.sha256']) {
     for (const method of ['GET', 'HEAD']) {
-      const { env, calls } = rig({ publishedVersion: '44.20261231.1282' });
-      env.RETIRED_ISO_VERSION = '44.20261201.1216';
+      const { env, calls } = rig({ publishedVersion: '44.20270101.1284' });
+      env.RETIRED_ISO_VERSION = '44.20261231.1282';
       const url = 'https://downloads.example' + path + suffix;
       const response = await worker.fetch(new Request(url, { method }), env);
       assert.equal(response.status, 410);
@@ -205,13 +205,13 @@ test('retirement needs the exact replacement and only affects the old three path
       assert.equal((await worker.fetch(new Request(url + '.other'), env)).status, 404);
     }
   }
-  for (const publishedVersion of ['44.20261201.1216', 'unverified']) {
+  for (const publishedVersion of ['44.20261231.1282', 'unverified']) {
     const { env } = rig({ publishedVersion });
-    env.RETIRED_ISO_VERSION = '44.20261201.1216';
+    env.RETIRED_ISO_VERSION = '44.20261231.1282';
     assert.equal((await worker.fetch(new Request('https://downloads.example' + path), env)).status, 200);
   }
-  const { env } = rig({ publishedVersion: '44.20261231.1282', objectSize: 6920863744 });
-  env.RETIRED_ISO_VERSION = '44.20261201.1216';
-  const next = path.replace('44.20261201.1216', '44.20261231.1282');
+  const { env } = rig({ publishedVersion: '44.20270101.1284', objectSize: 6931480576 });
+  env.RETIRED_ISO_VERSION = '44.20261231.1282';
+  const next = path.replace('44.20261231.1282', '44.20270101.1284');
   assert.equal((await worker.fetch(new Request('https://downloads.example' + next), env)).status, 200);
 });

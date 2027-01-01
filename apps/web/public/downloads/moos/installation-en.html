@@ -60,7 +60,7 @@
       </li>
       <li><strong>Sign in.</strong> Remove the USB when prompted. Restart and sign in to complete MoOS setup.</li>
     </ol>
-    <p class="section-link"><a href="https://github.com/moalfarras-sys/moos-image/actions/runs/53005129961">Offline installation and first-boot results</a>.</p>
+    <p class="section-link"><a href="https://github.com/moalfarras-sys/moos-image/actions/runs/53163767641">Offline installation and first-boot results</a>.</p>
     <a class="section-link mo3-guide-back" href="#choose-setup">Choose another setup</a>
   </section>
   <section id="arm">
@@ -68,8 +68,8 @@
       <div>
         <h2>Install MoOS on Oracle A1</h2>
         <p>Set up a new server and connect from your computer. You’ll need an Oracle Cloud account and a GitHub account to download the disk.</p>
-        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/53005141189#artifacts">Open the MoOS ARM download page</a>
-        <p class="mo3-guide-note">Build 44.20261231.1270 · About 2.9 GB · Sign in to GitHub to download <code>moos-arm-qcow2</code></p>
+        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/53144544502#artifacts">Open the MoOS ARM download page</a>
+        <p class="mo3-guide-note">Build 44.20270101.1272 · About 2.9 GB · Sign in to GitHub to download <code>moos-arm-qcow2</code></p>
       </div>
       <img src="/images/moos/install/cloud-disk-cover.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
     </div>
@@ -139,8 +139,8 @@ ssh_pwauth: false</code></pre>
       <div>
         <h2>Install MoOS Cloud on a new server</h2>
         <p>Start with a blank disk on an x86‑64 VM. The installer verifies MoOS and provisions your key for the first SSH connection.</p>
-        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/11e32fbd999fd252a876869749f88f07eeeeb1f8/scripts/install-moos-cloud.sh">Open the installer</a>
-        <p class="mo3-guide-note">MoOS Cloud 44.20261231.1282 · 32 GiB disk or larger · UEFI boot</p>
+        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/172848d24b903a7235b587e11e657eaf3be10432/scripts/install-moos-cloud.sh">Open the installer</a>
+        <p class="mo3-guide-note">MoOS Cloud 44.20270101.1284 · 32 GiB disk or larger · UEFI boot</p>
       </div>
       <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
     </div>
@@ -153,7 +153,7 @@ ssh_pwauth: false</code></pre>
       <li>
         <h3>Install MoOS on the blank disk</h3>
         <p>Run <code>lsblk</code> to identify the new disk by name and size. From the directory containing <code>moos.pub</code>, run the commands below. Replace <code>/dev/vdb</code> with your new disk:</p>
-        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/11e32fbd999fd252a876869749f88f07eeeeb1f8/scripts/install-moos-cloud.sh
+        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/172848d24b903a7235b587e11e657eaf3be10432/scripts/install-moos-cloud.sh
 sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
         <p>Check the disk name and SSH key fingerprint. Then type <code>INSTALL /dev/vdb</code>, using your disk name. The installer refuses a disk that already has partitions or a system and tells you when it is finished.</p>
       </li>
@@ -162,7 +162,7 @@ sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
         <p>In your host’s control panel, exit rescue mode and select the MoOS disk for UEFI boot. Use a network that supplies an address by DHCP and allow TCP port 22 from your IP. Open a terminal on your computer and substitute your private key file and server address:</p>
         <pre dir="ltr"><code>ssh -i KEY_FILE root@SERVER_IP
 rpm-ostree status</code></pre>
-        <p>Check the installed MoOS version. <a href="https://github.com/moalfarras-sys/moos-image/blob/11e32fbd999fd252a876869749f88f07eeeeb1f8/docs/MOOS_CLOUD_INSTALL.md">Hosting requirements and installation test</a></p>
+        <p>Check the installed MoOS version. <a href="https://github.com/moalfarras-sys/moos-image/blob/172848d24b903a7235b587e11e657eaf3be10432/docs/MOOS_CLOUD_INSTALL.md">Hosting requirements and installation test</a></p>
       </li>
     </ol>
     <details>

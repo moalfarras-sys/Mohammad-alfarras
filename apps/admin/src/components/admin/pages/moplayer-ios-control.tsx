@@ -71,7 +71,7 @@ export function MoPlayerIosControl({
         <StatCard label={t({ en: "Visibility", ar: "الظهور" })} value={ios.enabled === false ? t({ en: "Hidden", ar: "مخفي" }) : t({ en: "Visible", ar: "ظاهر" })} icon={<BadgeCheck className="h-5 w-5" />} tone={ios.enabled === false ? "warning" : "success"} />
         <StatCard label={t({ en: "Status", ar: "الحالة" })} value={String(ios.status ?? "coming_soon")} icon={<Smartphone className="h-5 w-5" />} tone="warning" />
         <StatCard label={t({ en: "Store button", ar: "زر المتجر" })} value={ios.buttonLabel || "App Store soon"} icon={<ExternalLink className="h-5 w-5" />} />
-        <StatCard label={t({ en: "Media library", ar: "مكتبة الصور" })} value={mediaAssets.length.toLocaleString()} icon={<ImageIcon className="h-5 w-5" />} tone="violet" />
+        <StatCard label={t({ en: "Media library", ar: "مكتبة الصور" })} value={mediaAssets.length.toLocaleString("en-US")} icon={<ImageIcon className="h-5 w-5" />} tone="violet" />
       </section>
 
       <form id="ios-runtime" action={saveIosRuntimeConfigAction} className="grid gap-5 lg:grid-cols-[1fr_0.92fr]">

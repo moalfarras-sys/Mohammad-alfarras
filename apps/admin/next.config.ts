@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Preserve the repository's maintained agent guide during local development.
   agentRules: false,
+  output: "standalone",
   transpilePackages: ["@moalfarras/shared"],
   experimental: {
     serverActions: {

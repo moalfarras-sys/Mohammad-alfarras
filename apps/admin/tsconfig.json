@@ -37,6 +37,8 @@
     "**/*.mts"
   ],
   "exclude": [
+    ".open-next",
+    ".wrangler",
     "node_modules",
     "MOA",
     "legacy_static"

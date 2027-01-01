@@ -136,7 +136,7 @@ export function PcControl({
         />
         <StatCard
           label={t({ en: "Downloads", ar: "التحميلات" })}
-          value={(downloadStats?.value ?? 0).toLocaleString()}
+          value={(downloadStats?.value ?? 0).toLocaleString("en-US")}
           icon={<Download className="h-5 w-5" />}
           tone="success"
           hint={downloadHint}

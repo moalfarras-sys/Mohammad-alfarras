@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import manifest from "../../public/downloads/moos/latest-moos.json";
 
 import { getSiteSetting, readSnapshot } from "@/lib/content/store";
 
@@ -135,8 +134,7 @@ function mapMoosRelease(raw: Record<string, unknown>): MoosRelease | null {
 
 async function readBundledMoosRelease(): Promise<MoosRelease | null> {
   try {
-    const filePath = path.join(process.cwd(), "public", "downloads", "moos", "latest-moos.json");
-    const raw = JSON.parse(await readFile(filePath, "utf8")) as Record<string, unknown>;
+    const raw: Record<string, unknown> = manifest;
     return mapMoosRelease(raw);
   } catch {
     return null;

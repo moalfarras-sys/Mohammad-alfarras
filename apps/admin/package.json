@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -32,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "^20",
     "@types/nodemailer": "^6.4.17",
@@ -44,13 +46,14 @@
     "postcss": "^8.5.28",
     "prettier": "^3.6.2",
     "typescript": "^5",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "4.176.1"
   },
   "optionalDependencies": {
+    "@tailwindcss/oxide-linux-arm64-gnu": "4.2.2",
     "@tailwindcss/oxide-linux-x64-gnu": "^4.2.2",
-    "lightningcss-linux-x64-gnu": "^1.32.0",
     "lightningcss-linux-arm64-gnu": "1.32.0",
-    "@tailwindcss/oxide-linux-arm64-gnu": "4.2.2"
+    "lightningcss-linux-x64-gnu": "^1.32.0"
   },
   "overrides": {
     "esbuild": "^0.28.1",

@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import manifest from "../../public/downloads/moplayer/windows/latest-windows.json";
 
 import { getSiteSetting, readSnapshot } from "@/lib/content/store";
 
@@ -126,8 +125,7 @@ function mapWindowsRelease(raw: Record<string, unknown>, allowMaintenance: boole
 
 async function readBundledWindowsRelease(): Promise<WindowsRelease | null> {
   try {
-    const filePath = path.join(process.cwd(), "public", "downloads", "moplayer", "windows", "latest-windows.json");
-    const raw = JSON.parse(await readFile(filePath, "utf8")) as Record<string, unknown>;
+    const raw: Record<string, unknown> = manifest;
     if (asString(raw.productSlug) !== "moplayer2") return null;
     return mapWindowsRelease(raw, false);
   } catch {

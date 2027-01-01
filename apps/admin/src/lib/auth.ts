@@ -22,12 +22,17 @@ function envAdminEmails() {
   return Array.from(new Set([...fromAllowlist, "admin@moalfarras.space"]));
 }
 
+// A redacted provider export is never a credential.
+function credential(value: string | undefined) {
+  return value?.trim() === "[SENSITIVE]" ? "" : value || "";
+}
+
 function envAdminPassword() {
-  return String(process.env.ADMIN_PASSWORD || "");
+  return credential(process.env.ADMIN_PASSWORD);
 }
 
 function envAdminPasswordHash() {
-  return String(process.env.ADMIN_PASSWORD_HASH || "");
+  return credential(process.env.ADMIN_PASSWORD_HASH);
 }
 
 function hashAdminPassword(password: string): string {
@@ -47,7 +52,9 @@ function verifyHashedPassword(password: string, hash: string): boolean {
 }
 
 function sessionSecret(): string {
-  const secret = String(process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || "");
+  const configured = process.env.ADMIN_SESSION_SECRET;
+  if (configured && !credential(configured)) throw new Error("Redacted admin session secret");
+  const secret = credential(configured) || envAdminPasswordHash() || envAdminPassword();
   if (!secret && process.env.NODE_ENV === "production") {
     throw new Error("ADMIN_SESSION_SECRET is required in production.");
   }

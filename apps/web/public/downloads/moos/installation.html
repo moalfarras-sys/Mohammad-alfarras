@@ -62,7 +62,7 @@
       </li>
       <li><strong>سجّل الدخول.</strong> أزل USB عند ظهور الطلب، ثم أعد التشغيل وسجّل الدخول.</li>
     </ol>
-    <p class="section-link">اختُبر تثبيت هذا الـISO دون شبكة، ثم الإقلاع من القرص المثبّت. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/46786453704">نتيجة اختبار التثبيت</a>.</p>
+    <p class="section-link">اختُبر تثبيت هذا الـISO دون شبكة، ثم الإقلاع من القرص المثبّت. <a href="https://github.com/moalfarras-sys/moos-image/actions/runs/53005129961">نتيجة اختبار التثبيت</a>.</p>
     <a class="section-link mo3-guide-back" href="#choose-setup">اختر طريقة تثبيت أخرى</a>
   </section>
   <section id="arm">
@@ -70,8 +70,8 @@
       <div>
         <h2>ثبّت MoOS على Oracle A1</h2>
         <p>أنشئ خادمًا جديدًا في Oracle، ثم اتصل به من جهازك. تحتاج حسابًا في Oracle Cloud وحسابًا في GitHub لتنزيل القرص.</p>
-        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/46839103529#artifacts">افتح صفحة تنزيل قرص MoOS ARM</a>
-        <p class="mo3-guide-note">إصدار <bdi>44.20261202.1159</bdi> · نحو <bdi>2.9 GB</bdi> · سجّل الدخول إلى GitHub ونزّل <bdi>moos-arm-qcow2</bdi></p>
+        <a class="st-btn st-btn--primary" href="https://github.com/moalfarras-sys/moos-image/actions/runs/53005141189#artifacts">افتح صفحة تنزيل قرص MoOS ARM</a>
+        <p class="mo3-guide-note">إصدار <bdi>44.20261231.1270</bdi> · نحو <bdi>2.9 GB</bdi> · سجّل الدخول إلى GitHub ونزّل <bdi>moos-arm-qcow2</bdi></p>
       </div>
       <img src="/images/moos/install/cloud-disk-cover.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
     </div>
@@ -143,8 +143,8 @@ ssh_pwauth: false</code></pre>
       <div>
         <h2>ثبّت MoOS Cloud على خادم جديد</h2>
         <p>ابدأ بقرص فارغ على خادم افتراضي <bdi>x86‑64</bdi>. أداة التثبيت تتحقق من توقيع MoOS وتضع مفتاحك على القرص لتتصل بالخادم بعد أول إقلاع.</p>
-        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh">افتح أداة التثبيت</a>
-        <p class="mo3-guide-note"><bdi>MoOS Cloud 44.20261201.1216</bdi> · قرص <bdi>32 GiB</bdi> على الأقل · إقلاع <bdi>UEFI</bdi></p>
+        <a class="st-btn st-btn--primary" href="https://raw.githubusercontent.com/moalfarras-sys/moos-image/11e32fbd999fd252a876869749f88f07eeeeb1f8/scripts/install-moos-cloud.sh">افتح أداة التثبيت</a>
+        <p class="mo3-guide-note"><bdi>MoOS Cloud 44.20261231.1282</bdi> · قرص <bdi>32 GiB</bdi> على الأقل · إقلاع <bdi>UEFI</bdi></p>
       </div>
       <img src="/images/moos/install/cloud-browser-illustration.webp" alt="" width="1279" height="720" loading="lazy" decoding="async">
     </div>
@@ -158,7 +158,7 @@ ssh_pwauth: false</code></pre>
       <li>
         <h3>ثبّت MoOS على القرص الفارغ</h3>
         <p>اعرض الأقراص بالأمر <code>lsblk</code>. حدّد القرص الجديد بالسعة والاسم. في المثال اسمه <code>/dev/vdb</code>. نفّذ الأمرين من المجلد الذي حفظت فيه <code>moos.pub</code> وعدّل اسم القرص عند الحاجة:</p>
-        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/scripts/install-moos-cloud.sh
+        <pre dir="ltr"><code>curl -fSLO https://raw.githubusercontent.com/moalfarras-sys/moos-image/11e32fbd999fd252a876869749f88f07eeeeb1f8/scripts/install-moos-cloud.sh
 sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
         <p>راجع اسم القرص وبصمة مفتاحك. عندما تتأكد، اكتب <code>INSTALL /dev/vdb</code> باسم القرص الذي اخترته. الأداة ترفض القرص الذي عليه نظام أو أقسام، وتعرض رسالة عند اكتمال التثبيت.</p>
       </li>
@@ -167,7 +167,7 @@ sudo bash install-moos-cloud.sh /dev/vdb moos.pub</code></pre>
         <p>في لوحة الاستضافة اختر قرص MoOS للإقلاع بوضع <bdi>UEFI</bdi>، وأنهِ جلسة الإنقاذ. استخدم شبكة تعطي الخادم عنوانًا عبر <bdi>DHCP</bdi> واسمح باتصال <bdi>TCP 22</bdi> من عنوانك. افتح الطرفية على جهازك واكتب، مع استبدال اسم المفتاح وعنوان الخادم:</p>
         <pre dir="ltr"><code>ssh -i KEY_FILE root@SERVER_IP
 rpm-ostree status</code></pre>
-        <p>سترى اسم <bdi>MoOS Cloud</bdi> والنسخة المثبّتة. <a href="https://github.com/moalfarras-sys/moos-image/blob/487c7ff0b890148ca2dc28ef6dc89ca89fe934b6/docs/MOOS_CLOUD_INSTALL.md">متطلبات الاستضافة ونتيجة اختبار التثبيت</a></p>
+        <p>سترى اسم <bdi>MoOS Cloud</bdi> والنسخة المثبّتة. <a href="https://github.com/moalfarras-sys/moos-image/blob/11e32fbd999fd252a876869749f88f07eeeeb1f8/docs/MOOS_CLOUD_INSTALL.md">متطلبات الاستضافة ونتيجة اختبار التثبيت</a></p>
       </li>
     </ol>
     <details>

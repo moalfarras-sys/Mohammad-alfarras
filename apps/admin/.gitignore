@@ -1,1 +1,6 @@
 .vercel
+
+/.open-next/
+/.wrangler/
+/.dev.vars*
+/.cloudflare-package-lock.json

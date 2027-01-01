@@ -193,7 +193,7 @@ export function HomeDashboard({ apps, website, health }: { apps: AppEntry[]; web
             <h3 className="mt-1 text-lg font-black text-[var(--text-1)]">{t({ en: "Total downloads", ar: "إجمالي التحميلات" })}</h3>
           </div>
           <div className="text-end">
-            <p className="tnum text-3xl font-black text-[var(--accent)]">{downloadTotal.toLocaleString()}</p>
+            <p className="tnum text-3xl font-black text-[var(--accent)]">{downloadTotal.toLocaleString("en-US")}</p>
             <p className="text-[10px] font-bold text-[var(--text-3)]">
               {downloadSince
                 ? `${t({ en: "Since", ar: "منذ" })} ${new Date(downloadSince).toLocaleDateString("en-GB")}`
@@ -205,7 +205,7 @@ export function HomeDashboard({ apps, website, health }: { apps: AppEntry[]; web
           {downloadRows.map((row) => (
             <div key={row.label} className="rounded-2xl border border-[var(--line)] bg-white/[0.02] p-4">
               <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-3)]">{row.label}</p>
-              <p className="tnum mt-1 text-2xl font-black text-[var(--text-1)]">{row.value.toLocaleString()}</p>
+              <p className="tnum mt-1 text-2xl font-black text-[var(--text-1)]">{row.value.toLocaleString("en-US")}</p>
             </div>
           ))}
         </div>

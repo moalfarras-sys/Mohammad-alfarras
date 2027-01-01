@@ -175,7 +175,7 @@ export function AppControl({ slug, data, updated, mediaAssets = [] }: { slug: Ma
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label={t({ en: "Releases", ar: "إصدارات" })} value={releases.length} icon={<Box className="h-5 w-5" />} tone="violet" href={`${basePath}#releases`} />
-        <StatCard label={t({ en: "Downloads", ar: "التحميلات" })} value={downloadStats.value.toLocaleString()} icon={<Download className="h-5 w-5" />} tone="success" hint={downloadHint} />
+        <StatCard label={t({ en: "Downloads", ar: "التحميلات" })} value={downloadStats.value.toLocaleString("en-US")} icon={<Download className="h-5 w-5" />} tone="success" hint={downloadHint} />
         <StatCard label={t({ en: "Images", ar: "صور" })} value={screenshots.length} icon={<ImageIconLucide className="h-5 w-5" />} href={`${basePath}#visual-assets`} />
         <StatCard label={t({ en: "FAQ", ar: "أسئلة" })} value={faqs.length} icon={<HelpCircle className="h-5 w-5" />} tone="success" />
         <StatCard label={t({ en: "Runtime", ar: "التشغيل" })} value={runtimeConfig.enabled ? t({ en: "On", ar: "يعمل" }) : t({ en: "Off", ar: "متوقف" })} icon={<SlidersHorizontal className="h-5 w-5" />} tone="warning" href={`${basePath}#runtime`} />

@@ -57,7 +57,7 @@ function appRoute(slug: ManagedAppSlug) {
   return slug === "moplayer2" ? "/moplayer/pro" : "/moplayer/classic";
 }
 
-function revalidateAll() {
+async function revalidateAll() {
   revalidatePath("/");
   revalidatePath("/media");
   revalidatePath("/website");
@@ -68,7 +68,7 @@ function revalidateAll() {
   revalidatePath("/moplayer/pc");
   revalidatePath("/moplayer-pro");
   revalidatePath("/moplayer-pc");
-  void revalidatePublicCms();
+  await revalidatePublicCms();
 }
 
 async function revalidatePublicCms() {
@@ -76,13 +76,16 @@ async function revalidatePublicCms() {
   if (!secret) return;
   const baseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
   try {
-    await fetch(`${baseUrl}/api/admin/revalidate-cms`, {
+    const response = await fetch(`${baseUrl}/api/admin/revalidate-cms`, {
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
       method: "POST",
       headers: { "x-cms-revalidate-secret": secret },
       cache: "no-store",
     });
+    if (!response.ok) console.warn("Public CMS refresh rejected", response.status);
   } catch {
-    // Admin saves should not fail if public cache invalidation is temporarily unavailable.
+    console.warn("Public CMS refresh unavailable after save");
   }
 }
 
@@ -285,7 +288,7 @@ export async function saveProductAction(formData: FormData) {
     last_updated_at: new Date().toISOString(),
   }));
 
-  revalidateAll();
+  await revalidateAll();
   appRedirect("product", productSlug);
 }
 
@@ -300,7 +303,7 @@ export async function saveFaqAction(formData: FormData) {
     sort_order: Number(formData.get("sort_order") ?? 1),
   }));
 
-  revalidateAll();
+  await revalidateAll();
   appRedirect("faq", productSlug);
 }
 
@@ -308,7 +311,7 @@ export async function deleteFaqAction(formData: FormData) {
   await requireAdminRole("admin");
   const productSlug = formProductSlug(formData);
   await persistOrReport(productSlug, () => deleteAppFaq(String(formData.get("id") ?? ""), productSlug));
-  revalidateAll();
+  await revalidateAll();
   appRedirect("faq_deleted", productSlug);
 }
 
@@ -341,7 +344,7 @@ export async function saveScreenshotAction(formData: FormData) {
     is_featured: formData.get("is_featured") === "on",
   }));
 
-  revalidateAll();
+  await revalidateAll();
   appRedirect("screenshot", productSlug);
 }
 
@@ -349,7 +352,7 @@ export async function deleteScreenshotAction(formData: FormData) {
   await requireAdminRole("admin");
   const productSlug = formProductSlug(formData);
   await persistOrReport(productSlug, () => deleteAppScreenshot(String(formData.get("id") ?? ""), productSlug));
-  revalidateAll();
+  await revalidateAll();
   appRedirect("screenshot_deleted", productSlug);
 }
 
@@ -392,7 +395,7 @@ export async function saveReleaseAction(formData: FormData) {
     }));
   }
 
-  revalidateAll();
+  await revalidateAll();
   appRedirect("release", productSlug);
 }
 
@@ -400,7 +403,7 @@ export async function deleteReleaseAction(formData: FormData) {
   await requireAdminRole("admin");
   const productSlug = formProductSlug(formData);
   await persistOrReport(productSlug, () => deleteAppRelease(String(formData.get("id") ?? ""), productSlug));
-  revalidateAll();
+  await revalidateAll();
   appRedirect("release_deleted", productSlug);
 }
 
@@ -414,7 +417,7 @@ export async function updateSupportRequestAction(formData: FormData) {
     String(formData.get("id") ?? ""),
     status === "archived" ? "archived" : status === "resolved" ? "resolved" : "new",
   );
-  revalidateAll();
+  await revalidateAll();
   appRedirect("support", productSlug);
 }
 
@@ -425,7 +428,7 @@ export async function updateDeviceStatusAction(formData: FormData) {
   const status = String(formData.get("status") ?? "pending") as "pending" | "active" | "blocked" | "revoked";
   if (!publicDeviceId) throw new Error("Device ID is required.");
   await updateDeviceStatus(publicDeviceId, status);
-  revalidateAll();
+  await revalidateAll();
   appRedirect("device", productSlug);
 }
 
@@ -436,7 +439,7 @@ export async function updateActivationStatusAction(formData: FormData) {
   const status = String(formData.get("status") ?? "waiting") as "waiting" | "activated" | "expired" | "failed";
   if (!id) throw new Error("Activation request ID is required.");
   await updateActivationRequestStatus(id, status);
-  revalidateAll();
+  await revalidateAll();
   appRedirect("activation", productSlug);
 }
 
@@ -446,7 +449,7 @@ export async function deleteActivationAction(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) throw new Error("Activation request ID is required.");
   await deleteActivationRequest(id);
-  revalidateAll();
+  await revalidateAll();
   appRedirect("activation_deleted", productSlug);
 }
 
@@ -454,7 +457,7 @@ export async function cleanupStaleActivationsAction(formData: FormData) {
   await requireAdminRole("admin");
   const productSlug = formProductSlug(formData);
   const count = await cleanupStaleActivationRequests(productSlug);
-  revalidateAll();
+  await revalidateAll();
   appRedirect(`cleanup_${count}`, productSlug);
 }
 
@@ -467,7 +470,7 @@ export async function saveDeviceLicenseAction(formData: FormData) {
     status: String(formData.get("status") ?? "active") as "active" | "expired" | "revoked",
     validUntil: String(formData.get("valid_until") ?? "").trim() || null,
   });
-  revalidateAll();
+  await revalidateAll();
   appRedirect("license", productSlug);
 }
 
@@ -478,7 +481,7 @@ export async function updateProviderSourceAction(formData: FormData) {
   const status = String(formData.get("status") ?? "pending") as "pending" | "fetched" | "imported" | "failed" | "revoked";
   if (!id) throw new Error("Source ID is required.");
   await updateProviderSourceStatus(id, status);
-  revalidateAll();
+  await revalidateAll();
   appRedirect("source", productSlug);
 }
 
@@ -491,7 +494,7 @@ export async function updateDiagnosticReportStatusAction(formData: FormData) {
     throw new Error("Diagnostic report status is invalid.");
   }
   await updateDiagnosticReportStatus(id, status as "new" | "reviewing" | "resolved" | "archived");
-  revalidateAll();
+  await revalidateAll();
   appRedirect("diagnostic", productSlug);
 }
 
@@ -599,7 +602,7 @@ export async function saveRuntimeConfigAction(formData: FormData) {
     },
     productSlug,
   ));
-  revalidateAll();
+  await revalidateAll();
   appRedirect("runtime_config", productSlug);
 }
 
@@ -660,7 +663,7 @@ export async function saveIosRuntimeConfigAction(formData: FormData) {
     iosSaveFailed = true;
   });
   if (iosSaveFailed) redirect("/moplayer/ios?updated=save_failed#ios-runtime");
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/ios?updated=ios_runtime#ios-runtime");
 }
 
@@ -678,7 +681,7 @@ export async function saveWidgetProviderSettingsAction(formData: FormData) {
     footballMaxMatches: optionalNumber(formData, "providerFootballMaxMatches"),
     footballMinPriority: optionalNumber(formData, "providerFootballMinPriority"),
   });
-  revalidateAll();
+  await revalidateAll();
   appRedirect("widget_providers", productSlug);
 }
 
@@ -707,7 +710,7 @@ export async function saveWebsiteHeroAction(formData: FormData) {
   };
 
   await mergeSiteSetting("home_content", value);
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_hero");
 }
 
@@ -730,7 +733,7 @@ export async function saveWebsiteServicesAction(formData: FormData) {
   };
 
   await mergeSiteSetting("home_content", value);
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_services");
 }
 
@@ -770,7 +773,7 @@ export async function saveWebsitePageAction(formData: FormData) {
     ],
   });
 
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_page");
 }
 
@@ -830,7 +833,7 @@ export async function saveWebsiteProjectAction(formData: FormData) {
     metrics: parseMetricLines(String(formData.get("metrics") ?? "")),
   });
 
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_project");
 }
 
@@ -875,21 +878,21 @@ export async function saveWebsiteServiceAction(formData: FormData) {
     ],
   });
 
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_service");
 }
 
 export async function deleteWebsiteServiceAction(formData: FormData) {
   await requireAdminRole("admin");
   await deleteWebsiteService(String(formData.get("id") ?? ""));
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_service_deleted");
 }
 
 export async function deleteWebsiteProjectAction(formData: FormData) {
   await requireAdminRole("admin");
   await deleteWebsiteProject(String(formData.get("id") ?? ""));
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_project_deleted");
 }
 
@@ -922,7 +925,7 @@ async function uploadWebsiteMediaFromForm(formData: FormData, successUrl: string
     redirect(`${failurePrefix}${uploadFailureCode(error)}#upload`);
   }
 
-  revalidateAll();
+  await revalidateAll();
   redirect(successUrl);
 }
 
@@ -945,7 +948,7 @@ async function deleteWebsiteMediaFromForm(formData: FormData, successUrl: string
     }
     throw error;
   }
-  revalidateAll();
+  await revalidateAll();
   redirect(successUrl);
 }
 
@@ -957,7 +960,7 @@ export async function saveSiteStatusAction(formData: FormData) {
     message_en: String(formData.get("message_en") ?? "").trim(),
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=site_status");
 }
 
@@ -986,7 +989,7 @@ export async function saveLegalPagesAction(formData: FormData) {
     updatedAt: new Date().toISOString(),
   });
 
-  revalidateAll();
+  await revalidateAll();
   redirect(`/website?updated=${missingRequired ? "legal_missing" : "legal_pages"}#legal`);
 }
 
@@ -1039,7 +1042,7 @@ async function saveSiteImagesFromForm(formData: FormData, successUrl: string, fa
     else delete next[slot];
   }
   await supabase.from("site_settings").upsert({ key: "site_images", value_json: next }, { onConflict: "key" });
-  revalidateAll();
+  await revalidateAll();
   redirect(successUrl);
 }
 
@@ -1054,7 +1057,7 @@ export async function saveYoutubeCurationAction(formData: FormData) {
   const featuredId = extractYoutubeId(String(formData.get("featuredId") ?? ""));
   const sortByViews = formData.get("sortByViews") === "on";
   await mergeSiteSetting("youtube_curation", { excludedIds, pinnedIds, featuredId, sortByViews, updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=youtube_curation#youtube");
 }
 
@@ -1092,7 +1095,7 @@ export async function saveWindowsReleaseAction(formData: FormData) {
   if (portableFileSizeBytes) value.portableFileSizeBytes = portableFileSizeBytes;
 
   await mergeSiteSetting("windows_release", value);
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=windows_release");
 }
 
@@ -1183,7 +1186,7 @@ export async function savePcHeroImageAction(formData: FormData) {
     heroAlt: uploaded.alt_en,
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
@@ -1195,7 +1198,7 @@ export async function savePcCardImageAction(formData: FormData) {
     cardAlt: uploaded.alt_en,
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
@@ -1214,7 +1217,7 @@ export async function addPcScreenshotAction(formData: FormData) {
     },
   ];
   await mergeSiteSetting("windows_release", { ...normalizePcScreenshotItems(items), updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
@@ -1235,7 +1238,7 @@ export async function savePcScreenshotMetaAction(formData: FormData) {
       : item,
   );
   await mergeSiteSetting("windows_release", { ...normalizePcScreenshotItems(items), updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
@@ -1246,21 +1249,21 @@ export async function deletePcScreenshotAction(formData: FormData) {
   const setting = await readWindowsReleaseSetting();
   const items = currentPcScreenshotItems(setting).filter((item) => item.url !== url && item.id !== id);
   await mergeSiteSetting("windows_release", { ...normalizePcScreenshotItems(items), updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
 export async function clearPcHeroImageAction() {
   await requireAdminRole("admin");
   await mergeSiteSetting("windows_release", { heroImage: "", heroAlt: "", updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
 export async function clearPcCardImageAction() {
   await requireAdminRole("admin");
   await mergeSiteSetting("windows_release", { cardImage: "", cardAlt: "", updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/moplayer/pc?updated=pc_image#images");
 }
 
@@ -1300,7 +1303,7 @@ export async function saveWebsiteBrandAction(formData: FormData) {
     },
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_brand");
 }
 
@@ -1327,7 +1330,7 @@ export async function saveWebsiteThemeAction(formData: FormData) {
     panel: String(formData.get("panel") ?? "#0f172a").trim(),
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_theme");
 }
 
@@ -1354,7 +1357,7 @@ export async function saveWebsiteContactAction(formData: FormData) {
     },
     updatedAt: new Date().toISOString(),
   });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_contact");
 }
 
@@ -1412,7 +1415,7 @@ export async function saveWebsiteOffersAction(formData: FormData) {
     items.push(offer);
   }
   await mergeSiteSetting("site_offers", { items, updatedAt: new Date().toISOString() });
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=website_offer#offers");
 }
 
@@ -1463,7 +1466,7 @@ export async function updateWebsiteMessageStatusAction(formData: FormData) {
   }
 
   await updateWebsiteMessageStatus(id, status as "new" | "read" | "replied" | "resolved" | "archived");
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=message_status");
 }
 
@@ -1472,7 +1475,7 @@ export async function deleteWebsiteMessageAction(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) redirect("/website?updated=message_invalid");
   await deleteWebsiteMessage(id);
-  revalidateAll();
+  await revalidateAll();
   redirect("/website?updated=message_deleted");
 }
 
@@ -1486,7 +1489,7 @@ export async function updateAiConversationStatusAction(formData: FormData) {
     redirect("/ai?updated=ai_invalid");
   }
   await updateAiConversationStatus(id, status as "open" | "lead" | "support" | "closed" | "archived");
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=ai_conversation");
 }
 
@@ -1495,7 +1498,7 @@ export async function deleteAiConversationAction(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) redirect("/ai?updated=ai_invalid");
   await deleteAiConversation(id);
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=ai_deleted");
 }
 
@@ -1504,7 +1507,7 @@ export async function deleteAiFeedbackAction(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) redirect("/ai?updated=ai_invalid");
   await deleteAiFeedback(id);
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=feedback_deleted");
 }
 
@@ -1516,7 +1519,7 @@ export async function updateAutomationEventStatusAction(formData: FormData) {
     redirect("/ai?updated=automation_invalid");
   }
   await updateAutomationEventStatus(id, status as "queued" | "sent" | "processed" | "failed" | "ignored");
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=automation_event");
 }
 
@@ -1528,7 +1531,7 @@ export async function updateAutomationInboxStatusAction(formData: FormData) {
     redirect("/ai?updated=automation_invalid");
   }
   await updateAutomationInboxStatus(id, status as "new" | "reviewing" | "approved" | "resolved" | "archived");
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=automation_inbox");
 }
 
@@ -1538,7 +1541,7 @@ export async function updateAutomationRuleEnabledAction(formData: FormData) {
   const enabled = String(formData.get("enabled") ?? "") === "true";
   if (!id) redirect("/ai?updated=automation_invalid");
   await updateAutomationRuleEnabled(id, enabled);
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=automation_rule");
 }
 
@@ -1547,7 +1550,7 @@ export async function deleteAssistantEventAction(formData: FormData) {
   const key = String(formData.get("key") ?? "").trim();
   if (!key) redirect("/ai?updated=ai_invalid");
   await deleteAssistantEvent(key);
-  revalidateAll();
+  await revalidateAll();
   redirect("/ai?updated=assistant_event_deleted");
 }
 

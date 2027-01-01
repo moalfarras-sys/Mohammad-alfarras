@@ -24,6 +24,15 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 describe("admin session authorization", () => {
+  it("refuses a masked export as password or signing secret", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "[SENSITIVE]");
+    vi.stubEnv("ADMIN_PASSWORD_HASH", "[SENSITIVE]");
+    expect(await createAdminSession("owner@example.test", "[SENSITIVE]")).toBe(false);
+    vi.stubEnv("ADMIN_PASSWORD", "test-password");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "[SENSITIVE]");
+    await expect(createAdminSession("owner@example.test", "test-password")).rejects.toThrow("Redacted");
+    expect(cookieStore.set).not.toHaveBeenCalled();
+  });
   it("accepts a recent signed session for a configured administrator", async () => {
     setSession("owner@example.test");
     expect(await getAdminSessionEmail()).toBe("owner@example.test");

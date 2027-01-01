@@ -20,7 +20,7 @@ import type { AdminAppData } from "@/types/app-ecosystem";
 const webBaseUrl = (process.env.NEXT_PUBLIC_WEB_APP_URL || "https://moalfarras.de").replace(/\/$/, "");
 
 function formatCount(value?: number | null) {
-  return Number(value ?? 0).toLocaleString();
+  return Number(value ?? 0).toLocaleString("en-US");
 }
 
 function runtimeLabel(data: AdminAppData, t: (value: { en: string; ar: string }) => string) {

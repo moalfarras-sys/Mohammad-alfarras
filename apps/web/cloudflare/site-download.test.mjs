@@ -24,3 +24,10 @@ test('metadata stays on the release service and application routes stay with Nex
     return new Response(null);
   }).status, 200);
 });
+
+test('www canonicalizes only the website and preserves the encoded path and query', () => {
+  const reply = routeDownload(new Request('http://www.moalfarras.de:8080/en/a%20b?x=1&x=2'));
+  assert.equal(reply.status, 308);
+  assert.equal(reply.headers.get('location'), 'https://moalfarras.de/en/a%20b?x=1&x=2');
+  assert.equal(routeDownload(new Request('https://admin.moalfarras.de/login')), null);
+});

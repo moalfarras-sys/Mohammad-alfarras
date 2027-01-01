@@ -21,8 +21,19 @@ adapter can trace proxy.ts. Verify root redirection, both locales, TV short link
 product and activation pages, app metadata and download routes on workerd.
 OpenNext keeps the original image when the optional Images binding is absent.
 
-The moalfarras-web configuration has no route or public preview. Preserve this
-staging boundary until the production environment and account are verified.
+The moalfarras-web configuration routes the apex and www to production.
+The www redirect retains the path and query on HTTPS. No public preview is enabled.
+Deploy from apps/web with ../../node_modules/.bin/wrangler deploy --keep-vars
+after checking the account, public build values, dry run and secret names.
+Confirm the two exact routes, both languages, application config and download
+redirects from the edge. For rollback, restore the previous verified Worker
+version or remove only these two routes after validating the fallback origin.
+Keep proxied DNS, Google MX, TXT and the separate admin hostname intact.
+
+Automatic Git deployments are disabled only for the apps/web Vercel project.
+The previous report endpoint refused requests without CRON_SECRET. No schedule
+is provisioned here. Inspect the old deployment for remaining cron invocations
+before enabling a replacement with explicit approval for outbound email.
 Configure the web app's own runtime secrets using the provider's private process.
 Exclude Vercel deployment tokens. Rebuild with the correct public environment.
 Check database TLS, session and activation continuity, rate limiting, uploads,

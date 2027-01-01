@@ -49,7 +49,11 @@ const worker = {
     // Upload/verification can fail. Never expire the still-advertised release
     // merely because its planned replacement missed the publication deadline.
     const replacementPublished = [release1046Version, currentVersion, nextVersion].includes(env.PUBLISHED_ISO_VERSION);
-    if (retired.has(path) || (replacementPublished && file?.retiresAt && Date.now() >= file.retiresAt)) {
+    // Publication and retirement are separate steps. Never expire a download
+    // while the website still advertises it or remove a different object.
+    const superseded = env.PUBLISHED_ISO_VERSION === nextVersion &&
+      env.RETIRED_ISO_VERSION === currentVersion && file && path.startsWith(currentPrefix);
+    if (superseded || retired.has(path) || (replacementPublished && file?.retiresAt && Date.now() >= file.retiresAt)) {
       return new Response(request.method === 'HEAD' ? null : `This release has been retired. Choose the current verified release at ${publicMoosPage}\n`, {
         status: 410, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300',
           Link: `<${publicMoosPage}>; rel="latest-version"`, 'X-Content-Type-Options': 'nosniff' },

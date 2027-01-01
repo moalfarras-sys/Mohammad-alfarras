@@ -6,7 +6,8 @@
   "compatibility_date": "2026-10-08",
   "workers_dev": true,
   "vars": {
-    "PUBLISHED_ISO_VERSION": "44.20261201.1216"
+    "PUBLISHED_ISO_VERSION": "44.20261231.1282",
+    "RETIRED_ISO_VERSION": "44.20261201.1216"
   },
   "r2_buckets": [
     {

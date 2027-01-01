@@ -1,3 +1,5 @@
+import { workerDatabase } from "@/lib/worker-db";
+import { cmsQuery } from "@moalfarras/db";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 
@@ -288,7 +290,33 @@ async function readSnapshotFromSupabase(): Promise<CmsSnapshot | null> {
 }
 
 async function readSnapshotUncached(): Promise<CmsSnapshot> {
-  const remote = await readRemoteSnapshotCached();
+  const connection = workerDatabase();
+  const remote = connection ? await cmsQuery<CmsSnapshot>(connection, `select jsonb_build_object(
+      'pages', array(select to_jsonb(t) from public.pages t order by slug),
+      'page_translations', array(select to_jsonb(t) from public.page_translations t),
+      'sections', array(select to_jsonb(t) from public.sections t order by sort_order),
+      'section_translations', array(select to_jsonb(t) from public.section_translations t),
+      'page_blocks', array(select to_jsonb(t) from public.page_blocks t order by sort_order),
+      'page_block_translations', array(select to_jsonb(t) from public.page_block_translations t),
+      'navigation_items', array(select to_jsonb(t) from public.navigation_items t order by sort_order),
+      'navigation_translations', array(select to_jsonb(t) from public.navigation_translations t),
+      'media_assets', array(select to_jsonb(t) from public.media_assets t),
+      'youtube_videos', array(select to_jsonb(t) from public.youtube_videos t order by sort_order),
+      'work_projects', array(select to_jsonb(t) from public.work_projects t order by sort_order),
+      'work_project_translations', array(select to_jsonb(t) from public.work_project_translations t),
+      'work_project_media', array(select to_jsonb(t) from public.work_project_media t order by sort_order),
+      'work_project_metrics', array(select to_jsonb(t) from public.work_project_metrics t order by sort_order),
+      'experiences', array(select to_jsonb(t) from public.experiences t order by sort_order),
+      'experience_translations', array(select to_jsonb(t) from public.experience_translations t),
+      'certifications', array(select to_jsonb(t) from public.certifications t order by sort_order),
+      'certification_translations', array(select to_jsonb(t) from public.certification_translations t),
+      'service_offerings', array(select to_jsonb(t) from public.service_offerings t order by sort_order),
+      'service_offering_translations', array(select to_jsonb(t) from public.service_offering_translations t),
+      'contact_channels', array(select to_jsonb(t) from public.contact_channels t order by sort_order),
+      'contact_channel_translations', array(select to_jsonb(t) from public.contact_channel_translations t),
+      'site_settings', array(select to_jsonb(t) from public.site_settings t),
+      'audit_logs', '[]'::jsonb
+    ) as snapshot`) : await readRemoteSnapshotCached();
   const hasRemoteContent = Boolean(
     remote &&
       (remote.pages.length ||

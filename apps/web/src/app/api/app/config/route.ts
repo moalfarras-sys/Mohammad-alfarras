@@ -1,3 +1,5 @@
+import { workerDatabase } from "@/lib/worker-db";
+import { publishedProduct } from "@moalfarras/db";
 import { NextResponse } from "next/server";
 
 import { migratePublicLink, SITE_URL } from "@/content/site";
@@ -181,9 +183,11 @@ export async function GET(request: Request) {
   }
 
   const supabase = createSupabaseDataClient();
+  const connection = workerDatabase();
+  const direct = connection ? await publishedProduct(connection, product) : null;
   const [settingsRes, legacySettingsRes, ecosystem] = await Promise.all([
-    supabase.from("app_settings").select("value, updated_at").eq("key", settingsKey).maybeSingle(),
-    supabase.from("site_settings").select("value_json").eq("key", settingsKey).maybeSingle(),
+    direct ? { data: direct.settings, error: null } : supabase.from("app_settings").select("value, updated_at").eq("key", settingsKey).maybeSingle(),
+    direct ? { data: direct.legacy, error: null } : supabase.from("site_settings").select("value_json").eq("key", settingsKey).maybeSingle(),
     readAppEcosystem(product),
   ]);
 

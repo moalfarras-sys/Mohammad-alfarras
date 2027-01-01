@@ -1,7 +1,7 @@
 // Run against the exact private JSON supplied to Wrangler. Never print values.
 import { readFileSync } from 'node:fs';
 
-const [file] = process.argv.slice(2);
+const [file, mode, ...extra] = process.argv.slice(2);
 if (!file) throw new Error('Provide the private Worker secrets JSON path');
 let env;
 try {
@@ -11,8 +11,12 @@ try {
 }
 const required = [
   'ADMIN_SESSION_SECRET', 'CMS_REVALIDATE_SECRET', 'SUPABASE_SERVICE_ROLE_KEY',
-  'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_WEB_APP_URL', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS',
+  'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_WEB_APP_URL',
 ];
+const mail = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
+if (extra.length || (mode !== undefined && mode !== '--without-mail')) throw new Error('Unknown deployment option');
+if (mode !== '--without-mail' || mail.some(key => Object.hasOwn(env ?? {}, key))) required.push(...mail);
+else console.warn('Mail delivery is not configured for this deployment.');
 const valid = value => typeof value === 'string' && value.trim() && !value.includes('[SENSITIVE]');
 if (!env || typeof env !== 'object' || Array.isArray(env) ||
     !Object.values(env).every(valid) || !required.every(key => valid(env[key])) ||

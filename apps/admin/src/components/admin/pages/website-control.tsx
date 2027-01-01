@@ -1329,7 +1329,7 @@ export function WebsiteControl({ data, updated }: { data: WebsiteCmsData; update
                     {message.whatsapp ? ` · ${message.whatsapp}` : ""}
                   </p>
                 </div>
-                <span className="badge shrink-0">{new Date(message.created_at).toLocaleString("en-GB")}</span>
+                <span className="badge shrink-0">{new Date(message.created_at).toLocaleString("en-GB", { timeZone: "Europe/Berlin", timeZoneName: "shortOffset" })}</span>
               </div>
               <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[var(--text-2)]">{message.message}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold text-[var(--text-3)]">
@@ -1337,7 +1337,7 @@ export function WebsiteControl({ data, updated }: { data: WebsiteCmsData; update
                 <span className="badge">{message.locale || "—"}</span>
                 <span className="badge">{message.project_type || message.subject || "general"}</span>
                 {message.budget ? <span className="badge">{message.budget}</span> : null}
-                {message.replied_at ? <span className="badge">{t({ en: "Replied", ar: "تم الرد" })}: {new Date(message.replied_at).toLocaleString("en-GB")}</span> : null}
+                {message.replied_at ? <span className="badge">{t({ en: "Replied", ar: "تم الرد" })}: {new Date(message.replied_at).toLocaleString("en-GB", { timeZone: "Europe/Berlin", timeZoneName: "shortOffset" })}</span> : null}
               </div>
               <form action={updateWebsiteMessageStatusAction} className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line)] bg-black/15 p-3">
                 <input type="hidden" name="id" value={message.id} />

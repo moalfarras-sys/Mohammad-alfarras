@@ -1,3 +1,5 @@
+import { workerDatabase } from "@/lib/worker-db";
+import { publishedProduct } from "@moalfarras/db";
 import { getSiteSetting, readSiteSetting, readSnapshot, upsertSiteSetting } from "@/lib/content/store";
 import { selectReleaseAsset } from "@/lib/release-asset-selection";
 import { hasDatabaseUrl, queryRows } from "@/lib/server-db";
@@ -464,6 +466,17 @@ async function readLegacyAppSettings(productSlug = "moplayer"): Promise<AppEcosy
 export async function readAppEcosystem(productSlug = "moplayer"): Promise<AppEcosystemData> {
   const slug = resolveManagedAppSlug(productSlug);
   const fallback = fallbackFor(slug);
+  const connection = workerDatabase();
+  if (connection) {
+    const data = await publishedProduct(connection, slug);
+    return normalizeAppEcosystemData({
+      product: normalizeProduct(data.product as Partial<AppProduct> | null, slug),
+      screenshots: data.screenshots.length ? data.screenshots as unknown as AppScreenshot[] : fallback.screenshots,
+      faqs: data.faqs.length ? data.faqs as unknown as AppFaq[] : fallback.faqs,
+      releases: data.releases.map(row => normalizeRelease(row, row.assets.map(normalizeAsset))),
+      runtimeConfig: runtimeConfigSummary(data.settings?.value ?? data.legacy?.value_json, slug),
+    }, slug);
+  }
   if (!hasSupabasePublicEnv()) {
     return readLegacyAppSettings(slug);
   }

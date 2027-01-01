@@ -106,7 +106,12 @@ class ClassicHomeVisualTest {
                     var ready = false
                     while (!ready && SystemClock.elapsedRealtime() < deadline) {
                         scenario.onActivity { activity ->
-                            val rowsReady = (activity.findViewById<RecyclerView>(R.id.rvContent).adapter?.itemCount ?: 0) == 3
+                            // ListAdapter publishes the new count before RecyclerView attaches its children.
+                            // Wait for that layout, then check every shelf and its full bounds below.
+                            val rows = activity.findViewById<RecyclerView>(R.id.rvContent)
+                            val rowsReady = rows.adapter?.itemCount == 3 && rows.isLaidOut &&
+                                !rows.isLayoutRequested && !rows.hasPendingAdapterUpdates() &&
+                                rows.childCount > 0
                             val clockReady = activity.findViewById<android.widget.TextView>(R.id.tvMinute2).text.isNotBlank()
                             ready = rowsReady && clockReady && activity.hasWindowFocus() &&
                                 activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
